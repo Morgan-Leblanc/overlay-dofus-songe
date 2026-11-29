@@ -254,6 +254,7 @@
       const r = await fetch('/api/images?k=' + encodeURIComponent(MYKEY), { cache: 'no-store' });
       if (!r.ok) return;
       const d = await r.json();
+      window.MYCHARS = d.chars || [];   // pseudos des personnages du joueur (pour la détection des drops)
       const next = (d.back || d.front) ? d : null;
       if (JSON.stringify(next) !== JSON.stringify(mine)) { mine = next; render(); }
     } catch (e) {}

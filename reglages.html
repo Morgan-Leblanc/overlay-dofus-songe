@@ -55,6 +55,16 @@
       <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn ghost" href="/aide">Activer le suivi automatique</a></div>
     </div>
 
+    <h2>Mes personnages</h2>
+    <div class="card">
+      <p>Les pseudos de tes personnages en Songes, séparés par des virgules. Ils servent à ne compter que tes légendes dans l'écran de fin de combat.</p>
+      <form class="acct" id="charsForm" style="grid-template-columns: 1fr">
+        <label>Pseudos<input id="chars" maxlength="220" autocomplete="off" spellcheck="false" placeholder="Exemple : Monperso, Mon-autre-perso"></label>
+        <div class="row"><button type="submit">Enregistrer</button></div>
+        <p class="msg" id="charsMsg" role="status"></p>
+      </form>
+    </div>
+
     <h2>2. Mes images</h2>
     <div class="card slot" data-slot="back">
       <div class="thumb">aucune image</div>
@@ -155,6 +165,15 @@
     } catch (e) { msg.textContent = 'Connexion au site impossible, réessaie dans un instant.'; }
     finally { btn.disabled = false; }
   }
+  $('charsForm').onsubmit = async (e) => {
+    e.preventDefault(); const msg = $('charsMsg'), typed = $('chars').value.split(',').map((t) => t.trim()).filter(Boolean);
+    try {
+      const r = await fetch('/api/chars?k=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chars: typed }) });
+      const j = await r.json(); if (!r.ok) throw 0;
+      $('chars').value = j.chars.join(', ');
+      msg.textContent = j.chars.length < typed.length ? 'Enregistré, sauf les pseudos non reconnus (lettres et tirets seulement, 8 au plus).' : (j.chars.length ? 'Enregistré.' : 'Liste vidée.');
+    } catch (err) { msg.textContent = 'Enregistrement impossible, réessaie dans un instant.'; }
+  };
   $('inForm').onsubmit = (e) => { e.preventDefault(); account('login', 'in'); };
   $('upForm').onsubmit = (e) => { e.preventDefault(); account('register', 'up'); };
   $('create').onclick = () => { key = newKey(); show(); };
@@ -209,7 +228,7 @@
       const r = await fetch('/api/images?k=' + encodeURIComponent(key), { cache: 'no-store' });
       const d = await r.json();
       if (!r.ok) throw 0;
-      slots.back(d.back); slots.front(d.front);
+      slots.back(d.back); slots.front(d.front); $('chars').value = (d.chars || []).join(', ');
     } catch (e) {
       document.querySelectorAll('.slot .msg').forEach((m) => { m.textContent = 'Stockage des images indisponible pour le moment.'; m.className = 'msg err'; });
     }

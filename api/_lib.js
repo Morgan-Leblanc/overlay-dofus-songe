@@ -71,4 +71,14 @@ function isAdmin(given) {
 }
 const copyOpts = { access: 'public', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 3600 };
 
-Object.assign(module.exports, { b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
+// pseudos de personnages : 8 au plus, lettres (accents compris) et tirets, sans doublon
+function cleanChars(list) {
+  const out = [];
+  for (const c of Array.isArray(list) ? list : []) {
+    const n = String(c || '').normalize('NFC').trim();
+    if (/^[\p{L}][\p{L}-]{1,24}$/u.test(n) && !out.some((o) => o.toLowerCase() === n.toLowerCase())) out.push(n);
+    if (out.length === 8) break;
+  }
+  return out;
+}
+Object.assign(module.exports, { cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
