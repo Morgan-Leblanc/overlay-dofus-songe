@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Overlay Songes Infinis – installation</title>
+<style>
+  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 18px; margin: 30px 0 8px; color: #4fd6e0; }
+  code { background: #17343c; padding: 2px 7px; border-radius: 5px; font-size: 14.5px; word-break: break-all; }
+  a.btn { display: inline-block; margin: 6px 0; padding: 10px 18px; border-radius: 9px; background: #4fd6e0; color: #0a171c; font-weight: 700; text-decoration: none; }
+  li { margin: 5px 0; } .muted { color: #8fbcc2; font-size: 14.5px; }
+</style></head><body><main>
+<h1>Overlay Songes Infinis</h1>
+<p class="muted">Compteur de run pour OBS : salle en cours sur 26, palier, difficulté, runs, légendes, dernier drop, coffres.</p>
+
+<h2>1. Ajouter l'overlay dans OBS</h2>
+<ol>
+  <li>Sources &gt; <b>+</b> &gt; <b>Navigateur</b>.</li>
+  <li>URL : <code id="url"></code></li>
+  <li>Largeur <b>580</b>, hauteur <b>1000</b>.</li>
+</ol>
+<p>Réglages : clic droit sur la source &gt; <b>Interagir</b>, puis clic sur le compteur. Tout reste enregistré dans ton OBS.</p>
+
+<h2>2. Suivi automatique (optionnel, Windows)</h2>
+<p>Sans lui, l'overlay se règle à la main avec ses boutons. Avec lui, la salle, la difficulté et les nouvelles runs se mettent à jour toutes seules.</p>
+<p><a class="btn" href="suivi-songes.zip" download>Télécharger le programme de suivi</a></p>
+<ol>
+  <li>Dézippe le dossier.</li>
+  <li>Avant de jouer, lance <b>LANCER SUIVI SONGES.bat</b> et laisse la fenêtre ouverte.</li>
+  <li>Un point vert « auto » apparaît sur le compteur quand il est connecté.</li>
+</ol>
+<p class="muted">Le programme lit le bandeau des Songes affiché sur ton écran avec la reconnaissance de texte de Windows. Il ne touche pas au jeu et n'envoie rien sur Internet : il ne parle qu'à l'overlay ouvert sur ton PC. Outil de fan, non affilié à Ankama.</p>
+</main><script>document.getElementById('url').textContent = location.origin + '/';</script></body></html>

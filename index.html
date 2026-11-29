@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Songes Infinis – overlay</title>
+<meta name="robots" content="noindex">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&display=swap');
+
+  /*
+    Suivi de run des Songes Infinis : salle en cours sur 26 (5 paliers), difficulté,
+    légendes obtenues, dernière légende droppée et coffres générés.
+
+    Source navigateur OBS : 580 x 1000, fond transparent
+    Pour le suivi automatique, la source doit être en URL (pas en « Fichier local ») :
+      http://127.0.0.1:8765/songes.html   (servie par « LANCER SUIVI SONGES.bat », à lancer avant OBS)
+    En « Fichier local », le compteur marche aussi, mais seulement à la main.
+    (520 px suffisent pour le compteur seul ; le reste sert au panneau de réglages).
+
+    RÉGLAGES DANS OBS
+      Clic droit sur la source > Interagir, puis clique sur le compteur.
+      Tout est enregistré et reste après un redémarrage d'OBS.
+
+    SUIVI AUTOMATIQUE
+      Lance "LANCER SUIVI SONGES.bat" : il lit le bandeau du jeu (palier, profondeur, difficulté)
+      à l'écran et met à jour la salle et la difficulté tout seul, nouvelles runs comprises.
+      Un point vert "auto" s'affiche à côté du titre quand il est connecté.
+      Légendes : la liste (noms + icônes) est chargée depuis DofusDB. Si tu as aussi montré la zone du
+      chat au programme de suivi, un drop de légende écrit dans le chat est détecté tout seul :
+      +1 légende, et son icône s'affiche dans « Dernier drop ». Sinon, choisis-la dans la liste du panneau.
+      Les coffres restent au bouton « +1 coffre ».
+
+    IMAGE DERRIÈRE LE COMPTEUR
+      draconiros.png (dans ce dossier) s'affiche derrière le compteur et l'englobe : la tête dépasse
+      au-dessus, les ailes sur les côtés, et ses griffes (draconiros-griffes.png) passent par-dessus le bord. Sans cette image, le compteur s'affiche seul.
+
+    IMAGE DE FOND
+      Mets une image dans ce dossier sous le nom songes-fond.png (ou .jpg, à indiquer dans le panneau) :
+      elle s'affiche en fond du compteur, assombrie pour que le texte reste lisible.
+
+    Image de la dernière légende : mets son icône (PNG) dans ce dossier et tape son nom
+    de fichier dans le panneau (ex. legende.png). Sans image, une étoile s'affiche.
+  */
+  :root { --c: #9b7bff; --d: #4fd6e0; --iv: #ecebb8; }
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { font-family: 'Rubik', 'Segoe UI', Arial, sans-serif; color: #fff; }
+  #app { position: fixed; inset: 0; overflow: hidden; }
+  #app.open { overflow-y: auto; }
+
+  .wrap { position: relative; width: 560px; margin: 10px; padding: 34px 0 24px; }
+  .wrap.has-drac { padding-top: 190px; }
+  .has-drac .panel { padding-top: 70px; }      /* bande libre en haut : les griffes s'y posent */
+  .drac.front { z-index: 2; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .55)); }
+  .drac { position: absolute; top: 0; left: 20px; width: 520px; display: none; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); animation: hover 5s ease-in-out infinite alternate; }
+  .has-drac .drac { display: block; }
+  .no-fx-w .drac { animation: none; }
+  @keyframes hover { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+  /* même trait que le compteur de subs : contour gris, bordure en bande claire, plaque sombre */
+  .panel {
+    position: relative; box-sizing: border-box; width: 520px; margin: 0 auto; padding: 18px 20px 15px; cursor: pointer;
+    border-radius: 9px;
+    background: radial-gradient(90% 80% at 50% -25%, rgba(79, 214, 224, .38), transparent 65%), radial-gradient(60% 60% at 50% 115%, rgba(236, 235, 184, .12), transparent 70%), linear-gradient(#17343c, #0c1d24);
+    box-shadow: 0 0 0 2px #0a171c, 0 0 0 5px var(--iv), 0 0 0 9.5px var(--d),
+                0 0 0 11.5px #0a171c, 0 0 22px 8px rgba(79, 214, 224, .28), 0 12px 14px 6px rgba(0, 0, 0, .35);
+    transition: box-shadow .4s;
+  }
+  .bg { position: absolute !important; inset: 0; border-radius: 9px; background-size: cover; background-position: center; display: none; }
+  .has-bg .bg { display: block; }
+  .bg::after { content: ''; position: absolute; inset: 0; border-radius: 9px;
+               background: linear-gradient(90deg, rgba(18, 16, 34, .88), rgba(18, 16, 34, .62) 55%, rgba(18, 16, 34, .35)), linear-gradient(transparent 40%, rgba(18, 16, 34, .8)); }
+  .has-bg .cell { background: rgba(20, 21, 28, .78); }
+  canvas.stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .55; border-radius: 9px; }
+  .panel > *:not(canvas) { position: relative; }
+
+  .top { display: flex; align-items: center; gap: 8px; }
+  .moon { width: 19px; height: 19px; flex: none; }
+  .moon path, .moon circle { fill: var(--iv); stroke: #0a171c; stroke-width: 1.6; paint-order: stroke; }
+  .title { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a9dfe2; }
+  /* onglet posé sur la bordure, comme « Subs » */
+  .diff {
+    margin-left: auto; padding: 2px 13px 3px; border-radius: 10px;
+    background: var(--c); color: #1b1d22; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; white-space: nowrap;
+    box-shadow: 0 0 0 2px #61617a, inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .16);
+  }
+
+  .main { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; }
+  .room { font-size: 48px; font-weight: 800; line-height: 1; color: #fff;
+          text-shadow: 2px 0 #0a171c, -2px 0 #0a171c, 0 2px #0a171c, 0 -2px #0a171c, 1.5px 1.5px #0a171c, -1.5px 1.5px #0a171c, 1.5px -1.5px #0a171c, -1.5px -1.5px #0a171c, 0 4px 0 rgba(0, 0, 0, .3); }
+  .of { font-size: 19px; font-weight: 700; color: #8fbcc2; }
+  .tier { margin-left: auto; text-align: right; }
+  .tier small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--iv); }
+  .tier b { font-size: 17px; font-weight: 700; }
+
+  /* frise des 26 salles : un tube par palier, comme la barre du compteur */
+  .track { display: flex; align-items: center; gap: 3px; margin: 13px 0 5px; height: 20px; }
+  .track .gap { width: 7px; flex: none; }
+  .dot { flex: 1; height: 10px; border-radius: 3px; background: #0a171c; box-shadow: 0 0 0 2px #2c5560; transition: background .5s; }
+  .dot.fountain { border-radius: 2px; transform: rotate(45deg); flex: 0 0 9px; height: 9px; margin: 0 3px; background: #0a171c; box-shadow: 0 0 0 2px #2c5560; }
+  .dot.done { background: linear-gradient(#b8f6f8, var(--d) 55%, #2a9aa8); }
+  .dot.fountain.done { background: linear-gradient(135deg, #fffbd6, #d9d68a); }
+  .dot.now { background: #fff; box-shadow: 0 0 0 2px #61617a, 0 0 0 4.5px var(--c), 0 0 0 6.5px #61617a; height: 12px; animation: beat 1.4s ease-in-out infinite alternate; z-index: 1; }
+  .dot.boss { flex: 0 0 15px; height: 15px; border-radius: 50%; margin-left: 3px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #6f9aa1; letter-spacing: .06em; }
+
+  .stats { display: flex; gap: 10px; margin-top: 11px; }
+  .cell { flex: 1; min-width: 0; padding: 7px 11px 8px; border-radius: 8px; background: rgba(7, 18, 23, .72); box-shadow: 0 0 0 2px #2c5560, inset 0 2px 0 rgba(255, 255, 255, .05); }
+  .cell small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fbcc2; white-space: nowrap; }
+  .cell b { display: block; margin-top: 1px; font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .cell b i { font-style: normal; font-size: 14px; font-weight: 700; color: #8fbcc2; }
+  .cell.runs { flex: .7; }
+  .cell.last { flex: 1.8; display: flex; align-items: center; gap: 10px; }
+  .cell.last .txt { min-width: 0; }
+  .cell.last b { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon { position: relative; flex: none; width: 40px; height: 40px; border-radius: 7px; background: #15161b; box-shadow: 0 0 0 2px #61617a, 0 0 0 4px #ffcf5a, 0 0 0 6px #61617a; margin: 0 4px; display: grid; place-items: center; }
+  .icon img { max-width: 36px; max-height: 36px; display: none; }
+  .icon.has img { display: block; } .icon.has svg { display: none; }
+  .icon svg path { stroke: #61617a; stroke-width: 1.6; paint-order: stroke; }
+  .flash { animation: flash 1.2s ease-out; }
+  .hide-chests .cell.chests, .hide-last .cell.last, .hide-leg .cell.leg { display: none; }
+  .auto { display: none; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7dffa8; }
+  .auto::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3dff86; box-shadow: 0 0 0 1.5px #0a171c; }
+  .is-auto .auto { display: flex; }
+  @keyframes beat { from { transform: scale(1); } to { transform: scale(1.15); } }
+  .dot.fountain.now { animation: none; }
+  @keyframes flash { 0% { background: #6b5a1e; box-shadow: 0 0 0 2px #61617a, 0 0 0 4.5px #ffcf5a, 0 0 0 6.5px #61617a; } 100% { } }
+  .no-fx .dot.now { animation: none; }
+
+  /* ---------- réglages ---------- */
+  .settings { display: none; box-sizing: border-box; width: 540px; margin: 0 20px 16px; padding: 12px 16px 14px; border-radius: 12px;
+              background: #1d1f26; color: #e8ebf2; font-size: 13.5px; font-weight: 500; box-shadow: 0 0 0 2px #61617a; }
+  .open .settings { display: block; }
+  .settings h2 { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+  input[type=text], input[type=number], select { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; border: 1.5px solid #4a4e5c;
+              background: #12131a; color: #fff; font: inherit; }
+  .two { display: flex; gap: 6px; }
+  button { height: 30px; padding: 0 11px; border-radius: 7px; border: 0; background: #343846; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button.pri { background: #9b7bff; color: #120f28; } button.gold { background: #ffcf5a; color: #2a1d00; } button.red { background: #5a2733; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; }
+  .checks label { display: flex; align-items: center; gap: 5px; }
+  .actions { display: flex; align-items: center; gap: 8px; }
+  .hint { color: #8a90a2; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="wrap" id="wrap">
+  <img class="drac" id="drac" alt="">
+  <img class="drac front" id="dracFront" alt="">
+  <div class="panel" id="panel" title="Clique pour ouvrir les réglages">
+    <div class="bg" id="bg"></div>
+    <canvas class="stars" id="stars"></canvas>
+    <div class="top">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z" fill="#fff"/><circle cx="17.5" cy="5.5" r="1.3" fill="#fff"/></svg>
+      <span class="title">Songes infinis</span>
+      <span class="auto">auto</span>
+      <span class="diff" id="diff"></span>
+    </div>
+    <div class="main">
+      <span class="room" id="room"></span><span class="of">/ 26</span>
+      <div class="tier"><small id="tierN"></small><b id="tier"></b></div>
+    </div>
+    <div class="track" id="track"></div>
+    <div class="ticks"><span>I</span><span>II</span><span>III</span><span>IV</span><span>V</span></div>
+    <div class="stats">
+      <div class="cell runs" id="cRuns"><small>Runs</small><b id="runs"></b></div>
+      <div class="cell leg" id="cLeg"><small>Légendes</small><b id="leg"></b></div>
+      <div class="cell last" id="cLast">
+        <div class="icon" id="icon"><img id="lastImg" alt="">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21.5 9l-5.3 4.4 1.7 6.8L12 16.5 6.1 20.2l1.7-6.8L2.5 9l6.9-.4Z" fill="#ffcf5a"/></svg>
+        </div>
+        <div class="txt"><small>Dernier drop</small><b id="last"></b></div>
+      </div>
+      <div class="cell chests" id="cChests"><small>Coffres</small><b id="chests"></b></div>
+    </div>
+  </div>
+
+  </div>
+  <form class="settings" id="settings" onsubmit="return false">
+    <h2>Réglages – Songes Infinis <span class="hint">· overlay v9</span></h2>
+    <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
+    <div class="quick">
+      <button type="button" class="pri" id="b-next">Salle suivante</button>
+      <button type="button" id="b-prev">Salle −1</button>
+      <button type="button" class="gold" id="b-leg">+1 légende</button>
+      <button type="button" id="b-chest">+1 coffre</button>
+      <button type="button" class="red" id="b-run">Nouvelle run</button>
+    </div>
+    <div class="row"><label for="f-room">Salle</label><input type="number" id="f-room" min="1" max="26"></div>
+    <div class="row"><label for="f-diff">Difficulté</label>
+      <div class="two"><select id="f-diff"><option>Rêve</option><option>Paradoxe</option><option>Cauchemar</option></select>
+      <input type="number" id="f-level" min="1" max="4" title="Niveau" style="width:70px"></div></div>
+    <div class="row"><label for="f-leg">Légendes obtenues</label>
+      <div class="two"><input type="number" id="f-leg" min="0"><input type="number" id="f-legTotal" min="0" title="Total visé (0 = masqué)" style="width:70px"></div></div>
+    <div class="row"><label for="f-pick">Légende droppée</label>
+      <div class="two"><select id="f-pick"><option value="">Chargement de DofusDB…</option></select>
+      <button type="button" class="gold" id="b-drop" style="flex:none">Valider le drop</button></div></div>
+    <div class="row"><label for="f-last">Dernière légende</label><input type="text" id="f-last" maxlength="40" placeholder="Nom de la légende"></div>
+    <div class="row"><label for="f-lastImg">Son image</label><input type="text" id="f-lastImg" placeholder="legende.png"></div>
+    <div class="row"><label for="f-chests">Coffres générés</label>
+      <div class="two"><input type="number" id="f-chests" min="0"><input type="text" id="f-chestLabel" maxlength="16" title="Libellé" style="width:130px"></div></div>
+    <div class="row"><label for="f-dracImg">Image derrière</label><input type="text" id="f-dracImg" placeholder="adresse https://… d'une image (optionnel)"></div>
+    <div class="row"><label for="f-bgImg">Image de fond</label><input type="text" id="f-bgImg" placeholder="adresse https://… d'une image (optionnel)"></div>
+    <div class="row"><label for="f-scale">Taille (%)</label><input type="number" id="f-scale" min="50" max="200" step="5"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="f-showLeg"> Légendes</label>
+      <label><input type="checkbox" id="f-showLast"> Dernière légende</label>
+      <label><input type="checkbox" id="f-showChests"> Coffres</label>
+      <label><input type="checkbox" id="f-fx"> Animations</label>
+    </div>
+    <div class="actions"><button type="button" class="pri" id="close">Fermer</button><button type="button" id="reset">Réinitialiser</button>
+      <span class="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'songes-overlay-v1';
+  const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: '',
+                     scale: 100, showLeg: true, showLast: true, showChests: true, fx: true };
+  const TIERS = [['Pensées oniriques', 1, 3], ['Balades fantastiques', 4, 9], ['Espaces imaginaires', 10, 15],
+                 ['Concepts brumeux', 16, 21], ['Abstractions chimériques', 22, 26]];
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  const FOUNTAINS = [4, 10, 16, 25];
+  const COLORS = { 'Rêve': '#5fb4ff', 'Paradoxe': '#9b7bff', 'Cauchemar': '#ff4f6d' };
+  const MAXLVL = { 'Rêve': 3, 'Paradoxe': 4, 'Cauchemar': 3 };
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  let state = Object.assign({}, DEFAULTS, saved);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function set(k, v) { state[k] = v; saved[k] = v; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} render(); }
+
+  // frise
+  const track = $('track'), dots = [];
+  TIERS.forEach(([, a, b], ti) => {
+    if (ti) { const g = document.createElement('span'); g.className = 'gap'; track.appendChild(g); }
+    for (let r = a; r <= b; r++) {
+      const d = document.createElement('span');
+      d.className = 'dot' + (FOUNTAINS.includes(r) ? ' fountain' : '') + (r === 26 ? ' boss' : '');
+      track.appendChild(d); dots[r] = d;
+    }
+  });
+
+  const panel = $('panel'), app = $('app'), root = document.documentElement;
+  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale'], T = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg'], C = ['showLeg', 'showLast', 'showChests', 'fx'];
+  let prev = {};
+  const bgProbe = new Image();
+  function render() {
+    state.room = clamp(parseInt(state.room, 10) || 1, 1, 26);
+    state.level = clamp(parseInt(state.level, 10) || 1, 1, MAXLVL[state.diff] || 4);
+    root.style.setProperty('--c', COLORS[state.diff] || COLORS.Paradoxe);
+    $('wrap').style.zoom = state.scale / 100;
+    $('wrap').classList.toggle('no-fx-w', !state.fx);
+    const dsrc = (state.dracImg || '').replace(/["'()\\]/g, ''), drac = $('drac');
+    if (drac.dataset.src !== dsrc) { drac.dataset.src = dsrc; $('wrap').classList.remove('has-drac'); if (dsrc) { drac.src = dsrc; $('dracFront').src = dsrc.replace(/(\.\w+)$/, '-griffes$1'); } }
+    $('room').textContent = state.room;
+    const ti = TIERS.findIndex(([, a, b]) => state.room >= a && state.room <= b);
+    $('tierN').textContent = state.room === 26 ? 'Fin du rêve' : 'Palier ' + ROMAN[ti];
+    $('tier').textContent = TIERS[ti][0];
+    $('diff').textContent = state.diff + ' ' + ROMAN[state.level - 1];
+    for (let r = 1; r <= 26; r++) { dots[r].classList.toggle('done', r < state.room); dots[r].classList.toggle('now', r === state.room); }
+    $('leg').innerHTML = ''; $('leg').append(String(state.leg));
+    if (state.legTotal > 0) { const i = document.createElement('i'); i.textContent = ' / ' + state.legTotal; $('leg').appendChild(i); }
+    $('last').textContent = state.last || '—';
+    $('chests').textContent = state.chests;
+    $('runs').textContent = state.runs;
+    $('cChests').querySelector('small').textContent = state.chestLabel || 'Coffres';
+    const img = $('lastImg'), src = (state.lastImg || '').replace(/["'()\\]/g, '');
+    if (img.dataset.src !== src) { img.dataset.src = src; $('icon').classList.remove('has'); if (src) img.src = src; }
+    const bsrc = (state.bgImg || '').replace(/["'()\\]/g, '');
+    if (bgProbe.dataset.src !== bsrc) {
+      bgProbe.dataset.src = bsrc; panel.classList.remove('has-bg');
+      if (bsrc) { bgProbe.onload = () => { $('bg').style.backgroundImage = `url("${bsrc}")`; panel.classList.add('has-bg'); }; bgProbe.src = bsrc; }
+    }
+    panel.classList.toggle('hide-leg', !state.showLeg); panel.classList.toggle('hide-last', !state.showLast);
+    panel.classList.toggle('hide-chests', !state.showChests); panel.classList.toggle('no-fx', !state.fx);
+    if (state.fx) {
+      if (prev.leg !== undefined && state.leg > prev.leg) flash($('cLeg'));
+      if (prev.last !== undefined && state.last !== prev.last && state.last) flash($('cLast'));
+      if (prev.chests !== undefined && state.chests > prev.chests) flash($('cChests'));
+    }
+    prev = { leg: state.leg, last: state.last, chests: state.chests };
+    F.concat(T).forEach((k) => { const el = $('f-' + k); if (document.activeElement !== el) el.value = state[k]; });
+    $('f-diff').value = state.diff; $('f-level').max = MAXLVL[state.diff];
+    C.forEach((k) => { $('f-' + k).checked = !!state[k]; });
+  }
+  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  $('drac').addEventListener('load', () => $('wrap').classList.add('has-drac'));
+  $('lastImg').addEventListener('load', () => $('icon').classList.add('has'));
+  $('lastImg').addEventListener('error', () => $('icon').classList.remove('has'));
+
+  F.forEach((k) => $('f-' + k).addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n)) set(k, Math.max(0, n)); }));
+  T.forEach((k) => $('f-' + k).addEventListener('input', (e) => set(k, e.target.value)));
+  C.forEach((k) => $('f-' + k).addEventListener('change', (e) => set(k, e.target.checked)));
+  $('f-diff').addEventListener('change', (e) => set('diff', e.target.value));
+  $('b-next').onclick = () => set('room', clamp(state.room + 1, 1, 26));
+  $('b-prev').onclick = () => set('room', clamp(state.room - 1, 1, 26));
+  $('b-leg').onclick = () => set('leg', state.leg + 1);
+  $('b-chest').onclick = () => set('chests', state.chests + 1);
+  $('b-run').onclick = () => { set('runs', state.runs + 1); set('room', 1); flash($('cRuns')); };
+  panel.onclick = () => app.classList.toggle('open');
+  $('close').onclick = () => { app.classList.remove('open'); app.scrollTop = 0; };
+  $('reset').onclick = () => { saved = {}; state = Object.assign({}, DEFAULTS); try { localStorage.removeItem(KEY); } catch (e) {} prev = {}; render(); };
+  window.setRoom = (n) => set('room', n);
+
+  // ---------- légendes : liste et icônes chargées depuis DofusDB ----------
+  let LEG = [];
+  try { LEG = JSON.parse(localStorage.getItem(KEY + '-legendes') || '[]') || []; } catch (e) {}
+  const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function fillPick() {
+    const sel = $('f-pick');
+    sel.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = ''; first.textContent = LEG.length ? 'Choisir une légende…' : 'Liste DofusDB indisponible';
+    sel.appendChild(first);
+    LEG.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = l.name; sel.appendChild(o); });
+  }
+  function drop(l) {
+    set('lastImg', l.img); set('last', l.name.replace(/^L[ée]gende (de |d'|du |des )?/i, '')); set('leg', state.leg + 1);
+  }
+  fillPick();
+  fetch('https://api.dofusdb.fr/items?typeId=219&$limit=50&$sort[id]=1')
+    .then((r) => r.json())
+    .then((d) => {
+      const list = (d.data || []).filter((it) => it.name && it.name.fr && it.img).map((it) => ({ name: it.name.fr, img: it.img, key: norm(it.name.fr) }));
+      if (list.length) { LEG = list; try { localStorage.setItem(KEY + '-legendes', JSON.stringify(LEG)); } catch (e) {} fillPick(); }
+    }).catch(() => {});
+  $('b-drop').onclick = () => { const l = LEG[$('f-pick').value]; if (l) { drop(l); $('f-pick').value = ''; } };
+
+  // drop repéré dans le chat (texte lu par le programme de suivi)
+  let chatCounts = null;
+  // On ne compte que les messages d'information du jeu : les lignes écrites par des joueurs
+  // (canal entre parenthèses ou « Pseudo : ») sont ignorées, y compris leurs retours à la ligne,
+  // pour qu'une légende mise en vente dans le chat ne compte pas comme un drop.
+  function infoLines(text) {
+    const out = []; let player = false;
+    for (const line of (text || '').split('\n')) {
+      const start = /^\s*[\[(]\d{1,2}[:.]\d{2}[\])]/.test(line);
+      if (start) player = /^\s*[\[(]\d{1,2}[:.]\d{2}[\])]\s*(\([^)]{2,20}\)|[^:\[\]]{2,24}\s:\s)/.test(line);
+      else if (/^\s*\/|CHAT/.test(line)) continue;
+      if (!player) out.push(line);
+    }
+    return out.join('\n');
+  }
+  function scanChat(text) {
+    const t = ' ' + norm(infoLines(text)) + ' ', counts = {};
+    for (const l of LEG) { const k = ' ' + (l.key || norm(l.name)) + ' '; counts[l.name] = k.trim() ? t.split(k).length - 1 : 0; }
+    if (chatCounts) for (const l of LEG) if (counts[l.name] > (chatCounts[l.name] || 0)) drop(l);
+    chatCounts = counts;
+  }
+
+  // ---------- suivi automatique : lit ce que le petit programme a vu à l'écran ----------
+  let lastOk = 0, lastStamp = 0, lastErr = '', lastData = null;
+  // deux adresses possibles : selon la version d'OBS, l'une ou l'autre peut être refusée
+  const URLS = location.port === '8765' ? ['/state'] : ['http://127.0.0.1:8765/state', 'http://localhost:8765/state'];
+  let urlIx = 0;
+  async function poll() {
+    try {
+      const r = await fetch(URLS[urlIx], { cache: 'no-store' });
+      const d = await r.json();
+      lastOk = Date.now(); lastErr = ''; lastData = d;
+      if (d.stamp && d.stamp !== lastStamp && d.depth >= 1 && d.depth <= 26) {
+        lastStamp = d.stamp;
+        if (d.depth < state.room) { set('runs', state.runs + 1); flash($('cRuns')); }   // la profondeur redescend : nouvelle run
+        if (d.depth !== state.room) set('room', d.depth);
+        if (d.diff && COLORS[d.diff] && d.diff !== state.diff) set('diff', d.diff);
+        if (d.level && d.level !== state.level) set('level', d.level);
+      }
+      if (typeof d.chat === 'string' && d.chatOn && LEG.length) scanChat(d.chat);
+    } catch (e) { lastErr = String(e && e.message || e); urlIx = (urlIx + 1) % URLS.length; }
+    const on = Date.now() - lastOk < 5000;
+    $('autoState').textContent = on
+      ? `Suivi auto : connecté (programme v${lastData.version || '?'}) · salle lue : ${lastData.depth || '—'} · difficulté lue : ${lastData.diff || '—'}`
+      : location.port === '8765' ? 'Suivi auto : le programme ne répond plus. Relance « LANCER SUIVI SONGES.bat ».'
+        : `Suivi auto : inactif${lastErr ? ' (' + lastErr + ')' : ''}. Lance le programme de suivi (voir aide.html). Sans lui, tout se règle ici à la main.`;
+    $('autoState').style.color = on ? '#7dffa8' : '#ffb37a';
+    panel.classList.toggle('is-auto', on);
+  }
+  setInterval(poll, 1000);
+
+  // étoiles qui scintillent et brume qui dérive
+  const cv = $('stars'), ctx = cv.getContext('2d'), stars = [];
+  for (let i = 0; i < 46; i++) stars.push({ x: Math.random(), y: Math.random(), r: .5 + Math.random() * 1.3, p: Math.random() * 6.3, s: .6 + Math.random() * 1.6 });
+  function draw(now) {
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    if (cv.width !== w * 2 || cv.height !== h * 2) { cv.width = w * 2; cv.height = h * 2; }
+    const t = now / 1000;
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, w, h);
+    for (const s of stars) {
+      const a = state.fx ? .25 + .55 * (0.5 + 0.5 * Math.sin(t * s.s + s.p)) : .5;
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.3); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  render(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
