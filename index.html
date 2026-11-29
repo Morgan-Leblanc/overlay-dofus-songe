@@ -13,7 +13,7 @@
 <style>
   /* jauge de profondeur : les 26 salles, en 5 paliers, qui se remplit quand on descend dans la page */
   .gauge { position: fixed; left: 24px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 5; }
-  .gauge i { display: block; width: 16px; height: 8px; border-radius: 2px; background: #0f0c09; box-shadow: 0 0 0 2px #3a3024; transition: background .2s, width .2s; }
+  .gauge i { display: block; width: 16px; height: 8px; border-radius: 2px; background: #05031a; box-shadow: 0 0 0 2px #2f2870; transition: background .2s, width .2s; }
   .gauge i.gap { height: 8px; background: none; box-shadow: none; }
   .gauge i.on { background: var(--anis); }
   .gauge i.now { background: var(--orange); width: 28px; }
@@ -23,13 +23,16 @@
 
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 40px; align-items: center; padding-top: 18px; }
   .hero h1 { font-size: clamp(50px, 7.4vw, 104px); line-height: .94; margin-bottom: 22px; }
-  .hero h1 span { color: var(--anis); display: block; }
+  .hero h1 span { display: block; background: linear-gradient(100deg, #5ce1ff 10%, #b06bff 75%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #05031a); text-shadow: none; }
   .hero .row { margin-top: 28px; }
-  /* la démo est posée sur une dalle, comme un objet sur la carte */
-  .stage { position: relative; padding-bottom: 46px; isolation: isolate; }
-  .stage::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 150px; z-index: -1;
-    background: linear-gradient(#5a4a33, #3a2f20); transform: perspective(600px) rotateX(62deg); border-radius: 10px;
-    box-shadow: 0 0 0 4px var(--edge), 0 26px 0 #241c13, 0 26px 0 4px var(--edge), 0 60px 50px rgba(0, 0, 0, .55); }
+  /* la démo flotte dans un halo astral, entourée d'une constellation */
+  .stage { position: relative; isolation: isolate; }
+  .stage::before { content: ''; position: absolute; inset: -18% -10%; z-index: -1; background: radial-gradient(closest-side, rgba(92, 225, 255, .30), rgba(176, 107, 255, .16) 55%, transparent 75%); }
+  .stage svg { position: absolute; inset: -70px -30px; width: calc(100% + 60px); height: calc(100% + 140px); z-index: -1; overflow: visible; }
+  .stage svg path { fill: none; stroke: rgba(243, 237, 255, .28); stroke-width: 1.2; stroke-dasharray: 3 6; }
+  .stage svg circle { fill: #fff; filter: drop-shadow(0 0 5px #5ce1ff); animation: tw 3.2s ease-in-out infinite alternate; }
+  .stage svg circle:nth-child(odd) { animation-delay: -1.6s; }
+  @keyframes tw { from { opacity: .45; } to { opacity: 1; } }
   .stage iframe { position: relative; display: block; width: 580px; height: 312px; border: 0; transform-origin: 0 0; }
   .stage .fit { position: relative; overflow: hidden; margin: 0 auto; }
   .follows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
@@ -55,7 +58,7 @@
       <p class="lede">Un compteur pour OBS qui lit la salle, le palier et la difficulté directement dans ta capture de jeu. Rien à installer.</p>
       <div class="row"><a class="btn" href="/reglages">Créer mon overlay</a><a class="btn alt" href="/galerie">Voir les designs</a></div>
     </div>
-    <div class="stage"><div class="fit" id="fit"><iframe id="demo" src="/overlay?demo=1" title="Démonstration du compteur : une run qui avance salle après salle" loading="eager" tabindex="-1"></iframe></div></div>
+    <div class="stage"><svg viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true"><path d="M30 60L150 22L290 48L430 14L570 70M570 70L590 220L540 400M30 60L8 230L70 410L250 432L420 404L540 400"/><circle cx="30" cy="60" r="3.5"/><circle cx="150" cy="22" r="2.5"/><circle cx="290" cy="48" r="3"/><circle cx="430" cy="14" r="4"/><circle cx="570" cy="70" r="3"/><circle cx="590" cy="220" r="2.5"/><circle cx="540" cy="400" r="3.5"/><circle cx="420" cy="404" r="2.5"/><circle cx="250" cy="432" r="3"/><circle cx="70" cy="410" r="4"/><circle cx="8" cy="230" r="2.5"/></svg><div class="fit" id="fit"><iframe id="demo" src="/overlay?demo=1" title="Démonstration du compteur : une run qui avance salle après salle" loading="eager" tabindex="-1"></iframe></div></div>
   </section>
 
   <h2>Trois gestes, une fois pour toutes</h2>
