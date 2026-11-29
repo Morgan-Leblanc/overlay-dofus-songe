@@ -139,6 +139,16 @@
   .settings h2 { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
   .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+  /* menus déroulants maison : la fenêtre « Interagir » d'OBS n'affiche pas les listes natives des <select> */
+  select.dd-src { display: none; }
+  .dd { position: relative; flex: 1; min-width: 0; }
+  .dd > button { box-sizing: border-box; width: 100%; height: 30px; padding: 0 26px 0 8px; border-radius: 7px; border: 1.5px solid #4a4e5c; background: #171a22; color: #fff; font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .dd > button::after { content: ''; position: absolute; right: 10px; top: 12px; border: 5px solid transparent; border-top-color: #cfd3df; }
+  .dd.open > button { border-color: var(--d); }
+  .dd ul { display: none; list-style: none; margin: 4px 0 0; padding: 4px; max-height: 190px; overflow-y: auto; border-radius: 7px; border: 1.5px solid #4a4e5c; background: #10131a; }
+  .dd.open ul { display: block; }
+  .dd li { padding: 6px 8px; border-radius: 5px; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd li:hover { background: #262b3a; } .dd li.cur { background: var(--d); color: #06181b; font-weight: 600; }
   input[type=text], input[type=number], select { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; border: 1.5px solid #4a4e5c;
               background: #12131a; color: #fff; font: inherit; }
   .two { display: flex; gap: 6px; }
@@ -185,7 +195,7 @@
 
   </div>
   <form class="settings" id="settings" onsubmit="return false">
-    <h2>Réglages – Songes Infinis <span class="hint">· overlay v12</span></h2>
+    <h2>Réglages – Songes Infinis <span class="hint">· overlay v13</span></h2>
     <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
     <div class="quick">
       <button type="button" class="pri" id="b-next">Salle suivante</button>
@@ -563,6 +573,28 @@
   }
   render(); requestAnimationFrame(draw);
   loadMine(); setInterval(loadMine, 60000);
+  // ---------- menus déroulants maison (les <select> natifs ne s'ouvrent pas dans « Interagir » d'OBS) ----------
+  document.querySelectorAll('.panel select, #settings select, select').forEach((sel) => {
+    if (sel.classList.contains('dd-src')) return;
+    sel.classList.add('dd-src');
+    const dd = document.createElement('div'), btn = document.createElement('button'), ul = document.createElement('ul');
+    dd.className = 'dd'; btn.type = 'button'; dd.append(btn, ul); sel.after(dd);
+    let seen = '';
+    const sync = () => {
+      const sig = sel.value + '|' + sel.options.length + '|' + (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '');
+      if (sig === seen) return; seen = sig;
+      btn.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+      ul.replaceChildren(...[...sel.options].map((o, n) => {
+        const li = document.createElement('li'); li.textContent = o.textContent; li.classList.toggle('cur', n === sel.selectedIndex);
+        li.onclick = () => { sel.selectedIndex = n; sel.dispatchEvent(new Event('change', { bubbles: true })); dd.classList.remove('open'); seen = ''; sync(); };
+        return li;
+      }));
+    };
+    btn.onclick = () => { const was = dd.classList.contains('open'); document.querySelectorAll('.dd.open').forEach((d) => d.classList.remove('open')); dd.classList.toggle('open', !was); seen = ''; sync(); };
+    new MutationObserver(() => { seen = ''; sync(); }).observe(sel, { childList: true, subtree: true, characterData: true });
+    setInterval(sync, 400);     // suit aussi les changements de valeur faits par le code
+    sync();
+  });
 })();
 </script>
 </body>
