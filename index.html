@@ -200,7 +200,7 @@
     <div class="row"><label for="f-lastImg">Son image</label><input type="text" id="f-lastImg" placeholder="legende.png"></div>
     <div class="row"><label for="f-chests">Coffres générés</label>
       <div class="two"><input type="number" id="f-chests" min="0"><input type="text" id="f-chestLabel" maxlength="16" title="Libellé" style="width:130px"></div></div>
-    <div class="row"><label for="f-dracImg">Image derrière</label><input type="text" id="f-dracImg" placeholder="adresse https://… d'une image (optionnel)"></div>
+    <div class="row"><label for="f-dracImg">Image derrière</label><input type="text" id="f-dracImg" placeholder="draconiros.png"></div>
     <div class="row"><label for="f-bgImg">Image de fond</label><input type="text" id="f-bgImg" placeholder="adresse https://… d'une image (optionnel)"></div>
     <div class="row"><label for="f-scale">Taille (%)</label><input type="number" id="f-scale" min="50" max="200" step="5"></div>
     <div class="checks">
@@ -218,7 +218,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const KEY = 'songes-overlay-v1';
-  const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: '',
+  const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: 'draconiros.png',
                      scale: 100, showLeg: true, showLast: true, showChests: true, fx: true };
   const TIERS = [['Pensées oniriques', 1, 3], ['Balades fantastiques', 4, 9], ['Espaces imaginaires', 10, 15],
                  ['Concepts brumeux', 16, 21], ['Abstractions chimériques', 22, 26]];
