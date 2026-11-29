@@ -1,15 +1,20 @@
 // Modération, réservée à l'administrateur (variable d'environnement ADMIN_KEY).
+// L'administrateur est reconnu par sa connexion (identifiant listé dans ADMIN_USERS), ou à défaut par la clé ADMIN_KEY.
 // GET  /api/moderate?admin=CLE                          -> { pending: [...], published: [...] }
 // POST /api/moderate?admin=CLE&id=ID&action=approve     -> publie un design en attente
 // POST /api/moderate?admin=CLE&id=ID&action=reject      -> supprime un design en attente
 // POST /api/moderate?admin=CLE&id=ID&action=remove      -> retire un design de la galerie
 const { list, copy, del } = require('@vercel/blob');
 const { designsFrom, isAdmin, adminReady, copyOpts, send } = require('./_lib');
+const { sessionAdmin, readSession } = require('./_auth');
 
 module.exports = async (req, res) => {
   const q = new URL(req.url, 'http://x').searchParams;
-  if (!adminReady()) return send(res, 503, { error: 'ADMIN_KEY est absente ou fait moins de 12 caractères dans Vercel (Settings > Environment Variables, environnement Production). Corrige-la puis redéploie.' });
-  if (!isAdmin(q.get('admin'))) return send(res, 403, { error: 'Clé refusée : ce n\'est pas la valeur de ADMIN_KEY enregistrée dans Vercel. Ce n\'est pas le mot de passe d\'un compte.' });
+  if (sessionAdmin(req)) { /* connecté en tant qu'administrateur */ }
+  else if (readSession(req) && !q.get('admin')) return send(res, 403, { error: 'Ton compte n\'est pas administrateur. Ajoute ton identifiant (affiché sur la page Mon overlay) dans la variable ADMIN_USERS de Vercel, puis redéploie.' });
+  else if (!q.get('admin')) return send(res, 401, { error: 'Connecte-toi sur la page Mon overlay avec ton compte administrateur.' });
+  else if (!adminReady()) return send(res, 503, { error: 'ADMIN_KEY est absente ou fait moins de 12 caractères dans Vercel (Settings > Environment Variables, environnement Production). Corrige-la puis redéploie.' });
+  else if (!isAdmin(q.get('admin'))) return send(res, 403, { error: 'Clé refusée : ce n\'est pas la valeur de ADMIN_KEY enregistrée dans Vercel. Ce n\'est pas le mot de passe d\'un compte.' });
   const pub = ({ id, name, author, back, front }) => ({ id, name, author, back, front });
   try {
     if (req.method === 'GET') {

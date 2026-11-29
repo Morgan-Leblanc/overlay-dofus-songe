@@ -20,7 +20,8 @@
 </header>
 <main>
   <h1>Modération de la galerie</h1>
-  <p><input id="key" type="password" style="width:300px" placeholder="Clé d'administration" autocomplete="off"> <button id="go" style="flex:none">Ouvrir</button></p>
+  <p class="muted">Réservée aux comptes administrateurs : connecte-toi sur <a href="/reglages">Mon overlay</a>, la page s'ouvre toute seule.</p>
+  <details><summary>Ouvrir avec la clé de secours</summary><p><input id="key" type="password" style="width:300px" placeholder="Clé d'administration" autocomplete="off"> <button id="go" style="flex:none">Ouvrir</button></p></details>
   <p class="muted" id="state"></p>
   <h2>En attente de validation</h2><div class="grid" id="pending"></div>
   <h2>Publiés</h2><div class="grid" id="published"></div>
@@ -48,18 +49,17 @@
   }
   async function load() {
     admin = $('key').value.trim();
-    if (!admin) return;
     $('state').textContent = 'Chargement…';
     const r = await fetch('/api/moderate?admin=' + encodeURIComponent(admin), { cache: 'no-store' });
     if (!r.ok) { const j = await r.json().catch(() => ({})); $('state').textContent = j.error || 'Stockage indisponible.'; return; }
-    sessionStorage.setItem('songes-admin', admin);
+    if (admin) sessionStorage.setItem('songes-admin', admin);
     const d = await r.json();
     $('state').textContent = `${d.pending.length} en attente, ${d.published.length} publié(s). Un design retiré disparaît de la galerie en 2 minutes environ.`;
     $('pending').replaceChildren(...d.pending.map((x) => card(x, [['Publier', 'approve'], ['Refuser', 'reject', 'no']])));
     $('published').replaceChildren(...d.published.map((x) => card(x, [['Retirer de la galerie', 'remove', 'no']])));
   }
   $('go').onclick = load; $('key').onkeydown = (e) => { if (e.key === 'Enter') load(); };
-  if (admin) load();
+  load();   // avec la session du compte administrateur, ou la clé de secours si elle est mémorisée
 })();
 </script>
 </body>

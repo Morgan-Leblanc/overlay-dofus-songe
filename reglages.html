@@ -18,6 +18,7 @@
   .acct .row, .acct .msg { grid-column: 1 / -1; margin: 0; }
   .acct .msg:empty { display: none; }
   .acct .msg { color: var(--orange); }
+  .loginMsg { color: var(--orange); margin: 10px 0 0; } .loginMsg:empty { display: none; }
   @media (max-width: 560px) { .acct { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -38,12 +39,9 @@
   <div id="loginBox">
     <h2>J'ai déjà un compte</h2>
     <div class="card">
-    <form class="acct" id="inForm" autocomplete="on">
-      <label>Pseudo<input id="inPseudo" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" required></label>
-      <label>Mot de passe<input id="inPass" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="200" required></label>
-      <div class="row"><button type="submit">Retrouver mon overlay</button></div>
-      <p class="msg" id="inMsg" role="status"></p>
-    </form>
+<p>Connecte-toi pour retrouver ton overlay et tes images.</p>
+    <div class="row" data-providers><a class="btn" data-p="discord" href="/api/auth/discord" hidden>Continuer avec Discord</a><a class="btn alt" data-p="google" href="/api/auth/google" hidden>Continuer avec Google</a></div>
+    <p class="msg loginMsg" role="status"></p>
     </div>
   </div>
 
@@ -102,22 +100,18 @@
 
     <h2>4. Garder ou retrouver ma clé</h2>
     <div class="card" id="acctCard">
-      <div id="acctOn" hidden>Connecté en tant que <b id="acctName"></b>. Sur un autre PC, connecte-toi avec ton pseudo et ton mot de passe pour retrouver cet overlay.</div>
+      <div id="acctOn" hidden>Connecté avec <span id="acctProv"></span> en tant que <b id="acctName"></b><span id="acctAdmin" hidden> · <a href="/admin">modération de la galerie</a></span>. Sur un autre PC, connecte-toi de la même façon pour retrouver cet overlay.
+        <p class="muted">Ton identifiant : <code id="acctUid" style="display:inline"></code></p></div>
       <div id="acctOff">
-      <p>Crée un compte pour retrouver cet overlay et ses images depuis n'importe quel navigateur.</p>
-      <form class="acct" id="upForm" autocomplete="on">
-      <label>Pseudo<input id="upPseudo" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" required></label>
-      <label>Mot de passe<input id="upPass" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
-      <div class="row"><button type="submit">Créer mon compte</button></div>
-      <p class="msg" id="upMsg" role="status"></p>
-    </form>
-      <p class="muted">Pas d'e-mail, donc pas de « mot de passe oublié » : note-le quelque part.</p>
+      <p>Connecte-toi pour retrouver cet overlay et ses images depuis n'importe quel navigateur. Le site ne reçoit que ton identifiant et ton nom affiché, jamais de mot de passe ni d'e-mail.</p>
+      <div class="row" data-providers><a class="btn" data-p="discord" href="/api/auth/discord" hidden>Continuer avec Discord</a><a class="btn alt" data-p="google" href="/api/auth/google" hidden>Continuer avec Google</a></div>
+      <p class="msg loginMsg" role="status"></p>
       </div>
     </div>
     <div class="card">
       Ajoute cette page à tes favoris pour revenir changer tes images :
       <span class="url" id="setUrl"></span>
-      <div class="row"><button class="ghost" id="copySet">Copier</button><button class="ghost" id="forget">Oublier la clé sur ce navigateur</button></div>
+      <div class="row"><button class="ghost" id="copySet">Copier</button><button class="ghost" id="forget">Me déconnecter et oublier la clé sur ce navigateur</button></div>
     </div>
   </div>
 </main>
@@ -130,7 +124,7 @@
   const STORE = 'songes-overlay-key';
   const valid = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{24,64}$/.test(k);
   const params = new URLSearchParams(location.search);
-  let key = params.get('k');
+  let key = params.get('k'), me = null, anyProvider = false;
   if (!valid(key)) { try { key = localStorage.getItem(STORE); } catch (e) { key = null; } }
   if (!valid(key)) key = null;
 
@@ -139,7 +133,7 @@
     return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function show() {
-    $('none').style.display = key ? 'none' : 'block'; $('loginBox').style.display = key ? 'none' : 'block'; acct();
+    $('none').style.display = key ? 'none' : 'block'; $('loginBox').style.display = key || !anyProvider ? 'none' : 'block'; acct();
     $('have').style.display = key ? 'block' : 'none';
     if (!key) return;
     try { localStorage.setItem(STORE, key); } catch (e) {}
@@ -150,20 +144,8 @@
   }
   // compte : pseudo + mot de passe pour retrouver sa clé ailleurs
   function acct() {
-    let p = null; try { p = localStorage.getItem(STORE + '-pseudo'); } catch (e) {}
-    $('acctOn').hidden = !p; $('acctOff').hidden = !!p; $('acctName').textContent = p || '';
-  }
-  async function account(action, pre) {
-    const msg = $(pre + 'Msg'), btn = $(pre + 'Form').querySelector('button'); msg.textContent = ''; btn.disabled = true;
-    try {
-      const r = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, pseudo: $(pre + 'Pseudo').value.trim(), password: $(pre + 'Pass').value, key: action === 'register' ? key : undefined }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !valid(j.key)) { msg.textContent = j.error || 'Ça n\'a pas marché, réessaie dans un instant.'; return; }
-      try { localStorage.setItem(STORE + '-pseudo', j.pseudo); } catch (e) {}
-      $(pre + 'Pass').value = ''; key = j.key; show();
-    } catch (e) { msg.textContent = 'Connexion au site impossible, réessaie dans un instant.'; }
-    finally { btn.disabled = false; }
+    $('acctOn').hidden = !me; $('acctOff').hidden = !!me || !anyProvider;
+    if (me) { $('acctName').textContent = me.name; $('acctProv').textContent = me.provider; $('acctUid').textContent = me.uid; $('acctAdmin').hidden = !me.admin; }
   }
   $('charsForm').onsubmit = async (e) => {
     e.preventDefault(); const msg = $('charsMsg'), typed = $('chars').value.split(',').map((t) => t.trim()).filter(Boolean);
@@ -174,10 +156,8 @@
       msg.textContent = j.chars.length < typed.length ? 'Enregistré, sauf les pseudos non reconnus (lettres et tirets seulement, 8 au plus).' : (j.chars.length ? 'Enregistré.' : 'Liste vidée.');
     } catch (err) { msg.textContent = 'Enregistrement impossible, réessaie dans un instant.'; }
   };
-  $('inForm').onsubmit = (e) => { e.preventDefault(); account('login', 'in'); };
-  $('upForm').onsubmit = (e) => { e.preventDefault(); account('register', 'up'); };
   $('create').onclick = () => { key = newKey(); show(); };
-  $('forget').onclick = () => { try { localStorage.removeItem(STORE); localStorage.removeItem(STORE + '-pseudo'); } catch (e) {} key = null; history.replaceState(null, '', '/reglages'); show(); };
+  $('forget').onclick = async () => { if (me) { await fetch('/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"logout"}' }).catch(() => {}); me = null; } try { localStorage.removeItem(STORE); } catch (e) {} key = null; history.replaceState(null, '', '/reglages'); show(); };
   const copy = (el, btn) => navigator.clipboard.writeText(el.textContent).then(() => { const t = btn.textContent; btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = t; }, 1500); });
   $('copyObs').onclick = (e) => copy($('obsUrl'), e.target);
   $('copySet').onclick = (e) => copy($('setUrl'), e.target);
@@ -233,7 +213,24 @@
       document.querySelectorAll('.slot .msg').forEach((m) => { m.textContent = 'Stockage des images indisponible pour le moment.'; m.className = 'msg err'; });
     }
   }
-  show();
+  // compte : si on est connecté, c'est le compte qui dit quelle clé utiliser
+  (async () => {
+    try {
+      const d = await (await fetch('/api/me', { cache: 'no-store' })).json();
+      anyProvider = !!(d.providers && (d.providers.discord || d.providers.google));
+      document.querySelectorAll('[data-p]').forEach((a) => { a.hidden = !(d.providers && d.providers[a.dataset.p]); });
+      me = d.user || null;
+      if (me) {
+        if (!me.linked && key && key !== me.key) {       // un overlay existait déjà sur ce navigateur : on le rattache au compte
+          const r = await fetch('/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'link', key }) });
+          if (!r.ok) key = me.key;
+        } else key = me.key;
+      }
+    } catch (e) {}
+    const why = { annule: 'Connexion annulée.', echec: 'La connexion a échoué, réessaie.', indisponible: 'Ce mode de connexion n\'est pas encore configuré.' }[params.get('login')];
+    if (why) document.querySelectorAll('.loginMsg').forEach((m) => { m.textContent = why; });
+    show();
+  })();
 })();
 </script>
 </body>
