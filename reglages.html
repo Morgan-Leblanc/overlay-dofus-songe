@@ -13,6 +13,12 @@
   input[type=file] { display: none; }
   #have { display: none; }
   @media (max-width: 560px) { .slot { grid-template-columns: 1fr; } }
+  .acct { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+  .acct label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+  .acct .row, .acct .msg { grid-column: 1 / -1; margin: 0; }
+  .acct .msg:empty { display: none; }
+  .acct .msg { color: var(--orange); }
+  @media (max-width: 560px) { .acct { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -27,7 +33,18 @@
   <div id="none" class="card">
     <p>Tu n'as pas encore d'adresse personnelle sur ce navigateur.</p>
     <button id="create">Créer mon overlay</button>
-    <p class="muted">Aucun compte ni mot de passe : une clé secrète est créée dans ton adresse. Garde-la pour toi, elle permet de changer tes images.</p>
+    <p class="muted">Une clé secrète est créée dans ton adresse. Garde-la pour toi, elle permet de changer tes images.</p>
+  </div>
+  <div id="loginBox">
+    <h2>J'ai déjà un compte</h2>
+    <div class="card">
+    <form class="acct" id="inForm" autocomplete="on">
+      <label>Pseudo<input id="inPseudo" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" required></label>
+      <label>Mot de passe<input id="inPass" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="200" required></label>
+      <div class="row"><button type="submit">Retrouver mon overlay</button></div>
+      <p class="msg" id="inMsg" role="status"></p>
+    </form>
+    </div>
   </div>
 
   <div id="have">
@@ -74,6 +91,19 @@
     </div>
 
     <h2>4. Garder ou retrouver ma clé</h2>
+    <div class="card" id="acctCard">
+      <div id="acctOn" hidden>Connecté en tant que <b id="acctName"></b>. Sur un autre PC, connecte-toi avec ton pseudo et ton mot de passe pour retrouver cet overlay.</div>
+      <div id="acctOff">
+      <p>Crée un compte pour retrouver cet overlay et ses images depuis n'importe quel navigateur.</p>
+      <form class="acct" id="upForm" autocomplete="on">
+      <label>Pseudo<input id="upPseudo" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]+" required></label>
+      <label>Mot de passe<input id="upPass" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+      <div class="row"><button type="submit">Créer mon compte</button></div>
+      <p class="msg" id="upMsg" role="status"></p>
+    </form>
+      <p class="muted">Pas d'e-mail, donc pas de « mot de passe oublié » : note-le quelque part.</p>
+      </div>
+    </div>
     <div class="card">
       Ajoute cette page à tes favoris pour revenir changer tes images :
       <span class="url" id="setUrl"></span>
@@ -99,7 +129,7 @@
     return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function show() {
-    $('none').style.display = key ? 'none' : 'block';
+    $('none').style.display = key ? 'none' : 'block'; $('loginBox').style.display = key ? 'none' : 'block'; acct();
     $('have').style.display = key ? 'block' : 'none';
     if (!key) return;
     try { localStorage.setItem(STORE, key); } catch (e) {}
@@ -108,8 +138,27 @@
     if (params.get('k') !== key) history.replaceState(null, '', '/reglages?k=' + key);
     refresh();
   }
+  // compte : pseudo + mot de passe pour retrouver sa clé ailleurs
+  function acct() {
+    let p = null; try { p = localStorage.getItem(STORE + '-pseudo'); } catch (e) {}
+    $('acctOn').hidden = !p; $('acctOff').hidden = !!p; $('acctName').textContent = p || '';
+  }
+  async function account(action, pre) {
+    const msg = $(pre + 'Msg'), btn = $(pre + 'Form').querySelector('button'); msg.textContent = ''; btn.disabled = true;
+    try {
+      const r = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, pseudo: $(pre + 'Pseudo').value.trim(), password: $(pre + 'Pass').value, key: action === 'register' ? key : undefined }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !valid(j.key)) { msg.textContent = j.error || 'Ça n\'a pas marché, réessaie dans un instant.'; return; }
+      try { localStorage.setItem(STORE + '-pseudo', j.pseudo); } catch (e) {}
+      $(pre + 'Pass').value = ''; key = j.key; show();
+    } catch (e) { msg.textContent = 'Connexion au site impossible, réessaie dans un instant.'; }
+    finally { btn.disabled = false; }
+  }
+  $('inForm').onsubmit = (e) => { e.preventDefault(); account('login', 'in'); };
+  $('upForm').onsubmit = (e) => { e.preventDefault(); account('register', 'up'); };
   $('create').onclick = () => { key = newKey(); show(); };
-  $('forget').onclick = () => { try { localStorage.removeItem(STORE); } catch (e) {} key = null; history.replaceState(null, '', '/reglages'); show(); };
+  $('forget').onclick = () => { try { localStorage.removeItem(STORE); localStorage.removeItem(STORE + '-pseudo'); } catch (e) {} key = null; history.replaceState(null, '', '/reglages'); show(); };
   const copy = (el, btn) => navigator.clipboard.writeText(el.textContent).then(() => { const t = btn.textContent; btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = t; }, 1500); });
   $('copyObs').onclick = (e) => copy($('obsUrl'), e.target);
   $('copySet').onclick = (e) => copy($('setUrl'), e.target);
