@@ -22,13 +22,12 @@
 </ol>
 <p>Réglages : clic droit sur la source &gt; <b>Interagir</b>, puis clic sur le compteur. Tout reste enregistré dans ton OBS.</p>
 
-<h2>2. Suivi automatique (optionnel, Windows)</h2>
-<p>Sans lui, l'overlay se règle à la main avec ses boutons. Avec lui, la salle, la difficulté et les nouvelles runs se mettent à jour toutes seules.</p>
-<p><a class="btn" href="suivi-songes.zip" download>Télécharger le programme de suivi</a></p>
+<h2>2. Suivi automatique (rien à installer)</h2>
+<p>L'overlay peut suivre ta run tout seul : salle, palier, difficulté et nouvelles runs. Il demande à OBS une capture de ta source de jeu et y lit le bandeau des Songes, en haut à gauche de l'écran.</p>
 <ol>
-  <li>Dézippe le dossier.</li>
-  <li>Avant de jouer, lance <b>LANCER SUIVI SONGES.bat</b> et laisse la fenêtre ouverte.</li>
-  <li>Un point vert « auto » apparaît sur le compteur quand il est connecté.</li>
+  <li>Dans OBS : <b>Outils &gt; Paramètres du serveur WebSocket</b>, coche <b>Activer le serveur WebSocket</b>, puis valide.</li>
+  <li>Si l'authentification est activée, copie le mot de passe affiché par OBS dans le panneau de réglages de l'overlay (champ « WebSocket OBS »). Tu peux aussi la désactiver.</li>
+  <li>Un point vert « auto » apparaît sur le compteur quand il est connecté. La source du jeu est trouvée toute seule ; tu peux la changer dans le panneau.</li>
 </ol>
-<p class="muted">Le programme lit le bandeau des Songes affiché sur ton écran avec la reconnaissance de texte de Windows. Il ne touche pas au jeu et n'envoie rien sur Internet : il ne parle qu'à l'overlay ouvert sur ton PC. Outil de fan, non affilié à Ankama.</p>
+<p class="muted">Tout se passe dans ton OBS : la capture n'est envoyée nulle part, et rien ne touche au jeu. Sans le suivi, l'overlay se règle à la main avec ses boutons. Outil de fan, non affilié à Ankama.</p>
 </main><script>document.getElementById('url').textContent = location.origin + '/';</script></body></html>

@@ -12,23 +12,17 @@
     légendes obtenues, dernière légende droppée et coffres générés.
 
     Source navigateur OBS : 580 x 1000, fond transparent
-    Pour le suivi automatique, la source doit être en URL (pas en « Fichier local ») :
-      http://127.0.0.1:8765/songes.html   (servie par « LANCER SUIVI SONGES.bat », à lancer avant OBS)
-    En « Fichier local », le compteur marche aussi, mais seulement à la main.
     (520 px suffisent pour le compteur seul ; le reste sert au panneau de réglages).
 
     RÉGLAGES DANS OBS
       Clic droit sur la source > Interagir, puis clique sur le compteur.
       Tout est enregistré et reste après un redémarrage d'OBS.
 
-    SUIVI AUTOMATIQUE
-      Lance "LANCER SUIVI SONGES.bat" : il lit le bandeau du jeu (palier, profondeur, difficulté)
-      à l'écran et met à jour la salle et la difficulté tout seul, nouvelles runs comprises.
-      Un point vert "auto" s'affiche à côté du titre quand il est connecté.
-      Légendes : la liste (noms + icônes) est chargée depuis DofusDB. Si tu as aussi montré la zone du
-      chat au programme de suivi, un drop de légende écrit dans le chat est détecté tout seul :
-      +1 légende, et son icône s'affiche dans « Dernier drop ». Sinon, choisis-la dans la liste du panneau.
-      Les coffres restent au bouton « +1 coffre ».
+    SUIVI AUTOMATIQUE (rien à installer)
+      L'overlay demande à OBS une capture de la source du jeu et y lit le bandeau des Songes
+      (palier, profondeur, difficulté). Il faut seulement activer, dans OBS :
+      Outils > Paramètres du serveur WebSocket > Activer le serveur WebSocket.
+      Si OBS exige un mot de passe, saisis-le dans le panneau de réglages de l'overlay.
 
     IMAGE DERRIÈRE LE COMPTEUR
       draconiros.png (dans ce dossier) s'affiche derrière le compteur et l'englobe : la tête dépasse
@@ -178,7 +172,7 @@
 
   </div>
   <form class="settings" id="settings" onsubmit="return false">
-    <h2>Réglages – Songes Infinis <span class="hint">· overlay v10</span></h2>
+    <h2>Réglages – Songes Infinis <span class="hint">· overlay v11</span></h2>
     <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
     <div class="quick">
       <button type="button" class="pri" id="b-next">Salle suivante</button>
@@ -202,12 +196,16 @@
       <div class="two"><input type="number" id="f-chests" min="0"><input type="text" id="f-chestLabel" maxlength="16" title="Libellé" style="width:130px"></div></div>
     <div class="row"><label for="f-dracImg">Image derrière</label><input type="text" id="f-dracImg" placeholder="draconiros.png"></div>
     <div class="row"><label for="f-bgImg">Image de fond</label><input type="text" id="f-bgImg" placeholder="adresse https://… d'une image (optionnel)"></div>
+    <div class="row"><label for="f-obsSource">Source du jeu (OBS)</label><select id="f-obsSource"><option value="">Automatique</option></select></div>
+    <div class="row"><label for="f-obsPass">WebSocket OBS</label>
+      <div class="two"><input type="password" id="f-obsPass" placeholder="Mot de passe (si OBS en demande un)" autocomplete="off"><input type="number" id="f-obsPort" min="1" max="65535" title="Port" style="width:90px"></div></div>
     <div class="row"><label for="f-scale">Taille (%)</label><input type="number" id="f-scale" min="50" max="200" step="5"></div>
     <div class="checks">
       <label><input type="checkbox" id="f-showLeg"> Légendes</label>
       <label><input type="checkbox" id="f-showLast"> Dernière légende</label>
       <label><input type="checkbox" id="f-showChests"> Coffres</label>
       <label><input type="checkbox" id="f-fx"> Animations</label>
+      <label><input type="checkbox" id="f-obsOn"> Suivi auto</label>
     </div>
     <div class="actions"><button type="button" class="pri" id="close">Fermer</button><button type="button" id="reset">Réinitialiser</button>
       <span class="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span></div>
@@ -219,7 +217,7 @@
   const $ = (id) => document.getElementById(id);
   const KEY = 'songes-overlay-v1';
   const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: 'draconiros.png',
-                     scale: 100, showLeg: true, showLast: true, showChests: true, fx: true };
+                     scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '', showLeg: true, showLast: true, showChests: true, fx: true };
   const TIERS = [['Pensées oniriques', 1, 3], ['Balades fantastiques', 4, 9], ['Espaces imaginaires', 10, 15],
                  ['Concepts brumeux', 16, 21], ['Abstractions chimériques', 22, 26]];
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -245,7 +243,7 @@
   });
 
   const panel = $('panel'), app = $('app'), root = document.documentElement;
-  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale'], T = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg'], C = ['showLeg', 'showLast', 'showChests', 'fx'];
+  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale', 'obsPort'], TXT = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg', 'obsPass'], C = ['showLeg', 'showLast', 'showChests', 'fx', 'obsOn'];
   let prev = {};
   // clé personnelle dans l'adresse (?k=...) : les images envoyées depuis /reglages s'affichent ici
   const MYKEY = new URLSearchParams(location.search).get('k');
@@ -301,7 +299,7 @@
       if (prev.chests !== undefined && state.chests > prev.chests) flash($('cChests'));
     }
     prev = { leg: state.leg, last: state.last, chests: state.chests };
-    F.concat(T).forEach((k) => { const el = $('f-' + k); if (document.activeElement !== el) el.value = state[k]; });
+    F.concat(TXT).forEach((k) => { const el = $('f-' + k); if (document.activeElement !== el) el.value = state[k]; });
     $('f-diff').value = state.diff; $('f-level').max = MAXLVL[state.diff];
     C.forEach((k) => { $('f-' + k).checked = !!state[k]; });
   }
@@ -311,7 +309,9 @@
   $('lastImg').addEventListener('error', () => $('icon').classList.remove('has'));
 
   F.forEach((k) => $('f-' + k).addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n)) set(k, Math.max(0, n)); }));
-  T.forEach((k) => $('f-' + k).addEventListener('input', (e) => set(k, e.target.value)));
+  TXT.forEach((k) => $('f-' + k).addEventListener('input', (e) => set(k, e.target.value)));
+  $('f-obsSource').addEventListener('change', (e) => set('obsSource', e.target.value));
+  ['f-obsPass', 'f-obsPort'].forEach((id) => $(id).addEventListener('change', () => { obsReset(); obs.retry = 0; }));
   C.forEach((k) => $('f-' + k).addEventListener('change', (e) => set(k, e.target.checked)));
   $('f-diff').addEventListener('change', (e) => set('diff', e.target.value));
   $('b-next').onclick = () => set('room', clamp(state.room + 1, 1, 26));
@@ -348,56 +348,161 @@
     }).catch(() => {});
   $('b-drop').onclick = () => { const l = LEG[$('f-pick').value]; if (l) { drop(l); $('f-pick').value = ''; } };
 
-  // drop repéré dans le chat (texte lu par le programme de suivi)
-  let chatCounts = null;
-  // On ne compte que les messages d'information du jeu : les lignes écrites par des joueurs
-  // (canal entre parenthèses ou « Pseudo : ») sont ignorées, y compris leurs retours à la ligne,
-  // pour qu'une légende mise en vente dans le chat ne compte pas comme un drop.
-  function infoLines(text) {
-    const out = []; let player = false;
-    for (const line of (text || '').split('\n')) {
-      const start = /^\s*[\[(]\d{1,2}[:.]\d{2}[\])]/.test(line);
-      if (start) player = /^\s*[\[(]\d{1,2}[:.]\d{2}[\])]\s*(\([^)]{2,20}\)|[^:\[\]]{2,24}\s:\s)/.test(line);
-      else if (/^\s*\/|CHAT/.test(line)) continue;
-      if (!player) out.push(line);
-    }
-    return out.join('\n');
+  // ---------- suivi automatique : OBS nous prête ses yeux ----------
+  // L'overlay se connecte au serveur WebSocket intégré à OBS, lui demande une capture de la source
+  // du jeu, et lit le bandeau des Songes (toujours en haut à gauche) directement dans cette page.
+  // Rien à installer : il suffit d'activer Outils > Paramètres du serveur WebSocket dans OBS.
+  const T = Object.assign({ src: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js' }, window.TESS_CFG || {});
+  const obs = { ws: null, ready: false, seq: 0, wait: {}, err: '', sources: [], source: '', worker: null, loading: false,
+                last: null, text: '', busy: false, cand: '', seen: 0, retry: 0 };
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const sha = async (t) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  function obsReq(type, data) {
+    return new Promise((ok, ko) => {
+      if (!obs.ready) return ko(new Error('non connecté'));
+      const id = 'r' + (++obs.seq);
+      obs.wait[id] = { ok, ko };
+      obs.ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+      setTimeout(() => { if (obs.wait[id]) { delete obs.wait[id]; ko(new Error('pas de réponse')); } }, 8000);
+    });
   }
-  function scanChat(text) {
-    const t = ' ' + norm(infoLines(text)) + ' ', counts = {};
-    for (const l of LEG) { const k = ' ' + (l.key || norm(l.name)) + ' '; counts[l.name] = k.trim() ? t.split(k).length - 1 : 0; }
-    if (chatCounts) for (const l of LEG) if (counts[l.name] > (chatCounts[l.name] || 0)) drop(l);
-    chatCounts = counts;
-  }
-
-  // ---------- suivi automatique : lit ce que le petit programme a vu à l'écran ----------
-  let lastOk = 0, lastStamp = 0, lastErr = '', lastData = null;
-  // deux adresses possibles : selon la version d'OBS, l'une ou l'autre peut être refusée
-  const URLS = location.port === '8765' ? ['/state'] : ['http://127.0.0.1:8765/state', 'http://localhost:8765/state'];
-  let urlIx = 0;
-  async function poll() {
-    try {
-      const r = await fetch(URLS[urlIx], { cache: 'no-store' });
-      const d = await r.json();
-      lastOk = Date.now(); lastErr = ''; lastData = d;
-      if (d.stamp && d.stamp !== lastStamp && d.depth >= 1 && d.depth <= 26) {
-        lastStamp = d.stamp;
-        if (d.depth < state.room) { set('runs', state.runs + 1); flash($('cRuns')); }   // la profondeur redescend : nouvelle run
-        if (d.depth !== state.room) set('room', d.depth);
-        if (d.diff && COLORS[d.diff] && d.diff !== state.diff) set('diff', d.diff);
-        if (d.level && d.level !== state.level) set('level', d.level);
+  function obsConnect() {
+    if (!state.obsOn || obs.ws) return;
+    let ws;
+    try { ws = new WebSocket('ws://127.0.0.1:' + (parseInt(state.obsPort, 10) || 4455)); } catch (e) { obs.err = 'connexion refusée par le navigateur'; return; }
+    obs.ws = ws;
+    ws.onmessage = async (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.op === 0) {                       // Hello : on s'identifie (avec mot de passe si OBS en demande un)
+        const d = { rpcVersion: 1, eventSubscriptions: 0 };
+        if (m.d.authentication) {
+          if (!state.obsPass) { obs.err = 'mot de passe demandé par OBS'; ws.close(); return; }
+          d.authentication = await sha((await sha(state.obsPass + m.d.authentication.salt)) + m.d.authentication.challenge);
+        }
+        ws.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) {                // Identified
+        obs.ready = true; obs.err = '';
+        obsSources(); loadOcr();
+      } else if (m.op === 7) {
+        const w = obs.wait[m.d.requestId]; if (!w) return;
+        delete obs.wait[m.d.requestId];
+        m.d.requestStatus.result ? w.ok(m.d.responseData || {}) : w.ko(new Error(m.d.requestStatus.comment || 'refusé'));
       }
-      if (typeof d.chat === 'string' && d.chatOn && LEG.length) scanChat(d.chat);
-    } catch (e) { lastErr = String(e && e.message || e); urlIx = (urlIx + 1) % URLS.length; }
-    const on = Date.now() - lastOk < 5000;
-    $('autoState').textContent = on
-      ? `Suivi auto : connecté (programme v${lastData.version || '?'}) · salle lue : ${lastData.depth || '—'} · difficulté lue : ${lastData.diff || '—'}`
-      : location.port === '8765' ? 'Suivi auto : le programme ne répond plus. Relance « LANCER SUIVI SONGES.bat ».'
-        : `Suivi auto : inactif${lastErr ? ' (' + lastErr + ')' : ''}. Lance le programme de suivi (voir aide.html). Sans lui, tout se règle ici à la main.`;
-    $('autoState').style.color = on ? '#7dffa8' : '#ffb37a';
-    panel.classList.toggle('is-auto', on);
+    };
+    ws.onclose = (ev) => {
+      if (ev.code === 4009) obs.err = 'mot de passe refusé';
+      else if (!obs.ready && !obs.err) obs.err = 'OBS ne répond pas';
+      obs.ws = null; obs.ready = false; obs.wait = {};
+    };
+    ws.onerror = () => {};
   }
-  setInterval(poll, 1000);
+  function obsReset() { if (obs.ws) { try { obs.ws.close(); } catch (e) {} } obs.ws = null; obs.ready = false; obs.err = ''; }
+  async function obsSources() {
+    try {
+      const d = await obsReq('GetInputList');
+      const kinds = /capture|window|game|monitor|display|screen/i;
+      obs.sources = (d.inputs || []).filter((i) => kinds.test(i.inputKind || '') && !/audio|wasapi|pulse|alsa|browser/i.test(i.inputKind || '')).map((i) => i.inputName);
+      const sel = $('f-obsSource'); sel.innerHTML = '';
+      const auto = document.createElement('option'); auto.value = ''; auto.textContent = 'Automatique'; sel.appendChild(auto);
+      obs.sources.forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+      sel.value = obs.sources.includes(state.obsSource) ? state.obsSource : '';
+    } catch (e) {}
+  }
+  function obsSource() {
+    if (state.obsSource && obs.sources.includes(state.obsSource)) return state.obsSource;
+    return obs.sources.find((n) => /dofus/i.test(n)) || obs.sources.find((n) => /jeu|game/i.test(n)) || obs.sources[0] || '';
+  }
+  function loadOcr() {
+    if (obs.worker || obs.loading) return;
+    obs.loading = true;
+    const sc = document.createElement('script'); sc.src = T.src;
+    sc.onload = async () => {
+      try {
+        const opt = {}; ['workerPath', 'corePath', 'langPath', 'gzip'].forEach((k) => { if (T[k] !== undefined) opt[k] = T[k]; });
+        const w = await Tesseract.createWorker('fra', 1, opt);
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        obs.worker = w;
+      } catch (e) { obs.err = 'lecture de texte indisponible'; }
+      obs.loading = false;
+    };
+    sc.onerror = () => { obs.loading = false; obs.err = 'lecture de texte indisponible'; };
+    document.head.appendChild(sc);
+  }
+  const fixNum = (t) => parseInt(t.replace(/[Il|!]/g, '1').replace(/[Oo]/g, '0').replace(/[Ss]/g, '5').replace(/[Gb]/g, '6').replace(/[Zz]/g, '2').replace(/B/g, '8'), 10);
+  // lit « Palier V · Profondeur 26 » et « Paradoxe 1 » dans le texte reconnu
+  function parseBanner(text) {
+    const out = { depth: 0, diff: '', level: 0 };
+    let m = /Pro\w*ndeur\s*[:.]?\s*([0-9IlOoSsGbZzB|!]{1,2})(?![0-9A-Za-z])/.exec(text);
+    if (m) out.depth = fixNum(m[1]) || 0;
+    m = /(R.ve|Parad\w*|Cauch\w*)\s*([0-9Il|!])/.exec(text);
+    if (m) { out.diff = /^R/.test(m[1]) ? 'Rêve' : /^P/.test(m[1]) ? 'Paradoxe' : 'Cauchemar'; out.level = fixNum(m[2]) || 0; }
+    m = /Pa[l1I]ier\s*([IVX1l|]{1,3})(?![A-Za-z])/.exec(text);
+    if (m && out.depth) {                    // contrôle : la profondeur doit coller au palier affiché
+      const pal = { I: 1, II: 2, III: 3, IV: 4, V: 5 }[m[1].replace(/[1l|]/g, 'I')];
+      if (pal) { const [lo, hi] = TIERS[pal - 1].slice(1); if (out.depth < lo || out.depth > hi) out.depth = 0; }
+    }
+    if (out.depth < 1 || out.depth > 26) out.depth = 0;
+    return out;
+  }
+  const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+  // prépare le coin haut-gauche de la capture : agrandi, et (filtre) texte blanc isolé en noir sur blanc
+  function bannerImage(img, filter) {
+    const sw = Math.round(img.naturalWidth * .30), sh = Math.round(img.naturalHeight * .20);
+    const k = Math.max(1.5, Math.min(4, 1500 / sw));
+    work.width = Math.round(sw * k); work.height = Math.round(sh * k);
+    wctx.imageSmoothingQuality = 'high';
+    wctx.drawImage(img, 0, 0, sw, sh, 0, 0, work.width, work.height);
+    if (filter) {
+      const d = wctx.getImageData(0, 0, work.width, work.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]);
+        const v = (mn >= 195 && mx - mn <= 45) ? 0 : 255;
+        p[i] = p[i + 1] = p[i + 2] = v;
+      }
+      wctx.putImageData(d, 0, 0);
+    }
+    return work;
+  }
+  async function obsTick() {
+    if (!state.obsOn) { obsReset(); return; }
+    if (!obs.ready) { if (!obs.ws && Date.now() > obs.retry) { obs.retry = Date.now() + 5000; obsConnect(); } return; }
+    if (obs.busy || !obs.worker) return;
+    const source = obsSource();
+    if (!source) { obs.err = 'aucune source de jeu trouvée dans OBS'; return; }
+    obs.busy = true;
+    try {
+      const shot = await obsReq('GetSourceScreenshot', { sourceName: source, imageFormat: 'jpg', imageCompressionQuality: 90 });
+      const img = new Image(); img.src = shot.imageData; await img.decode();
+      let text = (await obs.worker.recognize(bannerImage(img, true))).data.text;
+      if (!/ndeur/i.test(text)) text = (await obs.worker.recognize(bannerImage(img, false))).data.text;
+      obs.text = text; obs.source = source; obs.err = '';
+      const r = parseBanner(text);
+      if (r.depth) {
+        obs.last = r;
+        const key = r.depth + '|' + r.diff + '|' + r.level;      // deux lectures identiques de suite avant d'y croire
+        if (key === obs.cand) obs.seen++; else { obs.cand = key; obs.seen = 1; }
+        if (obs.seen === 2) {
+          if (r.depth < state.room) { set('runs', state.runs + 1); flash($('cRuns')); }   // la profondeur redescend : nouvelle run
+          if (r.depth !== state.room) set('room', r.depth);
+          if (r.diff && r.diff !== state.diff) set('diff', r.diff);
+          if (r.level && r.level !== state.level) set('level', r.level);
+        }
+      }
+    } catch (e) { obs.err = String(e && e.message || e); }
+    obs.busy = false;
+  }
+  function obsStatus() {
+    const el = $('autoState'), on = obs.ready && obs.worker && !obs.err;
+    let t;
+    if (!state.obsOn) t = 'Suivi auto : désactivé.';
+    else if (on) t = `Suivi auto : connecté à OBS · source « ${obs.source || obsSource() || '…'} » · ` + (obs.last ? `lu : salle ${obs.last.depth}, ${obs.last.diff || '?'} ${obs.last.level || ''}` : 'bandeau des Songes pas encore vu');
+    else if (obs.ready && !obs.worker) t = 'Suivi auto : connecté à OBS, préparation de la lecture…';
+    else t = `Suivi auto : pas connecté à OBS${obs.err ? ' (' + obs.err + ')' : ''}. Dans OBS : Outils > Paramètres du serveur WebSocket > Activer.`;
+    el.textContent = t; el.style.color = on ? '#7dffa8' : '#ffb37a';
+    panel.classList.toggle('is-auto', !!on);
+  }
+  window.__obs = obs;
+  setInterval(() => { obsTick(); obsStatus(); }, 1500);
 
   // étoiles qui scintillent et brume qui dérive
   const cv = $('stars'), ctx = cv.getContext('2d'), stars = [];

@@ -1,3 +1,3 @@
 # Overlay Songes Infinis
 
-Site statique : `index.html` (overlay OBS), `aide.html` (installation), `suivi-songes.zip` (programme de suivi Windows, sources dans `suivi/`).
+Site Vercel : `index.html` (overlay OBS, suivi via le WebSocket d'OBS), `reglages.html` (mon overlay, images), `galerie.html`, `admin.html` (modération), `aide.html`, fonctions dans `api/` (stockage Vercel Blob).
