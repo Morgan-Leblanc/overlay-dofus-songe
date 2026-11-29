@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Modération – Overlay Songes</title>
+<style>
+  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 70px; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; color: #4fd6e0; margin-top: 30px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: #12272e; border: 1.5px solid #2c5560; border-radius: 12px; padding: 12px; }
+  .card img { width: 100%; height: 150px; object-fit: contain; background: #0a171c; border-radius: 8px; }
+  .card b { display: block; margin-top: 8px; } .card span { color: #8fbcc2; font-size: 14px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  button { flex: 1; padding: 8px 10px; border-radius: 8px; border: 0; font: inherit; font-weight: 700; cursor: pointer; background: #4fd6e0; color: #0a171c; }
+  button.no { background: #5a2733; color: #fff; }
+  input { padding: 9px 12px; border-radius: 8px; border: 1.5px solid #2c5560; background: #0a171c; color: #fff; font: inherit; width: 280px; }
+  .muted { color: #8fbcc2; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Modération de la galerie</h1>
+  <p><input id="key" type="password" placeholder="Clé d'administration" autocomplete="off"> <button id="go" style="flex:none">Ouvrir</button></p>
+  <p class="muted" id="state"></p>
+  <h2>En attente de validation</h2><div class="grid" id="pending"></div>
+  <h2>Publiés</h2><div class="grid" id="published"></div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let admin = sessionStorage.getItem('songes-admin') || '';
+  $('key').value = admin;
+  function card(d, actions) {
+    const c = document.createElement('div'); c.className = 'card';
+    const i = new Image(); i.src = d.back; i.alt = ''; c.appendChild(i);
+    if (d.front) { const f = new Image(); f.src = d.front; f.alt = ''; c.appendChild(f); }
+    const b = document.createElement('b'); b.textContent = d.name;
+    const s = document.createElement('span'); s.textContent = 'par ' + d.author;
+    const row = document.createElement('div'); row.className = 'row';
+    for (const [label, action, cls] of actions) {
+      const btn = document.createElement('button'); btn.textContent = label; if (cls) btn.className = cls;
+      btn.onclick = async () => { btn.disabled = true; await fetch(`/api/moderate?admin=${encodeURIComponent(admin)}&id=${d.id}&action=${action}`, { method: 'POST' }); load(); };
+      row.appendChild(btn);
+    }
+    c.append(b, s, row); return c;
+  }
+  async function load() {
+    admin = $('key').value.trim();
+    if (!admin) return;
+    $('state').textContent = 'Chargement…';
+    const r = await fetch('/api/moderate?admin=' + encodeURIComponent(admin), { cache: 'no-store' });
+    if (!r.ok) { $('state').textContent = r.status === 403 ? 'Clé refusée.' : 'Stockage indisponible.'; return; }
+    sessionStorage.setItem('songes-admin', admin);
+    const d = await r.json();
+    $('state').textContent = `${d.pending.length} en attente, ${d.published.length} publié(s). Un design retiré disparaît de la galerie en 2 minutes environ.`;
+    $('pending').replaceChildren(...d.pending.map((x) => card(x, [['Publier', 'approve'], ['Refuser', 'reject', 'no']])));
+    $('published').replaceChildren(...d.published.map((x) => card(x, [['Retirer de la galerie', 'remove', 'no']])));
+  }
+  $('go').onclick = load; $('key').onkeydown = (e) => { if (e.key === 'Enter') load(); };
+  if (admin) load();
+})();
+</script>
+</body>
+</html>

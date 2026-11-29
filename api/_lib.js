@@ -27,3 +27,48 @@ function send(res, status, body) {
 }
 
 module.exports = { SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send };
+
+// ---------- galerie ----------
+// Un design = un dossier « <zone>/<id>~<infos>/ » contenant back.ext (+ front.ext).
+// Les infos (nom, auteur, propriétaire) sont codées dans le nom du dossier : une simple liste suffit à tout afficher.
+const b64 = {
+  enc: (o) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64url'),
+  dec: (s) => { try { return JSON.parse(Buffer.from(s, 'base64url').toString('utf8')); } catch (e) { return null; } },
+};
+const clean = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+function ownerOf(key) { const f = folderOf(key); return f ? f.slice(2, 14) : null; }
+
+// regroupe une liste de fichiers en designs
+function designsFrom(blobs, zone) {
+  const map = new Map();
+  for (const b of blobs) {
+    const parts = b.pathname.split('/');
+    if (parts.length !== 3 || parts[0] !== zone) continue;
+    const cut = parts[1].indexOf('~');
+    if (cut < 1) continue;
+    const id = parts[1].slice(0, cut), meta = b64.dec(parts[1].slice(cut + 1));
+    const slot = parts[2].split('.')[0];
+    if (!meta || !SLOTS.includes(slot)) continue;
+    if (!map.has(id)) map.set(id, { id, name: meta.n || 'Sans nom', author: meta.a || 'Anonyme', owner: meta.o || '', folder: parts[0] + '/' + parts[1] + '/', back: null, front: null, at: 0 });
+    const d = map.get(id);
+    d[slot] = b.url; d[slot + 'Path'] = b.pathname;
+    d.at = Math.max(d.at, new Date(b.uploadedAt).getTime());
+  }
+  return [...map.values()].filter((d) => d.back).sort((x, y) => y.at - x.at);
+}
+
+function readJson(req, max = 4000) {
+  return new Promise((resolve) => {
+    let s = ''; req.on('data', (c) => { s += c; if (s.length > max) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(s || '{}')); } catch (e) { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+function isAdmin(given) {
+  const want = process.env.ADMIN_KEY || '';
+  if (want.length < 12 || typeof given !== 'string' || given.length !== want.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(want));
+}
+const copyOpts = { access: 'public', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 3600 };
+
+Object.assign(module.exports, { b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });

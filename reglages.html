@@ -66,7 +66,20 @@
     <p class="muted">Dans OBS, l'overlay prend la nouvelle image en une minute environ (ou tout de suite avec clic droit sur la source &gt; Actualiser).<br>
       N'envoie que des images que tu as le droit d'utiliser.</p>
 
-    <h2>3. Garder ou retrouver ma clé</h2>
+    <h2>3. Galerie des designs</h2>
+    <div class="card">
+      <a class="btn" href="/galerie">Voir les designs de la communauté</a>
+      <p style="margin:14px 0 6px"><b>Proposer mon design</b></p>
+      <div class="muted">Tes deux images actuelles sont proposées à la galerie. Elles apparaissent après validation par l'administrateur.</div>
+      <div class="row">
+        <input id="pubName" maxlength="40" placeholder="Nom du design" style="flex:2;min-width:180px;padding:9px 12px;border-radius:8px;border:1.5px solid #2c5560;background:#0a171c;color:#fff;font:inherit">
+        <input id="pubAuthor" maxlength="24" placeholder="Ton pseudo" style="flex:1;min-width:120px;padding:9px 12px;border-radius:8px;border:1.5px solid #2c5560;background:#0a171c;color:#fff;font:inherit">
+        <button id="pub">Proposer</button>
+      </div>
+      <div class="msg" id="pubMsg"></div>
+    </div>
+
+    <h2>4. Garder ou retrouver ma clé</h2>
     <div class="card">
       Ajoute cette page à tes favoris pour revenir changer tes images :
       <span class="url" id="setUrl"></span>
@@ -136,6 +149,16 @@
       } catch (e) { say('Suppression impossible.', 'err'); }
     };
   });
+  $('pub').onclick = async () => {
+    const m = $('pubMsg'); m.className = 'msg'; m.textContent = 'Envoi…';
+    try {
+      const r = await fetch('/api/publish?k=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: $('pubName').value, author: $('pubAuthor').value }) });
+      const d = await r.json();
+      m.className = 'msg ' + (r.ok ? 'ok' : 'err');
+      m.textContent = r.ok ? 'Design proposé. Il apparaîtra dans la galerie après validation.' : (d.error || 'Envoi refusé.');
+    } catch (e) { m.className = 'msg err'; m.textContent = 'Envoi impossible. Réessaie dans un instant.'; }
+  };
   async function refresh() {
     try {
       const r = await fetch('/api/images?k=' + encodeURIComponent(key), { cache: 'no-store' });
