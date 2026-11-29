@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Overlay Songes Infinis – installation</title>
+<link rel="stylesheet" href="/site.css">
 <style>
-  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 18px; margin: 30px 0 8px; color: #4fd6e0; }
-  code { background: #17343c; padding: 2px 7px; border-radius: 5px; font-size: 14.5px; word-break: break-all; }
-  a.btn { display: inline-block; margin: 6px 0; padding: 10px 18px; border-radius: 9px; background: #4fd6e0; color: #0a171c; font-weight: 700; text-decoration: none; }
-  li { margin: 5px 0; } .muted { color: #8fbcc2; font-size: 14.5px; }
-</style></head><body><main>
+  li { margin: 6px 0; }
+</style></head><body>
+<header class="top">
+  <a class="mark" href="/">Songes <i>infinis</i></a>
+  <nav><a href="/galerie">Galerie</a><a href="/reglages">Mon overlay</a><a href="/aide" aria-current="page">Aide</a></nav>
+</header>
+<main class="narrow">
 <h1>Overlay Songes Infinis</h1>
 <p class="muted">Compteur de run pour OBS : salle en cours sur 26, palier, difficulté, runs, légendes, dernier drop, coffres.</p>
 
-<p><a class="btn" href="/reglages">Créer mon overlay et ajouter mes images</a> <a class="btn" style="background:#24424b;color:#e8f3f4" href="/galerie">Galerie des designs</a></p>
+<div class="row" style="margin:6px 0 4px"><a class="btn" href="/reglages">Créer mon overlay</a><a class="btn ghost" href="/galerie">Galerie des designs</a></div>
 
 <h2>1. Ajouter l'overlay dans OBS</h2>
 <ol>
@@ -29,5 +30,7 @@
   <li>Si l'authentification est activée, copie le mot de passe affiché par OBS dans le panneau de réglages de l'overlay (champ « WebSocket OBS »). Tu peux aussi la désactiver.</li>
   <li>Un point vert « auto » apparaît sur le compteur quand il est connecté. La source du jeu est trouvée toute seule ; tu peux la changer dans le panneau.</li>
 </ol>
-<p class="muted">Tout se passe dans ton OBS : la capture n'est envoyée nulle part, et rien ne touche au jeu. Sans le suivi, l'overlay se règle à la main avec ses boutons. Outil de fan, non affilié à Ankama.</p>
-</main><script>document.getElementById('url').textContent = location.origin + '/';</script></body></html>
+<p class="muted">Tout se passe dans ton OBS : la capture n'est envoyée nulle part, et rien ne touche au jeu. Sans le suivi, l'overlay se règle à la main avec ses boutons.</p>
+</main>
+<footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
+<script>document.getElementById('url').textContent = location.origin + '/overlay?k=…  (ton adresse est sur la page Mon overlay)';</script></body></html>

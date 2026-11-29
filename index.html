@@ -2,524 +2,120 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Songes Infinis – overlay</title>
-<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songes Infinis – l'overlay qui suit ta run</title>
+<meta name="description" content="Un compteur de run des Songes Infinis pour OBS : salle, palier, difficulté, légendes et coffres, suivis automatiquement.">
+<script>
+  // anciennes adresses d'overlay (/?k=...) : on renvoie vers la nouvelle
+  if (new URLSearchParams(location.search).has('k')) location.replace('/overlay' + location.search);
+</script>
+<link rel="stylesheet" href="/site.css">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&display=swap');
+  /* jauge de profondeur : les 26 salles, en 5 paliers, qui se remplit quand on descend dans la page */
+  .gauge { position: fixed; left: 26px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 5; }
+  .gauge i { display: block; width: 14px; height: 6px; border-radius: 3px; background: rgba(244, 236, 216, .16); transition: background .25s, width .25s; }
+  .gauge i.gap { height: 9px; background: none; }
+  .gauge i.on { background: var(--spark); }
+  .gauge i.now { background: var(--peach); width: 26px; }
+  .gauge b { position: absolute; left: 38px; font: 500 13px/1 var(--body); color: var(--soft); white-space: nowrap; transition: top .25s; }
+  @media (max-width: 1560px) { .gauge b { display: none; } }
+  @media (max-width: 1240px) { .gauge { display: none; } }
 
-  /*
-    Suivi de run des Songes Infinis : salle en cours sur 26 (5 paliers), difficulté,
-    légendes obtenues, dernière légende droppée et coffres générés.
-
-    Source navigateur OBS : 580 x 1000, fond transparent
-    (520 px suffisent pour le compteur seul ; le reste sert au panneau de réglages).
-
-    RÉGLAGES DANS OBS
-      Clic droit sur la source > Interagir, puis clique sur le compteur.
-      Tout est enregistré et reste après un redémarrage d'OBS.
-
-    SUIVI AUTOMATIQUE (rien à installer)
-      L'overlay demande à OBS une capture de la source du jeu et y lit le bandeau des Songes
-      (palier, profondeur, difficulté). Il faut seulement activer, dans OBS :
-      Outils > Paramètres du serveur WebSocket > Activer le serveur WebSocket.
-      Si OBS exige un mot de passe, saisis-le dans le panneau de réglages de l'overlay.
-
-    IMAGE DERRIÈRE LE COMPTEUR
-      draconiros.png (dans ce dossier) s'affiche derrière le compteur et l'englobe : la tête dépasse
-      au-dessus, les ailes sur les côtés, et ses griffes (draconiros-griffes.png) passent par-dessus le bord. Sans cette image, le compteur s'affiche seul.
-
-    IMAGE DE FOND
-      Mets une image dans ce dossier sous le nom songes-fond.png (ou .jpg, à indiquer dans le panneau) :
-      elle s'affiche en fond du compteur, assombrie pour que le texte reste lisible.
-
-    Image de la dernière légende : mets son icône (PNG) dans ce dossier et tape son nom
-    de fichier dans le panneau (ex. legende.png). Sans image, une étoile s'affiche.
-  */
-  :root { --c: #9b7bff; --d: #4fd6e0; --iv: #ecebb8; }
-  html, body { margin: 0; height: 100%; background: transparent; }
-  body { font-family: 'Rubik', 'Segoe UI', Arial, sans-serif; color: #fff; }
-  #app { position: fixed; inset: 0; overflow: hidden; }
-  #app.open { overflow-y: auto; }
-
-  .wrap { position: relative; width: 560px; margin: 10px; padding: 34px 0 24px; }
-  .wrap.has-drac { padding-top: 190px; }
-  .has-drac .panel { padding-top: 70px; }      /* bande libre en haut : les griffes s'y posent */
-  .drac.front { z-index: 2; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .55)); }
-  .drac { position: absolute; top: 0; left: 20px; width: 520px; display: none; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); animation: hover 5s ease-in-out infinite alternate; }
-  .has-drac .drac { display: block; }
-  .no-fx-w .drac { animation: none; }
-  @keyframes hover { from { transform: translateY(0); } to { transform: translateY(-7px); } }
-  /* même trait que le compteur de subs : contour gris, bordure en bande claire, plaque sombre */
-  .panel {
-    position: relative; box-sizing: border-box; width: 520px; margin: 0 auto; padding: 18px 20px 15px; cursor: pointer;
-    border-radius: 9px;
-    background: radial-gradient(90% 80% at 50% -25%, rgba(79, 214, 224, .38), transparent 65%), radial-gradient(60% 60% at 50% 115%, rgba(236, 235, 184, .12), transparent 70%), linear-gradient(#17343c, #0c1d24);
-    box-shadow: 0 0 0 2px #0a171c, 0 0 0 5px var(--iv), 0 0 0 9.5px var(--d),
-                0 0 0 11.5px #0a171c, 0 0 22px 8px rgba(79, 214, 224, .28), 0 12px 14px 6px rgba(0, 0, 0, .35);
-    transition: box-shadow .4s;
-  }
-  .bg { position: absolute !important; inset: 0; border-radius: 9px; background-size: cover; background-position: center; display: none; }
-  .has-bg .bg { display: block; }
-  .bg::after { content: ''; position: absolute; inset: 0; border-radius: 9px;
-               background: linear-gradient(90deg, rgba(18, 16, 34, .88), rgba(18, 16, 34, .62) 55%, rgba(18, 16, 34, .35)), linear-gradient(transparent 40%, rgba(18, 16, 34, .8)); }
-  .has-bg .cell { background: rgba(20, 21, 28, .78); }
-  canvas.stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .55; border-radius: 9px; }
-  .panel > *:not(canvas) { position: relative; }
-
-  .top { display: flex; align-items: center; gap: 8px; }
-  .moon { width: 19px; height: 19px; flex: none; }
-  .moon path, .moon circle { fill: var(--iv); stroke: #0a171c; stroke-width: 1.6; paint-order: stroke; }
-  .title { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a9dfe2; }
-  /* onglet posé sur la bordure, comme « Subs » */
-  .diff {
-    margin-left: auto; padding: 2px 13px 3px; border-radius: 10px;
-    background: var(--c); color: #1b1d22; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; white-space: nowrap;
-    box-shadow: 0 0 0 2px #61617a, inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .16);
-  }
-
-  .main { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; }
-  .room { font-size: 48px; font-weight: 800; line-height: 1; color: #fff;
-          text-shadow: 2px 0 #0a171c, -2px 0 #0a171c, 0 2px #0a171c, 0 -2px #0a171c, 1.5px 1.5px #0a171c, -1.5px 1.5px #0a171c, 1.5px -1.5px #0a171c, -1.5px -1.5px #0a171c, 0 4px 0 rgba(0, 0, 0, .3); }
-  .of { font-size: 19px; font-weight: 700; color: #8fbcc2; }
-  .tier { margin-left: auto; text-align: right; }
-  .tier small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--iv); }
-  .tier b { font-size: 17px; font-weight: 700; }
-
-  /* frise des 26 salles : un tube par palier, comme la barre du compteur */
-  .track { display: flex; align-items: center; gap: 3px; margin: 13px 0 5px; height: 20px; }
-  .track .gap { width: 7px; flex: none; }
-  .dot { flex: 1; height: 10px; border-radius: 3px; background: #0a171c; box-shadow: 0 0 0 2px #2c5560; transition: background .5s; }
-  .dot.fountain { border-radius: 2px; transform: rotate(45deg); flex: 0 0 9px; height: 9px; margin: 0 3px; background: #0a171c; box-shadow: 0 0 0 2px #2c5560; }
-  .dot.done { background: linear-gradient(#b8f6f8, var(--d) 55%, #2a9aa8); }
-  .dot.fountain.done { background: linear-gradient(135deg, #fffbd6, #d9d68a); }
-  .dot.now { background: #fff; box-shadow: 0 0 0 2px #61617a, 0 0 0 4.5px var(--c), 0 0 0 6.5px #61617a; height: 12px; animation: beat 1.4s ease-in-out infinite alternate; z-index: 1; }
-  .dot.boss { flex: 0 0 15px; height: 15px; border-radius: 50%; margin-left: 3px; }
-  .ticks { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #6f9aa1; letter-spacing: .06em; }
-
-  .stats { display: flex; gap: 10px; margin-top: 11px; }
-  .cell { flex: 1; min-width: 0; padding: 7px 11px 8px; border-radius: 8px; background: rgba(7, 18, 23, .72); box-shadow: 0 0 0 2px #2c5560, inset 0 2px 0 rgba(255, 255, 255, .05); }
-  .cell small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fbcc2; white-space: nowrap; }
-  .cell b { display: block; margin-top: 1px; font-size: 24px; font-weight: 800; line-height: 1.1; }
-  .cell b i { font-style: normal; font-size: 14px; font-weight: 700; color: #8fbcc2; }
-  .cell.runs { flex: .7; }
-  .cell.last { flex: 1.8; display: flex; align-items: center; gap: 10px; }
-  .cell.last .txt { min-width: 0; }
-  .cell.last b { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .icon { position: relative; flex: none; width: 40px; height: 40px; border-radius: 7px; background: #15161b; box-shadow: 0 0 0 2px #61617a, 0 0 0 4px #ffcf5a, 0 0 0 6px #61617a; margin: 0 4px; display: grid; place-items: center; }
-  .icon img { max-width: 36px; max-height: 36px; display: none; }
-  .icon.has img { display: block; } .icon.has svg { display: none; }
-  .icon svg path { stroke: #61617a; stroke-width: 1.6; paint-order: stroke; }
-  .flash { animation: flash 1.2s ease-out; }
-  .hide-chests .cell.chests, .hide-last .cell.last, .hide-leg .cell.leg { display: none; }
-  .auto { display: none; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7dffa8; }
-  .auto::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3dff86; box-shadow: 0 0 0 1.5px #0a171c; }
-  .is-auto .auto { display: flex; }
-  @keyframes beat { from { transform: scale(1); } to { transform: scale(1.15); } }
-  .dot.fountain.now { animation: none; }
-  @keyframes flash { 0% { background: #6b5a1e; box-shadow: 0 0 0 2px #61617a, 0 0 0 4.5px #ffcf5a, 0 0 0 6.5px #61617a; } 100% { } }
-  .no-fx .dot.now { animation: none; }
-
-  /* ---------- réglages ---------- */
-  .settings { display: none; box-sizing: border-box; width: 540px; margin: 0 20px 16px; padding: 12px 16px 14px; border-radius: 12px;
-              background: #1d1f26; color: #e8ebf2; font-size: 13.5px; font-weight: 500; box-shadow: 0 0 0 2px #61617a; }
-  .open .settings { display: block; }
-  .settings h2 { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
-  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .row { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
-  input[type=text], input[type=number], select { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; border: 1.5px solid #4a4e5c;
-              background: #12131a; color: #fff; font: inherit; }
-  .two { display: flex; gap: 6px; }
-  button { height: 30px; padding: 0 11px; border-radius: 7px; border: 0; background: #343846; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  button.pri { background: #9b7bff; color: #120f28; } button.gold { background: #ffcf5a; color: #2a1d00; } button.red { background: #5a2733; }
-  .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; }
-  .checks label { display: flex; align-items: center; gap: 5px; }
-  .actions { display: flex; align-items: center; gap: 8px; }
-  .hint { color: #8a90a2; font-size: 12px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 34px; align-items: center; padding-top: 22px; }
+  .hero h1 { font-size: clamp(42px, 6.2vw, 78px); font-weight: 480; line-height: .98; margin-bottom: 22px; }
+  .hero h1 em { font-style: italic; font-weight: 380; }
+  .hero .row { margin-top: 26px; }
+  .stage { position: relative; }
+  .stage::before { content: ''; position: absolute; inset: -8% -6%; background: radial-gradient(closest-side, rgba(90, 217, 224, .28), transparent 72%); filter: blur(10px); }
+  .stage iframe { position: relative; display: block; width: 580px; height: 312px; border: 0; transform-origin: 0 0; }
+  .stage .fit { position: relative; overflow: hidden; }
+  .follows { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 40px; margin: 0; }
+  .follows div { padding: 14px 0; border-top: 1px solid var(--line); }
+  .follows dt { font: 600 19px/1.3 var(--display); font-variation-settings: 'SOFT' 100; }
+  .follows dd { margin: 2px 0 0; color: var(--soft); font-size: 15.5px; }
+  .more { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div id="app">
-  <div class="wrap" id="wrap">
-  <img class="drac" id="drac" alt="">
-  <img class="drac front" id="dracFront" alt="">
-  <div class="panel" id="panel" title="Clique pour ouvrir les réglages">
-    <div class="bg" id="bg"></div>
-    <canvas class="stars" id="stars"></canvas>
-    <div class="top">
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z" fill="#fff"/><circle cx="17.5" cy="5.5" r="1.3" fill="#fff"/></svg>
-      <span class="title">Songes infinis</span>
-      <span class="auto">auto</span>
-      <span class="diff" id="diff"></span>
-    </div>
-    <div class="main">
-      <span class="room" id="room"></span><span class="of">/ 26</span>
-      <div class="tier"><small id="tierN"></small><b id="tier"></b></div>
-    </div>
-    <div class="track" id="track"></div>
-    <div class="ticks"><span>I</span><span>II</span><span>III</span><span>IV</span><span>V</span></div>
-    <div class="stats">
-      <div class="cell runs" id="cRuns"><small>Runs</small><b id="runs"></b></div>
-      <div class="cell leg" id="cLeg"><small>Légendes</small><b id="leg"></b></div>
-      <div class="cell last" id="cLast">
-        <div class="icon" id="icon"><img id="lastImg" alt="">
-          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21.5 9l-5.3 4.4 1.7 6.8L12 16.5 6.1 20.2l1.7-6.8L2.5 9l6.9-.4Z" fill="#ffcf5a"/></svg>
-        </div>
-        <div class="txt"><small>Dernier drop</small><b id="last"></b></div>
-      </div>
-      <div class="cell chests" id="cChests"><small>Coffres</small><b id="chests"></b></div>
-    </div>
-  </div>
+<div class="gauge" id="gauge" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="/">Songes <i>infinis</i></a>
+  <nav><a href="/galerie">Galerie</a><a href="/reglages">Mon overlay</a><a href="/aide">Aide</a></nav>
+</header>
 
-  </div>
-  <form class="settings" id="settings" onsubmit="return false">
-    <h2>Réglages – Songes Infinis <span class="hint">· overlay v11</span></h2>
-    <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
-    <div class="quick">
-      <button type="button" class="pri" id="b-next">Salle suivante</button>
-      <button type="button" id="b-prev">Salle −1</button>
-      <button type="button" class="gold" id="b-leg">+1 légende</button>
-      <button type="button" id="b-chest">+1 coffre</button>
-      <button type="button" class="red" id="b-run">Nouvelle run</button>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Ta run des Songes, <em>affichée toute seule</em> sur ton stream.</h1>
+      <p class="lede">Un compteur pour OBS qui lit la salle, le palier et la difficulté directement dans ta capture de jeu. Rien à installer.</p>
+      <div class="row"><a class="btn" href="/reglages">Créer mon overlay</a><a class="btn ghost" href="/galerie">Voir les designs</a></div>
     </div>
-    <div class="row"><label for="f-room">Salle</label><input type="number" id="f-room" min="1" max="26"></div>
-    <div class="row"><label for="f-diff">Difficulté</label>
-      <div class="two"><select id="f-diff"><option>Rêve</option><option>Paradoxe</option><option>Cauchemar</option></select>
-      <input type="number" id="f-level" min="1" max="4" title="Niveau" style="width:70px"></div></div>
-    <div class="row"><label for="f-leg">Légendes obtenues</label>
-      <div class="two"><input type="number" id="f-leg" min="0"><input type="number" id="f-legTotal" min="0" title="Total visé (0 = masqué)" style="width:70px"></div></div>
-    <div class="row"><label for="f-pick">Légende droppée</label>
-      <div class="two"><select id="f-pick"><option value="">Chargement de DofusDB…</option></select>
-      <button type="button" class="gold" id="b-drop" style="flex:none">Valider le drop</button></div></div>
-    <div class="row"><label for="f-last">Dernière légende</label><input type="text" id="f-last" maxlength="40" placeholder="Nom de la légende"></div>
-    <div class="row"><label for="f-lastImg">Son image</label><input type="text" id="f-lastImg" placeholder="legende.png"></div>
-    <div class="row"><label for="f-chests">Coffres générés</label>
-      <div class="two"><input type="number" id="f-chests" min="0"><input type="text" id="f-chestLabel" maxlength="16" title="Libellé" style="width:130px"></div></div>
-    <div class="row"><label for="f-dracImg">Image derrière</label><input type="text" id="f-dracImg" placeholder="draconiros.png"></div>
-    <div class="row"><label for="f-bgImg">Image de fond</label><input type="text" id="f-bgImg" placeholder="adresse https://… d'une image (optionnel)"></div>
-    <div class="row"><label for="f-obsSource">Source du jeu (OBS)</label><select id="f-obsSource"><option value="">Automatique</option></select></div>
-    <div class="row"><label for="f-obsPass">WebSocket OBS</label>
-      <div class="two"><input type="password" id="f-obsPass" placeholder="Mot de passe (si OBS en demande un)" autocomplete="off"><input type="number" id="f-obsPort" min="1" max="65535" title="Port" style="width:90px"></div></div>
-    <div class="row"><label for="f-scale">Taille (%)</label><input type="number" id="f-scale" min="50" max="200" step="5"></div>
-    <div class="checks">
-      <label><input type="checkbox" id="f-showLeg"> Légendes</label>
-      <label><input type="checkbox" id="f-showLast"> Dernière légende</label>
-      <label><input type="checkbox" id="f-showChests"> Coffres</label>
-      <label><input type="checkbox" id="f-fx"> Animations</label>
-      <label><input type="checkbox" id="f-obsOn"> Suivi auto</label>
-    </div>
-    <div class="actions"><button type="button" class="pri" id="close">Fermer</button><button type="button" id="reset">Réinitialiser</button>
-      <span class="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span></div>
-  </form>
-</div>
+    <div class="stage"><div class="fit" id="fit"><iframe id="demo" src="/overlay?demo=1" title="Démonstration du compteur : une run qui avance salle après salle" loading="eager" tabindex="-1"></iframe></div></div>
+  </section>
+
+  <h2>Trois gestes, une fois pour toutes</h2>
+  <ol class="steps">
+    <li><b>Crée ton overlay</b><span>Tu reçois une adresse personnelle. Pas de compte, pas de mot de passe.</span></li>
+    <li><b>Colle l'adresse dans OBS</b><span>Une source Navigateur, 580 par 1000. Le compteur apparaît sur ta scène.</span></li>
+    <li><b>Active le serveur WebSocket d'OBS</b><span>Dans le menu Outils. L'overlay y lit ta capture de jeu et suit la run à ta place.</span></li>
+  </ol>
+
+  <h2>Ce que le compteur suit</h2>
+  <dl class="follows">
+    <div><dt>La salle, sur 26</dt><dd>Lue dans le bandeau du jeu, en haut à gauche.</dd></div>
+    <div><dt>Le palier</dt><dd>Des Pensées oniriques aux Abstractions chimériques.</dd></div>
+    <div><dt>La difficulté</dt><dd>Rêve, Paradoxe ou Cauchemar, avec son niveau.</dd></div>
+    <div><dt>Les runs</dt><dd>Une nouvelle run est comptée dès que la profondeur repart de 1.</dd></div>
+    <div><dt>Les légendes</dt><dd>Le total, et la dernière droppée avec son icône.</dd></div>
+    <div><dt>Les coffres</dt><dd>Un bouton, un de plus.</dd></div>
+  </dl>
+
+  <div class="more"><h2>Habille-le à ta façon</h2><a href="/galerie">Toute la galerie</a></div>
+  <p class="muted">Ajoute ta propre image autour du compteur, ou prends un design proposé par un autre joueur.</p>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>La galerie attend son premier design. <a href="/reglages">Propose le tien</a>.</p>
+</main>
+<footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
 
 <script>
 (function () {
-  const $ = (id) => document.getElementById(id);
-  const KEY = 'songes-overlay-v1';
-  const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: 'draconiros.png',
-                     scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '', showLeg: true, showLast: true, showChests: true, fx: true };
-  const TIERS = [['Pensées oniriques', 1, 3], ['Balades fantastiques', 4, 9], ['Espaces imaginaires', 10, 15],
-                 ['Concepts brumeux', 16, 21], ['Abstractions chimériques', 22, 26]];
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-  const FOUNTAINS = [4, 10, 16, 25];
-  const COLORS = { 'Rêve': '#5fb4ff', 'Paradoxe': '#9b7bff', 'Cauchemar': '#ff4f6d' };
-  const MAXLVL = { 'Rêve': 3, 'Paradoxe': 4, 'Cauchemar': 3 };
+  // démo : le compteur fait 580 px de large, on le réduit pour tenir dans sa colonne
+  const fit = document.getElementById('fit'), demo = document.getElementById('demo');
+  function size() { const k = Math.min(1, fit.parentElement.clientWidth / 580); demo.style.transform = `scale(${k})`; fit.style.height = 312 * k + 'px'; fit.style.width = 580 * k + 'px'; }
+  size(); addEventListener('resize', size);
 
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
-  let state = Object.assign({}, DEFAULTS, saved);
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  function set(k, v) { state[k] = v; saved[k] = v; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} render(); }
-
-  // frise
-  const track = $('track'), dots = [];
-  TIERS.forEach(([, a, b], ti) => {
-    if (ti) { const g = document.createElement('span'); g.className = 'gap'; track.appendChild(g); }
-    for (let r = a; r <= b; r++) {
-      const d = document.createElement('span');
-      d.className = 'dot' + (FOUNTAINS.includes(r) ? ' fountain' : '') + (r === 26 ? ' boss' : '');
-      track.appendChild(d); dots[r] = d;
-    }
+  // jauge des 26 salles
+  const gauge = document.getElementById('gauge'), ticks = [];
+  const tiers = [['Pensées oniriques', 3], ['Balades fantastiques', 6], ['Espaces imaginaires', 6], ['Concepts brumeux', 6], ['Abstractions chimériques', 5]];
+  tiers.forEach(([name, n], t) => {
+    if (t) { const g = document.createElement('i'); g.className = 'gap'; gauge.appendChild(g); }
+    for (let i = 0; i < n; i++) { const el = document.createElement('i'); el.dataset.tier = name; gauge.appendChild(el); ticks.push(el); }
   });
+  const label = document.createElement('b'); gauge.appendChild(label);
+  function fill() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const room = Math.min(26, 1 + Math.floor((max > 0 ? scrollY / max : 0) * 26));
+    ticks.forEach((el, i) => { el.classList.toggle('on', i < room - 1); el.classList.toggle('now', i === room - 1); });
+    const cur = ticks[room - 1]; label.textContent = `Salle ${room}, ${cur.dataset.tier}`; label.style.top = cur.offsetTop - 4 + 'px';
+  }
+  fill(); addEventListener('scroll', fill, { passive: true });
 
-  const panel = $('panel'), app = $('app'), root = document.documentElement;
-  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale', 'obsPort'], TXT = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg', 'obsPass'], C = ['showLeg', 'showLast', 'showChests', 'fx', 'obsOn'];
-  let prev = {};
-  // clé personnelle dans l'adresse (?k=...) : les images envoyées depuis /reglages s'affichent ici
-  const MYKEY = new URLSearchParams(location.search).get('k');
-  let mine = null;
-  async function loadMine() {
-    if (!MYKEY) return;
-    try {
-      const r = await fetch('/api/images?k=' + encodeURIComponent(MYKEY), { cache: 'no-store' });
-      if (!r.ok) return;
-      const d = await r.json();
-      const next = (d.back || d.front) ? d : null;
-      if (JSON.stringify(next) !== JSON.stringify(mine)) { mine = next; render(); }
-    } catch (e) {}
-  }
-  const bgProbe = new Image();
-  function render() {
-    state.room = clamp(parseInt(state.room, 10) || 1, 1, 26);
-    state.level = clamp(parseInt(state.level, 10) || 1, 1, MAXLVL[state.diff] || 4);
-    root.style.setProperty('--c', COLORS[state.diff] || COLORS.Paradoxe);
-    $('wrap').style.zoom = state.scale / 100;
-    $('wrap').classList.toggle('no-fx-w', !state.fx);
-    const dsrc = mine ? (mine.back || '') : (state.dracImg || '').replace(/["'()\\]/g, ''), drac = $('drac');
-    const fsrc = mine ? (mine.front || '') : dsrc.replace(/(\.\w+)$/, '-griffes$1');
-    if (drac.dataset.src !== dsrc + '|' + fsrc) {
-      drac.dataset.src = dsrc + '|' + fsrc; $('wrap').classList.remove('has-drac');
-      $('dracFront').removeAttribute('src');
-      if (dsrc) { drac.src = dsrc; if (fsrc) $('dracFront').src = fsrc; }
+  // trois derniers designs
+  fetch('/api/gallery').then((r) => r.json()).then((d) => {
+    const list = (d.designs || []).slice(0, 3);
+    document.getElementById('empty').hidden = list.length > 0;
+    for (const g of list) {
+      const card = document.createElement('a'); card.className = 'design'; card.href = '/galerie'; card.style.textDecoration = 'none'; card.style.color = 'inherit';
+      const view = document.createElement('div'); view.className = 'view';
+      const back = new Image(); back.src = g.back; back.alt = ''; back.loading = 'lazy'; view.appendChild(back);
+      const plate = document.createElement('div'); plate.className = 'plate'; view.appendChild(plate);
+      if (g.front) { const f = new Image(); f.src = g.front; f.alt = ''; f.className = 'front'; view.appendChild(f); }
+      const info = document.createElement('div'); info.className = 'info';
+      const b = document.createElement('b'); b.textContent = g.name; const s = document.createElement('span'); s.textContent = 'par ' + g.author;
+      info.append(b, s); card.append(view, info); document.getElementById('grid').appendChild(card);
     }
-    $('room').textContent = state.room;
-    const ti = TIERS.findIndex(([, a, b]) => state.room >= a && state.room <= b);
-    $('tierN').textContent = state.room === 26 ? 'Fin du rêve' : 'Palier ' + ROMAN[ti];
-    $('tier').textContent = TIERS[ti][0];
-    $('diff').textContent = state.diff + ' ' + ROMAN[state.level - 1];
-    for (let r = 1; r <= 26; r++) { dots[r].classList.toggle('done', r < state.room); dots[r].classList.toggle('now', r === state.room); }
-    $('leg').innerHTML = ''; $('leg').append(String(state.leg));
-    if (state.legTotal > 0) { const i = document.createElement('i'); i.textContent = ' / ' + state.legTotal; $('leg').appendChild(i); }
-    $('last').textContent = state.last || '—';
-    $('chests').textContent = state.chests;
-    $('runs').textContent = state.runs;
-    $('cChests').querySelector('small').textContent = state.chestLabel || 'Coffres';
-    const img = $('lastImg'), src = (state.lastImg || '').replace(/["'()\\]/g, '');
-    if (img.dataset.src !== src) { img.dataset.src = src; $('icon').classList.remove('has'); if (src) img.src = src; }
-    const bsrc = (state.bgImg || '').replace(/["'()\\]/g, '');
-    if (bgProbe.dataset.src !== bsrc) {
-      bgProbe.dataset.src = bsrc; panel.classList.remove('has-bg');
-      if (bsrc) { bgProbe.onload = () => { $('bg').style.backgroundImage = `url("${bsrc}")`; panel.classList.add('has-bg'); }; bgProbe.src = bsrc; }
-    }
-    panel.classList.toggle('hide-leg', !state.showLeg); panel.classList.toggle('hide-last', !state.showLast);
-    panel.classList.toggle('hide-chests', !state.showChests); panel.classList.toggle('no-fx', !state.fx);
-    if (state.fx) {
-      if (prev.leg !== undefined && state.leg > prev.leg) flash($('cLeg'));
-      if (prev.last !== undefined && state.last !== prev.last && state.last) flash($('cLast'));
-      if (prev.chests !== undefined && state.chests > prev.chests) flash($('cChests'));
-    }
-    prev = { leg: state.leg, last: state.last, chests: state.chests };
-    F.concat(TXT).forEach((k) => { const el = $('f-' + k); if (document.activeElement !== el) el.value = state[k]; });
-    $('f-diff').value = state.diff; $('f-level').max = MAXLVL[state.diff];
-    C.forEach((k) => { $('f-' + k).checked = !!state[k]; });
-  }
-  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-  $('drac').addEventListener('load', () => $('wrap').classList.add('has-drac'));
-  $('lastImg').addEventListener('load', () => $('icon').classList.add('has'));
-  $('lastImg').addEventListener('error', () => $('icon').classList.remove('has'));
-
-  F.forEach((k) => $('f-' + k).addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (Number.isFinite(n)) set(k, Math.max(0, n)); }));
-  TXT.forEach((k) => $('f-' + k).addEventListener('input', (e) => set(k, e.target.value)));
-  $('f-obsSource').addEventListener('change', (e) => set('obsSource', e.target.value));
-  ['f-obsPass', 'f-obsPort'].forEach((id) => $(id).addEventListener('change', () => { obsReset(); obs.retry = 0; }));
-  C.forEach((k) => $('f-' + k).addEventListener('change', (e) => set(k, e.target.checked)));
-  $('f-diff').addEventListener('change', (e) => set('diff', e.target.value));
-  $('b-next').onclick = () => set('room', clamp(state.room + 1, 1, 26));
-  $('b-prev').onclick = () => set('room', clamp(state.room - 1, 1, 26));
-  $('b-leg').onclick = () => set('leg', state.leg + 1);
-  $('b-chest').onclick = () => set('chests', state.chests + 1);
-  $('b-run').onclick = () => { set('runs', state.runs + 1); set('room', 1); flash($('cRuns')); };
-  panel.onclick = () => app.classList.toggle('open');
-  $('close').onclick = () => { app.classList.remove('open'); app.scrollTop = 0; };
-  $('reset').onclick = () => { saved = {}; state = Object.assign({}, DEFAULTS); try { localStorage.removeItem(KEY); } catch (e) {} prev = {}; render(); };
-  window.setRoom = (n) => set('room', n);
-
-  // ---------- légendes : liste et icônes chargées depuis DofusDB ----------
-  let LEG = [];
-  try { LEG = JSON.parse(localStorage.getItem(KEY + '-legendes') || '[]') || []; } catch (e) {}
-  const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  function fillPick() {
-    const sel = $('f-pick');
-    sel.innerHTML = '';
-    const first = document.createElement('option');
-    first.value = ''; first.textContent = LEG.length ? 'Choisir une légende…' : 'Liste DofusDB indisponible';
-    sel.appendChild(first);
-    LEG.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = l.name; sel.appendChild(o); });
-  }
-  function drop(l) {
-    set('lastImg', l.img); set('last', l.name.replace(/^L[ée]gende (de |d'|du |des )?/i, '')); set('leg', state.leg + 1);
-  }
-  fillPick();
-  fetch('https://api.dofusdb.fr/items?typeId=219&$limit=50&$sort[id]=1')
-    .then((r) => r.json())
-    .then((d) => {
-      const list = (d.data || []).filter((it) => it.name && it.name.fr && it.img).map((it) => ({ name: it.name.fr, img: it.img, key: norm(it.name.fr) }));
-      if (list.length) { LEG = list; try { localStorage.setItem(KEY + '-legendes', JSON.stringify(LEG)); } catch (e) {} fillPick(); }
-    }).catch(() => {});
-  $('b-drop').onclick = () => { const l = LEG[$('f-pick').value]; if (l) { drop(l); $('f-pick').value = ''; } };
-
-  // ---------- suivi automatique : OBS nous prête ses yeux ----------
-  // L'overlay se connecte au serveur WebSocket intégré à OBS, lui demande une capture de la source
-  // du jeu, et lit le bandeau des Songes (toujours en haut à gauche) directement dans cette page.
-  // Rien à installer : il suffit d'activer Outils > Paramètres du serveur WebSocket dans OBS.
-  const T = Object.assign({ src: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js' }, window.TESS_CFG || {});
-  const obs = { ws: null, ready: false, seq: 0, wait: {}, err: '', sources: [], source: '', worker: null, loading: false,
-                last: null, text: '', busy: false, cand: '', seen: 0, retry: 0 };
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-  const sha = async (t) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-  function obsReq(type, data) {
-    return new Promise((ok, ko) => {
-      if (!obs.ready) return ko(new Error('non connecté'));
-      const id = 'r' + (++obs.seq);
-      obs.wait[id] = { ok, ko };
-      obs.ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
-      setTimeout(() => { if (obs.wait[id]) { delete obs.wait[id]; ko(new Error('pas de réponse')); } }, 8000);
-    });
-  }
-  function obsConnect() {
-    if (!state.obsOn || obs.ws) return;
-    let ws;
-    try { ws = new WebSocket('ws://127.0.0.1:' + (parseInt(state.obsPort, 10) || 4455)); } catch (e) { obs.err = 'connexion refusée par le navigateur'; return; }
-    obs.ws = ws;
-    ws.onmessage = async (ev) => {
-      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.op === 0) {                       // Hello : on s'identifie (avec mot de passe si OBS en demande un)
-        const d = { rpcVersion: 1, eventSubscriptions: 0 };
-        if (m.d.authentication) {
-          if (!state.obsPass) { obs.err = 'mot de passe demandé par OBS'; ws.close(); return; }
-          d.authentication = await sha((await sha(state.obsPass + m.d.authentication.salt)) + m.d.authentication.challenge);
-        }
-        ws.send(JSON.stringify({ op: 1, d }));
-      } else if (m.op === 2) {                // Identified
-        obs.ready = true; obs.err = '';
-        obsSources(); loadOcr();
-      } else if (m.op === 7) {
-        const w = obs.wait[m.d.requestId]; if (!w) return;
-        delete obs.wait[m.d.requestId];
-        m.d.requestStatus.result ? w.ok(m.d.responseData || {}) : w.ko(new Error(m.d.requestStatus.comment || 'refusé'));
-      }
-    };
-    ws.onclose = (ev) => {
-      if (ev.code === 4009) obs.err = 'mot de passe refusé';
-      else if (!obs.ready && !obs.err) obs.err = 'OBS ne répond pas';
-      obs.ws = null; obs.ready = false; obs.wait = {};
-    };
-    ws.onerror = () => {};
-  }
-  function obsReset() { if (obs.ws) { try { obs.ws.close(); } catch (e) {} } obs.ws = null; obs.ready = false; obs.err = ''; }
-  async function obsSources() {
-    try {
-      const d = await obsReq('GetInputList');
-      const kinds = /capture|window|game|monitor|display|screen/i;
-      obs.sources = (d.inputs || []).filter((i) => kinds.test(i.inputKind || '') && !/audio|wasapi|pulse|alsa|browser/i.test(i.inputKind || '')).map((i) => i.inputName);
-      const sel = $('f-obsSource'); sel.innerHTML = '';
-      const auto = document.createElement('option'); auto.value = ''; auto.textContent = 'Automatique'; sel.appendChild(auto);
-      obs.sources.forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
-      sel.value = obs.sources.includes(state.obsSource) ? state.obsSource : '';
-    } catch (e) {}
-  }
-  function obsSource() {
-    if (state.obsSource && obs.sources.includes(state.obsSource)) return state.obsSource;
-    return obs.sources.find((n) => /dofus/i.test(n)) || obs.sources.find((n) => /jeu|game/i.test(n)) || obs.sources[0] || '';
-  }
-  function loadOcr() {
-    if (obs.worker || obs.loading) return;
-    obs.loading = true;
-    const sc = document.createElement('script'); sc.src = T.src;
-    sc.onload = async () => {
-      try {
-        const opt = {}; ['workerPath', 'corePath', 'langPath', 'gzip'].forEach((k) => { if (T[k] !== undefined) opt[k] = T[k]; });
-        const w = await Tesseract.createWorker('fra', 1, opt);
-        await w.setParameters({ tessedit_pageseg_mode: '6' });
-        obs.worker = w;
-      } catch (e) { obs.err = 'lecture de texte indisponible'; }
-      obs.loading = false;
-    };
-    sc.onerror = () => { obs.loading = false; obs.err = 'lecture de texte indisponible'; };
-    document.head.appendChild(sc);
-  }
-  const fixNum = (t) => parseInt(t.replace(/[Il|!]/g, '1').replace(/[Oo]/g, '0').replace(/[Ss]/g, '5').replace(/[Gb]/g, '6').replace(/[Zz]/g, '2').replace(/B/g, '8'), 10);
-  // lit « Palier V · Profondeur 26 » et « Paradoxe 1 » dans le texte reconnu
-  function parseBanner(text) {
-    const out = { depth: 0, diff: '', level: 0 };
-    let m = /Pro\w*ndeur\s*[:.]?\s*([0-9IlOoSsGbZzB|!]{1,2})(?![0-9A-Za-z])/.exec(text);
-    if (m) out.depth = fixNum(m[1]) || 0;
-    m = /(R.ve|Parad\w*|Cauch\w*)\s*([0-9Il|!])/.exec(text);
-    if (m) { out.diff = /^R/.test(m[1]) ? 'Rêve' : /^P/.test(m[1]) ? 'Paradoxe' : 'Cauchemar'; out.level = fixNum(m[2]) || 0; }
-    m = /Pa[l1I]ier\s*([IVX1l|]{1,3})(?![A-Za-z])/.exec(text);
-    if (m && out.depth) {                    // contrôle : la profondeur doit coller au palier affiché
-      const pal = { I: 1, II: 2, III: 3, IV: 4, V: 5 }[m[1].replace(/[1l|]/g, 'I')];
-      if (pal) { const [lo, hi] = TIERS[pal - 1].slice(1); if (out.depth < lo || out.depth > hi) out.depth = 0; }
-    }
-    if (out.depth < 1 || out.depth > 26) out.depth = 0;
-    return out;
-  }
-  const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
-  // prépare le coin haut-gauche de la capture : agrandi, et (filtre) texte blanc isolé en noir sur blanc
-  function bannerImage(img, filter) {
-    const sw = Math.round(img.naturalWidth * .30), sh = Math.round(img.naturalHeight * .20);
-    const k = Math.max(1.5, Math.min(4, 1500 / sw));
-    work.width = Math.round(sw * k); work.height = Math.round(sh * k);
-    wctx.imageSmoothingQuality = 'high';
-    wctx.drawImage(img, 0, 0, sw, sh, 0, 0, work.width, work.height);
-    if (filter) {
-      const d = wctx.getImageData(0, 0, work.width, work.height), p = d.data;
-      for (let i = 0; i < p.length; i += 4) {
-        const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]);
-        const v = (mn >= 195 && mx - mn <= 45) ? 0 : 255;
-        p[i] = p[i + 1] = p[i + 2] = v;
-      }
-      wctx.putImageData(d, 0, 0);
-    }
-    return work;
-  }
-  async function obsTick() {
-    if (!state.obsOn) { obsReset(); return; }
-    if (!obs.ready) { if (!obs.ws && Date.now() > obs.retry) { obs.retry = Date.now() + 5000; obsConnect(); } return; }
-    if (obs.busy || !obs.worker) return;
-    const source = obsSource();
-    if (!source) { obs.err = 'aucune source de jeu trouvée dans OBS'; return; }
-    obs.busy = true;
-    try {
-      const shot = await obsReq('GetSourceScreenshot', { sourceName: source, imageFormat: 'jpg', imageCompressionQuality: 90 });
-      const img = new Image(); img.src = shot.imageData; await img.decode();
-      let text = (await obs.worker.recognize(bannerImage(img, true))).data.text;
-      if (!/ndeur/i.test(text)) text = (await obs.worker.recognize(bannerImage(img, false))).data.text;
-      obs.text = text; obs.source = source; obs.err = '';
-      const r = parseBanner(text);
-      if (r.depth) {
-        obs.last = r;
-        const key = r.depth + '|' + r.diff + '|' + r.level;      // deux lectures identiques de suite avant d'y croire
-        if (key === obs.cand) obs.seen++; else { obs.cand = key; obs.seen = 1; }
-        if (obs.seen === 2) {
-          if (r.depth < state.room) { set('runs', state.runs + 1); flash($('cRuns')); }   // la profondeur redescend : nouvelle run
-          if (r.depth !== state.room) set('room', r.depth);
-          if (r.diff && r.diff !== state.diff) set('diff', r.diff);
-          if (r.level && r.level !== state.level) set('level', r.level);
-        }
-      }
-    } catch (e) { obs.err = String(e && e.message || e); }
-    obs.busy = false;
-  }
-  function obsStatus() {
-    const el = $('autoState'), on = obs.ready && obs.worker && !obs.err;
-    let t;
-    if (!state.obsOn) t = 'Suivi auto : désactivé.';
-    else if (on) t = `Suivi auto : connecté à OBS · source « ${obs.source || obsSource() || '…'} » · ` + (obs.last ? `lu : salle ${obs.last.depth}, ${obs.last.diff || '?'} ${obs.last.level || ''}` : 'bandeau des Songes pas encore vu');
-    else if (obs.ready && !obs.worker) t = 'Suivi auto : connecté à OBS, préparation de la lecture…';
-    else t = `Suivi auto : pas connecté à OBS${obs.err ? ' (' + obs.err + ')' : ''}. Dans OBS : Outils > Paramètres du serveur WebSocket > Activer.`;
-    el.textContent = t; el.style.color = on ? '#7dffa8' : '#ffb37a';
-    panel.classList.toggle('is-auto', !!on);
-  }
-  window.__obs = obs;
-  setInterval(() => { obsTick(); obsStatus(); }, 1500);
-
-  // étoiles qui scintillent et brume qui dérive
-  const cv = $('stars'), ctx = cv.getContext('2d'), stars = [];
-  for (let i = 0; i < 46; i++) stars.push({ x: Math.random(), y: Math.random(), r: .5 + Math.random() * 1.3, p: Math.random() * 6.3, s: .6 + Math.random() * 1.6 });
-  function draw(now) {
-    const w = panel.offsetWidth, h = panel.offsetHeight;
-    if (cv.width !== w * 2 || cv.height !== h * 2) { cv.width = w * 2; cv.height = h * 2; }
-    const t = now / 1000;
-    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, w, h);
-    for (const s of stars) {
-      const a = state.fx ? .25 + .55 * (0.5 + 0.5 * Math.sin(t * s.s + s.p)) : .5;
-      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.3); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill();
-    }
-    requestAnimationFrame(draw);
-  }
-  render(); requestAnimationFrame(draw);
-  loadMine(); setInterval(loadMine, 60000);
+  }).catch(() => { document.getElementById('empty').hidden = false; });
 })();
 </script>
 </body>

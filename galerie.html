@@ -4,40 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Songes Infinis – galerie des designs</title>
+<link rel="stylesheet" href="/site.css">
 <style>
-  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 70px; }
-  h1 { font-size: 26px; margin: 0 0 6px; }
-  .muted { color: #8fbcc2; font-size: 14.5px; }
-  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
-  a.btn, button { display: inline-block; padding: 9px 16px; border-radius: 9px; border: 0; background: #4fd6e0; color: #0a171c; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
-  a.ghost { background: #24424b; color: #e8f3f4; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  .card { background: #12272e; border: 1.5px solid #2c5560; border-radius: 12px; overflow: hidden; }
-  .view { position: relative; aspect-ratio: 16 / 10; background: radial-gradient(90% 90% at 50% 0%, #1d4750, #0a171c); }
-  .view img { position: absolute; inset: 6% 5% auto; width: 90%; max-height: 80%; object-fit: contain; }
-  .plate { position: absolute; left: 14%; right: 14%; bottom: 8%; height: 38%; border-radius: 6px; background: linear-gradient(#17343c, #0c1d24); box-shadow: 0 0 0 1.5px #0a171c, 0 0 0 3px #ecebb8, 0 0 0 5.5px #4fd6e0, 0 0 0 7px #0a171c; }
-  .view img.front { z-index: 2; }
-  .info { padding: 12px 14px 14px; }
-  .info b { display: block; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .info span { color: #8fbcc2; font-size: 14px; }
-  .info button { margin-top: 10px; width: 100%; }
-  .info button:disabled { opacity: .6; cursor: default; }
-  #empty { display: none; padding: 40px 0; text-align: center; color: #8fbcc2; }
-  dialog { background: #12272e; color: #e8f3f4; border: 1.5px solid #2c5560; border-radius: 12px; max-width: 420px; }
-  dialog::backdrop { background: rgba(0, 0, 0, .6); }
 </style>
 </head>
 <body>
+<header class="top">
+  <a class="mark" href="/">Songes <i>infinis</i></a>
+  <nav><a href="/galerie" aria-current="page">Galerie</a><a href="/reglages">Mon overlay</a><a href="/aide">Aide</a></nav>
+</header>
 <main>
   <h1>Galerie des designs</h1>
   <p class="muted">Les habillages créés par la communauté pour le compteur des Songes Infinis. Choisis-en un pour ton overlay, ou propose le tien.</p>
-  <nav><a class="btn" href="/reglages">Mon overlay</a><a class="btn ghost" href="/aide">Installation</a></nav>
+  <div class="row" style="margin:0 0 30px"><a class="btn" href="/reglages">Proposer mon design</a></div>
   <div class="grid" id="grid"></div>
-  <p id="empty">Aucun design publié pour l'instant. Sois le premier : crée ton overlay, ajoute tes images et propose-les à la galerie.</p>
-  <p class="muted" style="margin-top:28px">Site de fans, non affilié à Ankama. Un design qui pose problème ? Signale-le à l'administrateur du site.</p>
+  <p id="empty" class="empty">Aucun design publié pour l'instant. Sois le premier : crée ton overlay, ajoute tes images et propose-les à la galerie.</p>
+  <p class="muted" style="margin-top:34px">Un design qui pose problème ? Signale-le à l'administrateur du site.</p>
 </main>
-<dialog id="dlg"><p id="dlgText"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlgNo" style="background:#24424b;color:#e8f3f4">Annuler</button><button id="dlgYes">Remplacer mes images</button></div></dialog>
+<footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
+
+<dialog id="dlg"><p id="dlgText"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlgNo" class="ghost">Annuler</button><button id="dlgYes">Remplacer mes images</button></div></dialog>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -48,7 +34,7 @@
     const list = d.designs || [];
     $('empty').style.display = list.length ? 'none' : 'block';
     for (const g of list) {
-      const card = document.createElement('div'); card.className = 'card';
+      const card = document.createElement('div'); card.className = 'design';
       const view = document.createElement('div'); view.className = 'view';
       const back = new Image(); back.src = g.back; back.alt = ''; back.loading = 'lazy'; view.appendChild(back);
       const plate = document.createElement('div'); plate.className = 'plate'; view.appendChild(plate);

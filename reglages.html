@@ -5,28 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Overlay Songes Infinis – mon overlay</title>
+<link rel="stylesheet" href="/site.css">
 <style>
-  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
-  main { max-width: 700px; margin: 0 auto; padding: 32px 20px 70px; }
-  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 18px; margin: 30px 0 8px; color: #4fd6e0; }
-  .muted { color: #8fbcc2; font-size: 14.5px; }
-  .card { background: #12272e; border: 1.5px solid #2c5560; border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
-  code, .url { display: block; background: #0a171c; padding: 9px 12px; border-radius: 8px; font: 14px/1.4 Consolas, monospace; word-break: break-all; margin: 8px 0; }
-  button, .btn { display: inline-block; padding: 9px 16px; border-radius: 9px; border: 0; background: #4fd6e0; color: #0a171c; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
-  button.ghost { background: #24424b; color: #e8f3f4; } button.danger { background: #5a2733; color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
-  .slot { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; }
-  .thumb { width: 150px; height: 96px; border-radius: 9px; background: #0a171c center / contain no-repeat; border: 1.5px dashed #2c5560; display: grid; place-items: center; color: #5f8d95; font-size: 13px; }
+  .slot { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: center; }
+  .thumb { width: 170px; height: 108px; border-radius: 12px; background: rgba(10, 8, 26, .7) center / contain no-repeat; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--soft); font-size: 14px; }
   .thumb.has { border-style: solid; color: transparent; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .msg { min-height: 22px; font-size: 14.5px; margin-top: 6px; } .ok { color: #7dffa8; } .err { color: #ffb37a; }
   input[type=file] { display: none; }
   #have { display: none; }
-  @media (max-width: 520px) { .slot { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .slot { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<main>
+<header class="top">
+  <a class="mark" href="/">Songes <i>infinis</i></a>
+  <nav><a href="/galerie">Galerie</a><a href="/reglages" aria-current="page">Mon overlay</a><a href="/aide">Aide</a></nav>
+</header>
+<main class="narrow">
   <h1>Mon overlay Songes Infinis</h1>
   <p class="muted">Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.</p>
 
@@ -41,7 +35,7 @@
     <div class="card">
       Source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b> :
       <span class="url" id="obsUrl"></span>
-      <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn" style="background:#24424b;color:#e8f3f4" href="/aide">Aide et suivi automatique</a></div>
+      <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn ghost" href="/aide">Activer le suivi automatique</a></div>
     </div>
 
     <h2>2. Mes images</h2>
@@ -72,8 +66,8 @@
       <p style="margin:14px 0 6px"><b>Proposer mon design</b></p>
       <div class="muted">Tes deux images actuelles sont proposées à la galerie. Elles apparaissent après validation par l'administrateur.</div>
       <div class="row">
-        <input id="pubName" maxlength="40" placeholder="Nom du design" style="flex:2;min-width:180px;padding:9px 12px;border-radius:8px;border:1.5px solid #2c5560;background:#0a171c;color:#fff;font:inherit">
-        <input id="pubAuthor" maxlength="24" placeholder="Ton pseudo" style="flex:1;min-width:120px;padding:9px 12px;border-radius:8px;border:1.5px solid #2c5560;background:#0a171c;color:#fff;font:inherit">
+        <input id="pubName" maxlength="40" placeholder="Nom du design" style="flex:2;min-width:180px">
+        <input id="pubAuthor" maxlength="24" placeholder="Ton pseudo" style="flex:1;min-width:120px">
         <button id="pub">Proposer</button>
       </div>
       <div class="msg" id="pubMsg"></div>
@@ -87,6 +81,8 @@
     </div>
   </div>
 </main>
+<footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
+
 
 <script>
 (function () {
@@ -107,7 +103,7 @@
     $('have').style.display = key ? 'block' : 'none';
     if (!key) return;
     try { localStorage.setItem(STORE, key); } catch (e) {}
-    $('obsUrl').textContent = location.origin + '/?k=' + key;
+    $('obsUrl').textContent = location.origin + '/overlay?k=' + key;
     $('setUrl').textContent = location.origin + '/reglages?k=' + key;
     if (params.get('k') !== key) history.replaceState(null, '', '/reglages?k=' + key);
     refresh();
