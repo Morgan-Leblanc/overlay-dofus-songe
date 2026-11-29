@@ -498,7 +498,17 @@
     if (!state.obsOn) t = 'Suivi auto : désactivé.';
     else if (on) t = `Suivi auto : connecté à OBS · source « ${obs.source || obsSource() || '…'} » · ` + (obs.last ? `lu : salle ${obs.last.depth}, ${obs.last.diff || '?'} ${obs.last.level || ''}` : 'bandeau des Songes pas encore vu');
     else if (obs.ready && !obs.worker) t = 'Suivi auto : connecté à OBS, préparation de la lecture…';
-    else t = `Suivi auto : pas connecté à OBS${obs.err ? ' (' + obs.err + ')' : ''}. Dans OBS : Outils > Paramètres du serveur WebSocket > Activer.`;
+    else {
+      // une consigne précise par cas, plutôt qu'un message unique
+      const port = parseInt(state.obsPort, 10) || 4455, how = {
+        'OBS ne répond pas': `le serveur WebSocket d'OBS ne répond pas sur le port ${port}. Dans OBS : Outils > Paramètres du serveur WebSocket, coche « Activer le serveur WebSocket », vérifie le port, clique Appliquer.`,
+        'mot de passe demandé par OBS': 'OBS demande un mot de passe. Dans OBS : Outils > Paramètres du serveur WebSocket > Afficher les informations de connexion, copie le mot de passe et colle-le ci-dessous, ligne « WebSocket OBS ».',
+        'mot de passe refusé': 'mot de passe refusé par OBS. Recopie-le depuis Outils > Paramètres du serveur WebSocket > Afficher les informations de connexion.',
+        'aucune source de jeu trouvée dans OBS': 'connecté à OBS, mais aucune capture de jeu trouvée. Choisis ta source Dofus dans la liste ci-dessous.',
+        'lecture de texte indisponible': 'connecté à OBS, mais le module de lecture de texte ne se charge pas. Vérifie ta connexion Internet puis actualise la source.',
+      };
+      t = 'Suivi auto : ' + (how[obs.err] || `pas connecté à OBS${obs.err ? ' (' + obs.err + ')' : ''}.`);
+    }
     el.textContent = t; el.style.color = on ? '#7dffa8' : '#ffb37a';
     panel.classList.toggle('is-auto', !!on);
   }

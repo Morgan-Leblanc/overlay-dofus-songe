@@ -3,7 +3,14 @@
 <meta name="robots" content="noindex"><title>Overlay Songes Infinis – installation</title>
 <link rel="stylesheet" href="/site.css">
 <style>
-  li { margin: 6px 0; }
+  li { margin: 8px 0; }
+  .zone { position: relative; aspect-ratio: 16 / 9; max-width: 520px; margin: 14px 0; border-radius: 10px; background: linear-gradient(#0a0920, #17123f); box-shadow: 0 0 0 3px var(--edge); font-size: 13px; }
+  .zone i { position: absolute; font-style: normal; display: grid; place-items: center; text-align: center; border-radius: 6px; padding: 4px; }
+  .zone .no { left: 0; top: 0; width: 30%; height: 20%; border: 2px dashed var(--orange); color: var(--orange); font-weight: 600; }
+  .zone .ok { right: 2%; top: 4%; width: 30%; height: 30%; border: 2px solid var(--anis); color: var(--anis); }
+  .zone .g { inset: auto 0 6% 0; color: var(--soft); }
+  dl.fix dt { font-weight: 600; margin-top: 12px; }
+  dl.fix dd { margin: 2px 0 0; color: var(--soft); }
 </style></head><body>
 <header class="top">
   <a class="mark" href="/">Songes <i>infinis</i></a>
@@ -24,13 +31,32 @@
 <p>Réglages : clic droit sur la source &gt; <b>Interagir</b>, puis clic sur le compteur. Tout reste enregistré dans ton OBS.</p>
 
 <h2>2. Suivi automatique (rien à installer)</h2>
-<p>L'overlay peut suivre ta run tout seul : salle, palier, difficulté et nouvelles runs. Il demande à OBS une capture de ta source de jeu et y lit le bandeau des Songes, en haut à gauche de l'écran.</p>
+<p>L'overlay peut suivre ta run tout seul : salle, palier, difficulté et nouvelles runs. Il demande à OBS une image de ta capture de jeu et y lit le texte des Songes, en haut à gauche. C'est à faire une seule fois par PC.</p>
 <ol>
-  <li>Dans OBS : <b>Outils &gt; Paramètres du serveur WebSocket</b>, coche <b>Activer le serveur WebSocket</b>, puis valide.</li>
-  <li>Si l'authentification est activée, copie le mot de passe affiché par OBS dans le panneau de réglages de l'overlay (champ « WebSocket OBS »). Tu peux aussi la désactiver.</li>
-  <li>Un point vert « auto » apparaît sur le compteur quand il est connecté. La source du jeu est trouvée toute seule ; tu peux la changer dans le panneau.</li>
+  <li>Dans OBS, ouvre <b>Outils &gt; Paramètres du serveur WebSocket</b>.</li>
+  <li>Coche <b>Activer le serveur WebSocket</b>. Laisse le port sur <b>4455</b>.</li>
+  <li>Laisse <b>Activer l'authentification</b> coché : sans mot de passe, n'importe quelle page web ouverte sur ton PC pourrait piloter ton OBS.</li>
+  <li>Clique <b>Afficher les informations de connexion</b> et copie le <b>mot de passe du serveur</b>. Ferme avec <b>Appliquer</b> puis <b>OK</b>.</li>
+  <li>Clic droit sur la source de l'overlay &gt; <b>Interagir</b>, clique sur le compteur pour ouvrir ses réglages.</li>
+  <li>Colle le mot de passe dans le champ <b>Mot de passe</b> de la ligne « WebSocket OBS », et vérifie que <b>Suivi auto</b> est coché.</li>
+  <li>Dans la liste <b>Source du jeu (OBS)</b>, choisis ta capture de Dofus si elle n'a pas été trouvée toute seule.</li>
+  <li>La ligne « Suivi auto » passe au vert et un point « auto » apparaît sur le compteur. Entre dans une salle des Songes : le compteur se met à jour.</li>
 </ol>
-<p class="muted">Tout se passe dans ton OBS : la capture n'est envoyée nulle part, et rien ne touche au jeu. Sans le suivi, l'overlay se règle à la main avec ses boutons.</p>
+<p class="muted">Ton mot de passe reste dans ton OBS, il n'est jamais envoyé au site. L'image du jeu non plus, et rien ne touche au jeu.</p>
+
+<h2>3. Où poser le compteur sur ta scène</h2>
+<p>Laisse libre le coin en haut à gauche du jeu : c'est là que Dofus écrit la profondeur, le palier et la difficulté, et c'est cette zone que le compteur lit. Si le compteur, ta cam ou une autre source la recouvre, la lecture peut se bloquer et tes viewers ne voient plus l'info du jeu.</p>
+<div class="zone" role="img" aria-label="Schéma d'une scène : zone à laisser libre en haut à gauche, compteur placé en haut à droite"><i class="no">Zone lue : à laisser libre</i><i class="ok">Le compteur, ici par exemple</i><i class="g">Ta capture de jeu</i></div>
+
+<h2>4. Si ça ne se met pas à jour</h2>
+<p>La ligne « Suivi auto » du panneau de réglages dit ce qui manque.</p>
+<dl class="fix">
+  <dt>Le serveur WebSocket d'OBS ne répond pas</dt><dd>Le serveur n'est pas activé, ou pas validé avec Appliquer, ou le port n'est pas le même dans OBS et dans le panneau.</dd>
+  <dt>OBS demande un mot de passe / mot de passe refusé</dt><dd>Recopie le mot de passe depuis « Afficher les informations de connexion » dans le panneau de l'overlay.</dd>
+  <dt>Aucune capture de jeu trouvée</dt><dd>Choisis ta source Dofus dans la liste « Source du jeu (OBS) » du panneau.</dd>
+  <dt>Connecté, mais « bandeau des Songes pas encore vu »</dt><dd>Tu n'es pas dans une salle des Songes, ou le coin en haut à gauche du jeu est caché ou rogné dans ta capture.</dd>
+</dl>
+<p class="muted">Après un changement dans OBS : clic droit sur la source &gt; Actualiser. Sans le suivi, le compteur se règle à la main avec ses boutons.</p>
 </main>
 <footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
 <script>document.getElementById('url').textContent = location.origin + '/overlay?k=…  (ton adresse est sur la page Mon overlay)';</script></body></html>
