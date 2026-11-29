@@ -178,7 +178,7 @@
 
   </div>
   <form class="settings" id="settings" onsubmit="return false">
-    <h2>Réglages – Songes Infinis <span class="hint">· overlay v9</span></h2>
+    <h2>Réglages – Songes Infinis <span class="hint">· overlay v10</span></h2>
     <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
     <div class="quick">
       <button type="button" class="pri" id="b-next">Salle suivante</button>
@@ -247,6 +247,19 @@
   const panel = $('panel'), app = $('app'), root = document.documentElement;
   const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale'], T = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg'], C = ['showLeg', 'showLast', 'showChests', 'fx'];
   let prev = {};
+  // clé personnelle dans l'adresse (?k=...) : les images envoyées depuis /reglages s'affichent ici
+  const MYKEY = new URLSearchParams(location.search).get('k');
+  let mine = null;
+  async function loadMine() {
+    if (!MYKEY) return;
+    try {
+      const r = await fetch('/api/images?k=' + encodeURIComponent(MYKEY), { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const next = (d.back || d.front) ? d : null;
+      if (JSON.stringify(next) !== JSON.stringify(mine)) { mine = next; render(); }
+    } catch (e) {}
+  }
   const bgProbe = new Image();
   function render() {
     state.room = clamp(parseInt(state.room, 10) || 1, 1, 26);
@@ -254,8 +267,13 @@
     root.style.setProperty('--c', COLORS[state.diff] || COLORS.Paradoxe);
     $('wrap').style.zoom = state.scale / 100;
     $('wrap').classList.toggle('no-fx-w', !state.fx);
-    const dsrc = (state.dracImg || '').replace(/["'()\\]/g, ''), drac = $('drac');
-    if (drac.dataset.src !== dsrc) { drac.dataset.src = dsrc; $('wrap').classList.remove('has-drac'); if (dsrc) { drac.src = dsrc; $('dracFront').src = dsrc.replace(/(\.\w+)$/, '-griffes$1'); } }
+    const dsrc = mine ? (mine.back || '') : (state.dracImg || '').replace(/["'()\\]/g, ''), drac = $('drac');
+    const fsrc = mine ? (mine.front || '') : dsrc.replace(/(\.\w+)$/, '-griffes$1');
+    if (drac.dataset.src !== dsrc + '|' + fsrc) {
+      drac.dataset.src = dsrc + '|' + fsrc; $('wrap').classList.remove('has-drac');
+      $('dracFront').removeAttribute('src');
+      if (dsrc) { drac.src = dsrc; if (fsrc) $('dracFront').src = fsrc; }
+    }
     $('room').textContent = state.room;
     const ti = TIERS.findIndex(([, a, b]) => state.room >= a && state.room <= b);
     $('tierN').textContent = state.room === 26 ? 'Fin du rêve' : 'Palier ' + ROMAN[ti];
@@ -396,6 +414,7 @@
     requestAnimationFrame(draw);
   }
   render(); requestAnimationFrame(draw);
+  loadMine(); setInterval(loadMine, 60000);
 })();
 </script>
 </body>

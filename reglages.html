@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Overlay Songes Infinis – mon overlay</title>
+<style>
+  body { margin: 0; background: #0c1d24; color: #e8f3f4; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 700px; margin: 0 auto; padding: 32px 20px 70px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 18px; margin: 30px 0 8px; color: #4fd6e0; }
+  .muted { color: #8fbcc2; font-size: 14.5px; }
+  .card { background: #12272e; border: 1.5px solid #2c5560; border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+  code, .url { display: block; background: #0a171c; padding: 9px 12px; border-radius: 8px; font: 14px/1.4 Consolas, monospace; word-break: break-all; margin: 8px 0; }
+  button, .btn { display: inline-block; padding: 9px 16px; border-radius: 9px; border: 0; background: #4fd6e0; color: #0a171c; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  button.ghost { background: #24424b; color: #e8f3f4; } button.danger { background: #5a2733; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .slot { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; }
+  .thumb { width: 150px; height: 96px; border-radius: 9px; background: #0a171c center / contain no-repeat; border: 1.5px dashed #2c5560; display: grid; place-items: center; color: #5f8d95; font-size: 13px; }
+  .thumb.has { border-style: solid; color: transparent; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .msg { min-height: 22px; font-size: 14.5px; margin-top: 6px; } .ok { color: #7dffa8; } .err { color: #ffb37a; }
+  input[type=file] { display: none; }
+  #have { display: none; }
+  @media (max-width: 520px) { .slot { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mon overlay Songes Infinis</h1>
+  <p class="muted">Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.</p>
+
+  <div id="none" class="card">
+    <p>Tu n'as pas encore d'adresse personnelle sur ce navigateur.</p>
+    <button id="create">Créer mon overlay</button>
+    <p class="muted">Aucun compte ni mot de passe : une clé secrète est créée dans ton adresse. Garde-la pour toi, elle permet de changer tes images.</p>
+  </div>
+
+  <div id="have">
+    <h2>1. Adresse à mettre dans OBS</h2>
+    <div class="card">
+      Source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b> :
+      <span class="url" id="obsUrl"></span>
+      <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn" style="background:#24424b;color:#e8f3f4" href="/aide">Aide et suivi automatique</a></div>
+    </div>
+
+    <h2>2. Mes images</h2>
+    <div class="card slot" data-slot="back">
+      <div class="thumb">aucune image</div>
+      <div>
+        <b>Image derrière le compteur</b>
+        <div class="muted">Elle dépasse au-dessus et sur les côtés. PNG transparent conseillé, large (1300 px ou plus), 4 Mo max.</div>
+        <div class="row"><label class="btn">Choisir une image<input type="file" accept="image/png,image/jpeg,image/webp"></label><button class="danger del" disabled>Retirer</button></div>
+        <div class="msg"></div>
+      </div>
+    </div>
+    <div class="card slot" data-slot="front">
+      <div class="thumb">aucune image</div>
+      <div>
+        <b>Image par-dessus le bord (optionnel)</b>
+        <div class="muted">Même taille et même cadrage que la première : seules les parties qui doivent passer devant le compteur (des griffes, par exemple), le reste transparent.</div>
+        <div class="row"><label class="btn">Choisir une image<input type="file" accept="image/png,image/jpeg,image/webp"></label><button class="danger del" disabled>Retirer</button></div>
+        <div class="msg"></div>
+      </div>
+    </div>
+    <p class="muted">Dans OBS, l'overlay prend la nouvelle image en une minute environ (ou tout de suite avec clic droit sur la source &gt; Actualiser).<br>
+      N'envoie que des images que tu as le droit d'utiliser.</p>
+
+    <h2>3. Garder ou retrouver ma clé</h2>
+    <div class="card">
+      Ajoute cette page à tes favoris pour revenir changer tes images :
+      <span class="url" id="setUrl"></span>
+      <div class="row"><button class="ghost" id="copySet">Copier</button><button class="ghost" id="forget">Oublier la clé sur ce navigateur</button></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const STORE = 'songes-overlay-key';
+  const valid = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{24,64}$/.test(k);
+  const params = new URLSearchParams(location.search);
+  let key = params.get('k');
+  if (!valid(key)) { try { key = localStorage.getItem(STORE); } catch (e) { key = null; } }
+  if (!valid(key)) key = null;
+
+  function newKey() {
+    const a = new Uint8Array(24); crypto.getRandomValues(a);
+    return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function show() {
+    $('none').style.display = key ? 'none' : 'block';
+    $('have').style.display = key ? 'block' : 'none';
+    if (!key) return;
+    try { localStorage.setItem(STORE, key); } catch (e) {}
+    $('obsUrl').textContent = location.origin + '/?k=' + key;
+    $('setUrl').textContent = location.origin + '/reglages?k=' + key;
+    if (params.get('k') !== key) history.replaceState(null, '', '/reglages?k=' + key);
+    refresh();
+  }
+  $('create').onclick = () => { key = newKey(); show(); };
+  $('forget').onclick = () => { try { localStorage.removeItem(STORE); } catch (e) {} key = null; history.replaceState(null, '', '/reglages'); show(); };
+  const copy = (el, btn) => navigator.clipboard.writeText(el.textContent).then(() => { const t = btn.textContent; btn.textContent = 'Copié'; setTimeout(() => { btn.textContent = t; }, 1500); });
+  $('copyObs').onclick = (e) => copy($('obsUrl'), e.target);
+  $('copySet').onclick = (e) => copy($('setUrl'), e.target);
+
+  const slots = {};
+  document.querySelectorAll('.slot').forEach((el) => {
+    const slot = el.dataset.slot, thumb = el.querySelector('.thumb'), msg = el.querySelector('.msg'),
+          input = el.querySelector('input'), del = el.querySelector('.del');
+    const say = (t, cls) => { msg.textContent = t; msg.className = 'msg ' + (cls || ''); };
+    const set = (url) => {
+      thumb.classList.toggle('has', !!url); thumb.style.backgroundImage = url ? `url("${url}")` : '';
+      del.disabled = !url;
+    };
+    slots[slot] = set;
+    input.onchange = async () => {
+      const f = input.files[0]; input.value = '';
+      if (!f) return;
+      if (f.size > 4 * 1024 * 1024) return say('Image trop lourde : 4 Mo maximum.', 'err');
+      say('Envoi en cours…');
+      try {
+        const r = await fetch(`/api/upload?k=${encodeURIComponent(key)}&slot=${slot}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+        const d = await r.json();
+        if (!r.ok) return say(d.error || 'Envoi refusé.', 'err');
+        set(d.url); say('Image enregistrée.', 'ok');
+      } catch (e) { say('Envoi impossible. Réessaie dans un instant.', 'err'); }
+    };
+    del.onclick = async () => {
+      say('Suppression…');
+      try {
+        const r = await fetch(`/api/upload?k=${encodeURIComponent(key)}&slot=${slot}`, { method: 'DELETE' });
+        if (!r.ok) return say('Suppression refusée.', 'err');
+        set(null); say('Image retirée.', 'ok');
+      } catch (e) { say('Suppression impossible.', 'err'); }
+    };
+  });
+  async function refresh() {
+    try {
+      const r = await fetch('/api/images?k=' + encodeURIComponent(key), { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) throw 0;
+      slots.back(d.back); slots.front(d.front);
+    } catch (e) {
+      document.querySelectorAll('.slot .msg').forEach((m) => { m.textContent = 'Stockage des images indisponible pour le moment.'; m.className = 'msg err'; });
+    }
+  }
+  show();
+})();
+</script>
+</body>
+</html>
