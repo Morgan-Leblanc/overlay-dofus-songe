@@ -35,6 +35,34 @@
   @keyframes tw { from { opacity: .45; } to { opacity: 1; } }
   .stage iframe { position: relative; display: block; width: 580px; height: 312px; border: 0; transform-origin: 0 0; }
   .stage .fit { position: relative; overflow: hidden; margin: 0 auto; }
+  /* rangée d'œufs : une forme dessinée par défaut, remplacée par /oeufs/N.png s'il existe */
+  .eggs { display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; margin: 54px 0 6px; }
+  .eggs span { position: relative; flex: 1 1 0; max-width: 78px; aspect-ratio: 5 / 6; }
+  .eggs span:nth-child(even) { transform: translateY(-14px); }
+  .eggs span::before { content: ''; position: absolute; inset: 6% 10%; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(60% 45% at 35% 28%, rgba(255, 255, 255, .75), transparent 60%), linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 0 0 3px var(--edge), 0 0 22px -2px var(--c1); }
+  .eggs span.has::before { display: none; }
+  .eggs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(5, 3, 26, .7)); }
+  /* aperçu dans un logiciel de stream : fenêtre dessinée, le compteur y tourne pour de vrai */
+  .obs { border-radius: 14px; overflow: hidden; background: #14122b; box-shadow: 0 0 0 3px var(--edge), 0 24px 60px -20px rgba(92, 225, 255, .35); }
+  .obs .bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: #1d1a3c; font-size: 13px; color: var(--soft); }
+  .obs .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a3470; }
+  .obs .bar em { margin-left: 8px; font-style: normal; }
+  .obs .view { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(70% 90% at 50% 110%, #3a2a7a, transparent 70%), linear-gradient(#0a0920, #17123f); container-type: inline-size; }
+  .obs .floor { position: absolute; left: 50%; top: 56%; width: 42%; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(.5) rotate(45deg); background: repeating-linear-gradient(0deg, rgba(92, 225, 255, .22) 0 2px, transparent 2px 12.5%), repeating-linear-gradient(90deg, rgba(92, 225, 255, .22) 0 2px, transparent 2px 12.5%), rgba(92, 225, 255, .05); box-shadow: 0 0 0 2px rgba(92, 225, 255, .35), 0 0 60px rgba(176, 107, 255, .5); }
+  .obs .game { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); font-size: 13px; color: rgba(243, 237, 255, .45); }
+  .obs .read { position: absolute; left: 2.2%; top: 3.5%; padding: .5em .8em; border: 2px dashed var(--orange); border-radius: 8px; font: 600 clamp(9px, 1.5cqw, 14px)/1.35 var(--body); color: #fff; }
+  .obs .read small { display: block; font-weight: 400; color: #d9d2ff; }
+  .obs .read::after { content: 'lu par le compteur'; position: absolute; left: 0; top: calc(100% + 6px); font-size: .85em; font-weight: 600; color: var(--orange); white-space: nowrap; }
+  .obs .cam { position: absolute; left: 2.2%; bottom: 5%; width: 19%; aspect-ratio: 4 / 3; border-radius: 8px; border: 2px solid rgba(243, 237, 255, .35); background: rgba(5, 3, 26, .6); display: grid; place-items: center; font-size: 12px; color: var(--soft); }
+  .obs .ov { position: absolute; right: 1.5%; top: 3%; width: 34%; aspect-ratio: 580 / 312; }
+  .obs .ov iframe { width: 580px; height: 312px; border: 0; transform-origin: 0 0; }
+  .obs .docks { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 2px; background: #0c0a20; font-size: 13px; }
+  .obs .docks div { background: #1d1a3c; padding: 10px 14px 12px; }
+  .obs .docks b { display: block; color: var(--soft); font-weight: 600; margin-bottom: 6px; }
+  .obs .docks span { display: block; padding: 3px 8px; border-radius: 5px; color: var(--cream); }
+  .obs .docks span.sel { background: var(--anis-d); }
+  .obs .docks .live { color: #ff7a8e; }
+  @media (max-width: 700px) { .obs .docks { grid-template-columns: 1fr; } .eggs span:nth-child(n+9) { display: none; } }
   .follows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
   .follows div { background: var(--panel); border-radius: 12px; padding: 14px 16px 16px; box-shadow: 0 0 0 3px var(--edge), inset 0 2px 0 rgba(255, 255, 255, .06); }
   .follows dt { font: 400 20px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; color: var(--anis); }
@@ -60,6 +88,24 @@
     </div>
     <div class="stage"><svg viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true"><path d="M30 60L150 22L290 48L430 14L570 70M570 70L590 220L540 400M30 60L8 230L70 410L250 432L420 404L540 400"/><circle cx="30" cy="60" r="3.5"/><circle cx="150" cy="22" r="2.5"/><circle cx="290" cy="48" r="3"/><circle cx="430" cy="14" r="4"/><circle cx="570" cy="70" r="3"/><circle cx="590" cy="220" r="2.5"/><circle cx="540" cy="400" r="3.5"/><circle cx="420" cy="404" r="2.5"/><circle cx="250" cy="432" r="3"/><circle cx="70" cy="410" r="4"/><circle cx="8" cy="230" r="2.5"/></svg><div class="fit" id="fit"><iframe id="demo" src="/overlay?demo=1" title="Démonstration du compteur : une run qui avance salle après salle" loading="eager" tabindex="-1"></iframe></div></div>
   </section>
+
+  <div class="eggs" id="eggs" aria-hidden="true"></div>
+
+  <h2>Ce que ça donne dans OBS</h2>
+  <div class="obs">
+    <div class="bar"><i></i><i></i><i></i><em>Logiciel de stream · scène Dofus</em></div>
+    <div class="view">
+      <div class="floor"></div><div class="game">Ta capture de jeu</div>
+      <div class="read">Profondeur 5<small>Palier II · Paradoxe 2</small></div>
+      <div class="cam">Ta cam</div>
+      <div class="ov" id="ov"><iframe src="/overlay?demo=1" title="Le compteur posé sur une scène de stream" loading="lazy" tabindex="-1"></iframe></div>
+    </div>
+    <div class="docks">
+      <div><b>Scènes</b><span class="sel">Dofus</span><span>Pause</span></div>
+      <div><b>Sources</b><span class="sel">Songes Infinis (navigateur)</span><span>Cam</span><span>Capture de jeu</span></div>
+      <div><b>Commandes</b><span class="live">● En direct</span><span>Serveur WebSocket activé</span></div>
+    </div>
+  </div>
 
   <h2>Trois gestes, une fois pour toutes</h2>
   <ol class="steps">
@@ -93,6 +139,14 @@
   size(); addEventListener('resize', size);
 
   // jauge des 26 salles
+  // œufs : couleurs par défaut, image du dépôt si elle existe
+  const eggs = document.getElementById('eggs');
+  [['#ff8a3c', '#b3261e'], ['#d6e04f', '#5a6b12'], ['#9fd8ff', '#2b6f8f'], ['#ff5a4a', '#5e1410'], ['#aef3ff', '#1f8a93'], ['#ffb347', '#c2410c'], ['#e6b8c9', '#6b3a4a'], ['#ffffff', '#5b6b80'], ['#ffc87a', '#7a3d10'], ['#d8ffb0', '#6fae4a'], ['#fff1cf', '#d9a86a'], ['#ffe07a', '#b27d0a']].forEach(([c1, c2], i) => {
+    const s = document.createElement('span'); s.style.setProperty('--c1', c1); s.style.setProperty('--c2', c2); eggs.appendChild(s);
+    const im = new Image(); im.alt = ''; im.onload = () => { s.classList.add('has'); s.appendChild(im); }; im.src = '/oeufs/' + (i + 1) + '.png';
+  });
+  const ov = document.getElementById('ov'), ovFit = () => { ov.firstElementChild.style.transform = 'scale(' + ov.clientWidth / 580 + ')'; };
+  ovFit(); addEventListener('resize', ovFit);
   const gauge = document.getElementById('gauge'), ticks = [];
   const tiers = [['Pensées oniriques', 3], ['Balades fantastiques', 6], ['Espaces imaginaires', 6], ['Concepts brumeux', 6], ['Abstractions chimériques', 5]];
   tiers.forEach(([name, n], t) => {
