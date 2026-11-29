@@ -111,9 +111,6 @@
   .icon svg path { stroke: #61617a; stroke-width: 1.6; paint-order: stroke; }
   .flash { animation: flash 1.2s ease-out; }
   .hide-chests .cell.chests, .hide-last .cell.last, .hide-leg .cell.leg { display: none; }
-  .auto { display: none; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7dffa8; }
-  .auto::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3dff86; box-shadow: 0 0 0 1.5px #0a171c; }
-  .is-auto .auto { display: flex; }
   @keyframes beat { from { transform: scale(1); } to { transform: scale(1.15); } }
   .dot.fountain.now { animation: none; }
   @keyframes flash { 0% { background: #6b5a1e; box-shadow: 0 0 0 2px #61617a, 0 0 0 4.5px #ffcf5a, 0 0 0 6.5px #61617a; } 100% { } }
@@ -148,7 +145,6 @@
     <div class="top">
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A9 9 0 0 1 9.5 4 9 9 0 1 0 20 14.5Z" fill="#fff"/><circle cx="17.5" cy="5.5" r="1.3" fill="#fff"/></svg>
       <span class="title">Songes infinis</span>
-      <span class="auto">auto</span>
       <span class="diff" id="diff"></span>
     </div>
     <div class="main">

@@ -65,7 +65,7 @@ function readJson(req, max = 4000) {
   });
 }
 function isAdmin(given) {
-  const want = process.env.ADMIN_KEY || '';
+  const want = (process.env.ADMIN_KEY || '').trim();
   if (want.length < 12 || typeof given !== 'string' || given.length !== want.length) return false;
   return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(want));
 }
@@ -81,4 +81,6 @@ function cleanChars(list) {
   }
   return out;
 }
-Object.assign(module.exports, { cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
+// dit si la clé d'administration est utilisable (sans rien révéler d'elle)
+const adminReady = () => (process.env.ADMIN_KEY || '').trim().length >= 12;
+Object.assign(module.exports, { adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });

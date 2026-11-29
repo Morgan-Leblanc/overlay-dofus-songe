@@ -51,7 +51,7 @@
     if (!admin) return;
     $('state').textContent = 'Chargement…';
     const r = await fetch('/api/moderate?admin=' + encodeURIComponent(admin), { cache: 'no-store' });
-    if (!r.ok) { $('state').textContent = r.status === 403 ? 'Clé refusée.' : 'Stockage indisponible.'; return; }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); $('state').textContent = j.error || 'Stockage indisponible.'; return; }
     sessionStorage.setItem('songes-admin', admin);
     const d = await r.json();
     $('state').textContent = `${d.pending.length} en attente, ${d.published.length} publié(s). Un design retiré disparaît de la galerie en 2 minutes environ.`;
