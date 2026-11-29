@@ -18,6 +18,11 @@
   .acct .row, .acct .msg { grid-column: 1 / -1; margin: 0; }
   .acct .msg:empty { display: none; }
   .acct .msg { color: var(--orange); }
+  .todo { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+  .todo li { padding-left: 30px; position: relative; }
+  .todo li::before { content: ''; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--soft); }
+  .todo li.ok::before { background: var(--anis); box-shadow: none; }
+  .todo li.ok::after { content: ''; position: absolute; left: 6px; top: 5px; width: 5px; height: 9px; border: solid #03202e; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
   .loginMsg { color: var(--orange); margin: 10px 0 0; } .loginMsg:empty { display: none; }
   @media (max-width: 560px) { .acct { grid-template-columns: 1fr; } }
 </style>
@@ -46,14 +51,7 @@
   </div>
 
   <div id="have">
-    <h2>1. Adresse à mettre dans OBS</h2>
-    <div class="card">
-      Source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b> :
-      <span class="url" id="obsUrl"></span>
-      <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn ghost" href="/aide">Activer le suivi automatique</a></div>
-    </div>
-
-    <h2>Mes personnages</h2>
+    <h2>1. Mes personnages</h2>
     <div class="card">
       <p>Les pseudos de tes personnages en Songes, séparés par des virgules. Ils servent à ne compter que tes légendes dans l'écran de fin de combat.</p>
       <form class="acct" id="charsForm" style="grid-template-columns: 1fr">
@@ -85,7 +83,22 @@
     <p class="muted">Dans OBS, l'overlay prend la nouvelle image en une minute environ (ou tout de suite avec clic droit sur la source &gt; Actualiser).<br>
       N'envoie que des images que tu as le droit d'utiliser.</p>
 
-    <h2>3. Galerie des designs</h2>
+    <h2>3. Mon lien pour OBS</h2>
+    <div class="card">
+      <ul class="todo" id="todo">
+        <li id="tChars">Pseudos de tes personnages enregistrés</li>
+        <li id="tImg" class="opt">Image derrière le compteur <span class="muted">(facultatif)</span></li>
+      </ul>
+      <div id="linkWait" class="muted">Enregistre au moins un personnage à l'étape 1 : ton lien apparaît ici.</div>
+      <div id="linkReady" hidden>
+        Dans OBS : source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec cette adresse :
+        <span class="url" id="obsUrl"></span>
+        <div class="row"><button id="copyObs">Copier l'adresse</button><a class="btn ghost" href="/aide">Activer le suivi automatique</a></div>
+        <p class="muted">Cette adresse est personnelle : qui l'a peut afficher ton compteur. Ne la montre pas à l'antenne.</p>
+      </div>
+    </div>
+
+    <h2>4. Galerie des designs</h2>
     <div class="card">
       <a class="btn" href="/galerie">Voir les designs de la communauté</a>
       <p style="margin:14px 0 6px"><b>Proposer mon design</b></p>
@@ -98,7 +111,7 @@
       <div class="msg" id="pubMsg"></div>
     </div>
 
-    <h2>4. Garder ou retrouver ma clé</h2>
+    <h2>5. Garder ou retrouver ma clé</h2>
     <div class="card" id="acctCard">
       <div id="acctOn" hidden>Connecté avec <span id="acctProv"></span> en tant que <b id="acctName"></b><span id="acctAdmin" hidden> · <a href="/admin">modération de la galerie</a></span>. Sur un autre PC, connecte-toi de la même façon pour retrouver cet overlay.
         <p class="muted">Ton identifiant : <code id="acctUid" style="display:inline"></code></p></div>
@@ -143,6 +156,13 @@
     refresh();
   }
   // compte : pseudo + mot de passe pour retrouver sa clé ailleurs
+  // le lien OBS n'est donné qu'une fois les personnages renseignés (l'image reste facultative)
+  let hasImg = false;
+  function ready(chars, img) {
+    if (img !== null) hasImg = img;
+    $('tChars').classList.toggle('ok', chars); $('tImg').classList.toggle('ok', hasImg);
+    $('linkReady').hidden = !chars; $('linkWait').hidden = chars;
+  }
   function acct() {
     $('acctOn').hidden = !me; $('acctOff').hidden = !!me || !anyProvider;
     if (me) { $('acctName').textContent = me.name; $('acctProv').textContent = me.provider; $('acctUid').textContent = me.uid; $('acctAdmin').hidden = !me.admin; }
@@ -152,7 +172,7 @@
     try {
       const r = await fetch('/api/chars?k=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chars: typed }) });
       const j = await r.json(); if (!r.ok) throw 0;
-      $('chars').value = j.chars.join(', ');
+      $('chars').value = j.chars.join(', '); ready(j.chars.length > 0, null);
       msg.textContent = j.chars.length < typed.length ? 'Enregistré, sauf les pseudos non reconnus (lettres et tirets seulement, 8 au plus).' : (j.chars.length ? 'Enregistré.' : 'Liste vidée.');
     } catch (err) { msg.textContent = 'Enregistrement impossible, réessaie dans un instant.'; }
   };
@@ -170,6 +190,7 @@
     const set = (url) => {
       thumb.classList.toggle('has', !!url); thumb.style.backgroundImage = url ? `url("${url}")` : '';
       del.disabled = !url;
+      if (slot === 'back') { hasImg = !!url; $('tImg').classList.toggle('ok', hasImg); }
     };
     slots[slot] = set;
     input.onchange = async () => {
@@ -208,7 +229,7 @@
       const r = await fetch('/api/images?k=' + encodeURIComponent(key), { cache: 'no-store' });
       const d = await r.json();
       if (!r.ok) throw 0;
-      slots.back(d.back); slots.front(d.front); $('chars').value = (d.chars || []).join(', ');
+      slots.back(d.back); slots.front(d.front); $('chars').value = (d.chars || []).join(', '); ready((d.chars || []).length > 0, !!d.back);
     } catch (e) {
       document.querySelectorAll('.slot .msg').forEach((m) => { m.textContent = 'Stockage des images indisponible pour le moment.'; m.className = 'msg err'; });
     }
