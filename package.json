@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vercel/blob": "^1.0.0",
+    "@vercel/blob": "^2.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -26,6 +26,9 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
   },
   "engines": {
     "node": ">=20"

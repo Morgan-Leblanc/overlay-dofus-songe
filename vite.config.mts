@@ -12,9 +12,10 @@ export default defineConfig({
     rollupOptions: { input: Object.fromEntries(pages.map((p) => [p, resolve(import.meta.dirname, p + '.html')])) },
   },
   test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['src/test/setup.ts'],
-    css: false,
+    projects: [
+      { extends: true, test: { name: 'web', include: ['src/**/*.test.{ts,tsx}'], environment: 'jsdom', globals: true, setupFiles: ['src/test/setup.ts'], css: false } },
+      // fonctions serveur de api/ (CommonJS, Node) : hors de api/, sinon Vercel en ferait des routes
+      { test: { name: 'api', include: ['tests/api/**/*.test.mjs'], environment: 'node', globals: true } },
+    ],
   },
 });

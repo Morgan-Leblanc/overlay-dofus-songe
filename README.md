@@ -14,7 +14,7 @@ Site Vercel en React (Vite, TypeScript) : une page HTML par adresse, les fonctio
 ```sh
 npm install
 npm run dev        # site en local (sans l'API : utiliser `vercel dev` pour l'avoir)
-npm test           # tests (Vitest + Testing Library)
+npm test           # tests : site (Vitest + Testing Library) et fonctions api/ (faux Vercel Blob en mémoire, tests/api/)
 npm run build      # vérification des types puis build dans dist/
 ```
 

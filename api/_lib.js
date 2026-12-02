@@ -35,7 +35,7 @@ const b64 = {
   enc: (o) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64url'),
   dec: (s) => { try { return JSON.parse(Buffer.from(s, 'base64url').toString('utf8')); } catch (e) { return null; } },
 };
-const clean = (t, max) => String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+const clean = (t, max) => String(t || '').replace(/[\u0000-\u001f]/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 function ownerOf(key) { const f = folderOf(key); return f ? f.slice(2, 14) : null; }
 
 // regroupe une liste de fichiers en designs
