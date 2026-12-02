@@ -1,0 +1,8 @@
+li { margin: 8px 0; }
+.zone { position: relative; aspect-ratio: 16 / 9; max-width: 520px; margin: 14px 0; border-radius: 10px; background: linear-gradient(#0a0920, #17123f); box-shadow: 0 0 0 3px var(--edge); font-size: 13px; }
+.zone i { position: absolute; font-style: normal; display: grid; place-items: center; text-align: center; border-radius: 6px; padding: 4px; }
+.zone .no { left: 0; top: 0; width: 30%; height: 20%; border: 2px dashed var(--orange); color: var(--orange); font-weight: 600; }
+.zone .ok { right: 2%; top: 4%; width: 30%; height: 30%; border: 2px solid var(--anis); color: var(--anis); }
+.zone .g { inset: auto 0 6% 0; color: var(--soft); }
+dl.fix dt { font-weight: 600; margin-top: 12px; }
+dl.fix dd { margin: 2px 0 0; color: var(--soft); }

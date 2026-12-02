@@ -4,59 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay Songes Infinis – galerie des designs</title>
-<link rel="stylesheet" href="/site.css">
-<style>
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Lexend:wght@400;500;600;700&display=swap">
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/">Songes <i>infinis</i></a>
-  <nav><a href="/galerie" aria-current="page">Galerie</a><a href="/reglages">Mon overlay</a><a href="/aide">Aide</a></nav>
-</header>
-<main>
-  <h1>Galerie des designs</h1>
-  <p class="muted">Les habillages créés par la communauté pour le compteur des Songes Infinis. Choisis-en un pour ton overlay, ou propose le tien.</p>
-  <div class="row" style="margin:0 0 30px"><a class="btn" href="/reglages">Proposer mon design</a></div>
-  <div class="grid" id="grid"></div>
-  <p id="empty" class="empty">Aucun design publié pour l'instant. Sois le premier : crée ton overlay, ajoute tes images et propose-les à la galerie.</p>
-  <p class="muted" style="margin-top:34px">Un design qui pose problème ? Signale-le à l'administrateur du site.</p>
-</main>
-<footer>Site de fans, non affilié à Ankama. Dofus et les Songes Infinis appartiennent à Ankama.</footer>
-
-<dialog id="dlg"><p id="dlgText"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlgNo" class="ghost">Annuler</button><button id="dlgYes">Remplacer mes images</button></div></dialog>
-<script>
-(function () {
-  const $ = (id) => document.getElementById(id);
-  let key = null; try { key = localStorage.getItem('songes-overlay-key'); } catch (e) {}
-  if (!/^[A-Za-z0-9_-]{24,64}$/.test(key || '')) key = null;
-  const ask = (text) => new Promise((ok) => { $('dlgText').textContent = text; $('dlg').showModal(); $('dlgYes').onclick = () => { $('dlg').close(); ok(true); }; $('dlgNo').onclick = () => { $('dlg').close(); ok(false); }; });
-  fetch('/api/gallery').then((r) => r.json()).then((d) => {
-    const list = d.designs || [];
-    $('empty').style.display = list.length ? 'none' : 'block';
-    for (const g of list) {
-      const card = document.createElement('div'); card.className = 'design';
-      const view = document.createElement('div'); view.className = 'view';
-      const back = new Image(); back.src = g.back; back.alt = ''; back.loading = 'lazy'; view.appendChild(back);
-      const plate = document.createElement('div'); plate.className = 'plate'; view.appendChild(plate);
-      if (g.front) { const f = new Image(); f.src = g.front; f.alt = ''; f.className = 'front'; f.loading = 'lazy'; view.appendChild(f); }
-      const info = document.createElement('div'); info.className = 'info';
-      const b = document.createElement('b'); b.textContent = g.name;
-      const s = document.createElement('span'); s.textContent = 'par ' + g.author;
-      const btn = document.createElement('button'); btn.textContent = 'Utiliser ce design';
-      btn.onclick = async () => {
-        if (!key) { location.href = '/reglages'; return; }
-        if (!(await ask(`Appliquer « ${g.name} » à ton overlay ? Tes images actuelles seront remplacées.`))) return;
-        btn.disabled = true; btn.textContent = 'Application…';
-        try {
-          const r = await fetch(`/api/use?k=${encodeURIComponent(key)}&id=${g.id}`, { method: 'POST' });
-          btn.textContent = r.ok ? 'Appliqué à ton overlay' : 'Échec, réessaie';
-        } catch (e) { btn.textContent = 'Échec, réessaie'; }
-        setTimeout(() => { btn.disabled = false; btn.textContent = 'Utiliser ce design'; }, 2500);
-      };
-      info.append(b, s, btn); card.append(view, info); $('grid').appendChild(card);
-    }
-  }).catch(() => { $('empty').style.display = 'block'; $('empty').textContent = 'La galerie est indisponible pour le moment.'; });
-})();
-</script>
+<div id="root"></div>
+<script type="module" src="/src/entries/galerie.tsx"></script>
 </body>
 </html>

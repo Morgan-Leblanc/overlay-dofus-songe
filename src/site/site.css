@@ -1,6 +1,5 @@
 /* Songes Infinis – overlay : style commun du site.
    Esprit jeu, version songe astral : nuit violette, nébuleuses, étoiles, cyan astral et or. Gros titres, boutons « à enfoncer ». */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Lexend:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #0d0a24; --panel: #1a1542; --panel2: #262058; --edge: #05031a;
