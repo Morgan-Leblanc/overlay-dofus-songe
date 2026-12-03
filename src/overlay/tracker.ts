@@ -7,6 +7,8 @@ import type { OverlayState } from './model';
 
 export const TICK_MS = 1500;
 const RETRY_MS = 5000;
+/** Sans bandeau des Songes lu pendant ce délai, on considère que le joueur n'est plus en songe. */
+export const AWAY_MS = 20000;
 
 export type TrackerError = ObsError | 'aucune source de jeu trouvée dans OBS' | 'lecture de texte indisponible' | string;
 
@@ -17,6 +19,10 @@ export interface TrackerSnapshot {
   sources: string[];
   source: string;
   last: Reading | null;
+  /** Moment de la dernière lecture du bandeau des Songes (0 : jamais). */
+  seenAt: number;
+  /** Depuis quand les captures sont lues sans erreur (0 : le suivi ne lit rien en ce moment). */
+  activeSince: number;
 }
 
 export interface TrackerDeps {
@@ -49,6 +55,8 @@ export class AutoTracker {
   private sources: string[] = [];
   private source = '';
   private last: Reading | null = null;
+  private seenAt = 0;
+  private activeSince = 0;
   private disposed = false;
 
   constructor(private deps: TrackerDeps) {}
@@ -56,7 +64,7 @@ export class AutoTracker {
   snapshot(): TrackerSnapshot {
     return {
       connected: !!this.client?.ready, ocrReady: !!this.engine, error: this.error,
-      sources: this.sources, source: this.source, last: this.last,
+      sources: this.sources, source: this.source, last: this.last, seenAt: this.seenAt, activeSince: this.activeSince,
     };
   }
 
@@ -67,6 +75,7 @@ export class AutoTracker {
     c?.close();
     this.error = '';
     this.retryAt = 0;
+    this.activeSince = 0;
   }
 
   dispose() {
@@ -77,28 +86,32 @@ export class AutoTracker {
   async tick() {
     const state = this.deps.getState();
     if (!state.obsOn) { this.reset(); return; }
+    const now = (this.deps.now ?? Date.now)();
     if (!this.client?.ready) {
-      const now = (this.deps.now ?? Date.now)();
+      this.activeSince = 0;
       if (!this.client && now > this.retryAt) { this.retryAt = now + RETRY_MS; this.connect(state); }
       return;
     }
     if (this.busy || !this.engine) return;
     const source = pickSource(this.sources, state.obsSource);
-    if (!source) { this.error = 'aucune source de jeu trouvée dans OBS'; return; }
+    if (!source) { this.error = 'aucune source de jeu trouvée dans OBS'; this.activeSince = 0; return; }
     this.busy = true;
     try {
       const shot = await this.client.request('GetSourceScreenshot', { sourceName: source, imageFormat: 'jpg', imageCompressionQuality: 90 });
       const text = await (this.deps.read ?? readBanner)(String(shot.imageData), this.engine);
       this.source = source;
       this.error = '';
+      if (!this.activeSince) this.activeSince = now;
       const r = parseBanner(text);
       if (r.depth) {
         this.last = r;
+        this.seenAt = now;
         const confirmed = this.filter.push(r);
         if (confirmed && !this.disposed) this.deps.onReading(confirmed);
       }
     } catch (e) {
       this.error = String((e as Error)?.message || e);
+      this.activeSince = 0;
     }
     this.busy = false;
   }
@@ -144,6 +157,15 @@ export class AutoTracker {
     }
     this.ocrLoading = false;
   }
+}
+
+/**
+ * Option « Seulement en songe » : vrai quand le suivi lit bien les captures mais n'a pas vu le bandeau des Songes
+ * depuis AWAY_MS. Une lecture ratée isolée ne suffit pas, et sans suivi actif on ne sait pas où est le joueur :
+ * le compteur reste alors affiché.
+ */
+export function isAway(snap: Pick<TrackerSnapshot, 'seenAt' | 'activeSince'>, state: Pick<OverlayState, 'onlySongs'>, now: number) {
+  return state.onlySongs && snap.activeSince > 0 && now - Math.max(snap.seenAt, snap.activeSince) > AWAY_MS;
 }
 
 /** La ligne « Suivi auto » du panneau : une consigne précise par cas plutôt qu'un message unique. */

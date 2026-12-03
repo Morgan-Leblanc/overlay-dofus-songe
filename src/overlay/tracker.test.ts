@@ -1,4 +1,4 @@
-import { AutoTracker, pickSource, statusText, type TrackerSnapshot } from './tracker';
+import { AutoTracker, AWAY_MS, isAway, pickSource, statusText, type TrackerSnapshot } from './tracker';
 import { ObsClient } from './obs';
 import { DEFAULTS, type OverlayState } from './model';
 import { createFakeSocket, FakeSocket, flush } from '../test/fakeObs';
@@ -49,6 +49,25 @@ describe('pickSource', () => {
   });
 });
 
+describe('isAway (option « Seulement en songe »)', () => {
+  const on = { onlySongs: true }, T = 1_000_000;
+  it('reste affiché tant que le bandeau a été lu récemment', () => {
+    expect(isAway({ activeSince: T - 60_000, seenAt: T - AWAY_MS + 1 }, on, T)).toBe(false);
+  });
+  it('se cache quand le suivi lit les captures mais ne voit plus le bandeau', () => {
+    expect(isAway({ activeSince: T - 60_000, seenAt: T - AWAY_MS - 1 }, on, T)).toBe(true);
+    expect(isAway({ activeSince: T - AWAY_MS - 1, seenAt: 0 }, on, T)).toBe(true);
+  });
+  it('laisse le temps de lire le bandeau juste après la connexion', () => {
+    expect(isAway({ activeSince: T - 5_000, seenAt: 0 }, on, T)).toBe(false);
+    expect(isAway({ activeSince: T - 5_000, seenAt: T - 3_600_000 }, on, T)).toBe(false);
+  });
+  it('ne cache rien sans suivi actif, ni quand l\'option est décochée', () => {
+    expect(isAway({ activeSince: 0, seenAt: 0 }, on, T)).toBe(false);
+    expect(isAway({ activeSince: T - 60_000, seenAt: 0 }, { onlySongs: false }, T)).toBe(false);
+  });
+});
+
 describe('AutoTracker', () => {
   it('ne garde que les captures vidéo dans la liste des sources', async () => {
     const t = setup();
@@ -68,6 +87,26 @@ describe('AutoTracker', () => {
     expect(t.onReading).toHaveBeenCalledTimes(1);
     expect(t.onReading).toHaveBeenCalledWith({ depth: 5, diff: 'Paradoxe', level: 2 });
     expect(t.tracker.snapshot()).toMatchObject({ connected: true, ocrReady: true, error: '', source: 'Dofus' });
+  });
+
+  it('note quand le bandeau a été vu et depuis quand les captures sont lues', async () => {
+    let text = 'Palier II Profondeur 5 Paradoxe 2';
+    const t = setup({}, vi.fn(async () => text));
+    const ws = await connected(t);
+    const shot = async () => { const tick = t.tracker.tick(); ws.reply({ imageData: 'data:image/jpg;base64,xx' }); await tick; };
+    expect(t.tracker.snapshot()).toMatchObject({ seenAt: 0, activeSince: 0 });
+    await shot();
+    expect(t.tracker.snapshot()).toMatchObject({ seenAt: 100_000, activeSince: 100_000 });
+    text = 'rien du tout'; t.later(30_000);
+    await shot();
+    expect(t.tracker.snapshot()).toMatchObject({ seenAt: 100_000, activeSince: 100_000 });      // hors songe : le bandeau n'est plus vu
+    expect(isAway(t.tracker.snapshot(), { onlySongs: true }, 130_000)).toBe(true);
+    text = 'Profondeur 6 Paradoxe 2';
+    await shot();
+    expect(isAway(t.tracker.snapshot(), { onlySongs: true }, 130_000)).toBe(false);
+    ws.drop(1006);
+    await t.tracker.tick();
+    expect(t.tracker.snapshot().activeSince).toBe(0);                                           // plus de suivi : on ne cache rien
   });
 
   it('attend 5 s entre deux tentatives de connexion', async () => {
@@ -142,7 +181,7 @@ describe('AutoTracker', () => {
 });
 
 describe('statusText', () => {
-  const snap = (s: Partial<TrackerSnapshot>): TrackerSnapshot => ({ connected: false, ocrReady: false, error: '', sources: [], source: '', last: null, ...s });
+  const snap = (s: Partial<TrackerSnapshot>): TrackerSnapshot => ({ connected: false, ocrReady: false, error: '', sources: [], source: '', last: null, seenAt: 0, activeSince: 0, ...s });
 
   it('suivi désactivé', () => {
     expect(statusText(snap({}), { ...DEFAULTS, obsOn: false }).text).toBe('Suivi auto : désactivé.');

@@ -26,12 +26,14 @@ export interface OverlayState {
   showChests: boolean;
   fx: boolean;
   clawLeg: boolean;
+  /** Le compteur s'efface quand le bandeau des Songes n'est plus à l'écran (il faut le suivi auto). */
+  onlySongs: boolean;
 }
 
 export const DEFAULTS: OverlayState = {
   room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres',
   bgImg: '', dracImg: 'draconiros.png', scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '',
-  showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false,
+  showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false, onlySongs: false,
 };
 
 export const ROOMS = 26;

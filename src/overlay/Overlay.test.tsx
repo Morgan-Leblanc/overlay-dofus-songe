@@ -106,6 +106,15 @@ describe('Overlay', () => {
     expect(saved()).toEqual({ showChests: false });
   });
 
+  it('« Seulement en songe » se coche dans les réglages et se sauvegarde, sans cacher le compteur tant que le suivi ne lit rien', async () => {
+    const user = userEvent.setup();
+    render(<Overlay demo={false} myKey={null} />);
+    await user.click(screen.getByTestId('panel'));
+    await user.click(screen.getByLabelText('Seulement en songe'));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ onlySongs: true });
+    expect(screen.getByTestId('wrap')).not.toHaveClass('away');
+  });
+
   it('« Réinitialiser » remet tout par défaut et vide la sauvegarde', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ room: 9, leg: 4 }));
     render(<Overlay demo={false} myKey={null} />);

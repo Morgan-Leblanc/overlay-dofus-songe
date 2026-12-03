@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { COLORS, cleanSrc, dragonSources, shortLegendName } from './model';
 import type { Legend } from './legends';
 import { useAutoTrack, useImageStatus, useLegends, useMyImages, useOverlayState } from './hooks';
-import { statusText } from './tracker';
+import { isAway, statusText } from './tracker';
 import { Counter } from './components/Counter';
 import { HeldLegend } from './components/HeldLegend';
 import { Settings } from './components/Settings';
@@ -49,7 +49,9 @@ export function Overlay({ demo, myKey }: Props) {
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
 
-  const wrapCls = ['wrap', back.loaded && 'has-drac', !state.fx && 'no-fx-w', state.clawLeg && 'claw-leg'];
+  // « Seulement en songe » : le compteur s'efface hors des Songes (il reste cliquable, et revient quand les réglages sont ouverts)
+  const away = !!snap && isAway(snap, state, Date.now());
+  const wrapCls = ['wrap', back.loaded && 'has-drac', !state.fx && 'no-fx-w', state.clawLeg && 'claw-leg', away && 'away'];
   return (
     <div id="app" ref={app} className={open ? 'open' : undefined}>
       <div className={wrapCls.filter(Boolean).join(' ')} style={{ zoom: state.scale / 100 }} data-testid="wrap">

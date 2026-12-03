@@ -22,7 +22,7 @@ interface Props {
 
 const CHECKS: [keyof OverlayState, string][] = [
   ['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'],
-  ['fx', 'Animations'], ['obsOn', 'Suivi auto'], ['clawLeg', 'Légende dans les griffes'],
+  ['fx', 'Animations'], ['obsOn', 'Suivi auto'], ['clawLeg', 'Légende dans les griffes'], ['onlySongs', 'Seulement en songe'],
 ];
 
 /** Panneau de réglages, ouvert en cliquant sur le compteur (clic droit sur la source > Interagir, dans OBS). */
