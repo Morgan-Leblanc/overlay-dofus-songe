@@ -41,7 +41,10 @@
   #app { position: fixed; inset: 0; overflow: hidden; }
   #app.open { overflow-y: auto; }
 
-  .wrap { position: relative; width: 560px; margin: 10px; padding: 34px 0 24px; }
+  .wrap { position: relative; width: 560px; margin: 10px; padding: 34px 0 24px; transition: opacity .8s; }
+  /* option « Seulement en songe » : le compteur s'efface quand le bandeau des Songes n'est plus à l'écran (il reste cliquable pour rouvrir les réglages) */
+  .wrap.away { opacity: 0; }
+  .open .wrap.away { opacity: 1; }
   .wrap.has-drac { padding-top: 190px; }
   .has-drac .panel { padding-top: 70px; }      /* bande libre en haut : les griffes s'y posent */
   .drac.front { z-index: 2; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .55)); }
@@ -195,7 +198,7 @@
 
   </div>
   <form class="settings" id="settings" onsubmit="return false">
-    <h2>Réglages – Songes Infinis <span class="hint">· overlay v13</span></h2>
+    <h2>Réglages – Songes Infinis <span class="hint">· overlay v14</span></h2>
     <div class="hint" id="autoState" style="margin:-4px 0 8px">Suivi auto : en attente…</div>
     <div class="quick">
       <button type="button" class="pri" id="b-next">Salle suivante</button>
@@ -230,6 +233,7 @@
       <label><input type="checkbox" id="f-fx"> Animations</label>
       <label><input type="checkbox" id="f-obsOn"> Suivi auto</label>
       <label><input type="checkbox" id="f-clawLeg"> Légende dans les griffes</label>
+      <label><input type="checkbox" id="f-onlySongs"> Seulement en songe</label>
     </div>
     <div class="actions"><button type="button" class="pri" id="close">Fermer</button><button type="button" id="reset">Réinitialiser</button>
       <span class="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span></div>
@@ -241,7 +245,7 @@
   const $ = (id) => document.getElementById(id);
   const KEY = 'songes-overlay-v1';
   const DEFAULTS = { room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres', bgImg: '', dracImg: 'draconiros.png',
-                     scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '', showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false };
+                     scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '', showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false, onlySongs: false };
   const TIERS = [['Pensées oniriques', 1, 3], ['Balades fantastiques', 4, 9], ['Espaces imaginaires', 10, 15],
                  ['Concepts brumeux', 16, 21], ['Abstractions chimériques', 22, 26]];
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -267,7 +271,7 @@
   });
 
   const panel = $('panel'), app = $('app'), root = document.documentElement;
-  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale', 'obsPort'], TXT = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg', 'obsPass'], C = ['showLeg', 'showLast', 'showChests', 'fx', 'obsOn', 'clawLeg'];
+  const F = ['room', 'level', 'leg', 'legTotal', 'chests', 'scale', 'obsPort'], TXT = ['last', 'lastImg', 'chestLabel', 'bgImg', 'dracImg', 'obsPass'], C = ['showLeg', 'showLast', 'showChests', 'fx', 'obsOn', 'clawLeg', 'onlySongs'];
   let prev = {};
   // clé personnelle dans l'adresse (?k=...) : les images envoyées depuis /reglages s'affichent ici
   const MYKEY = new URLSearchParams(location.search).get('k');
@@ -509,7 +513,7 @@
       obs.text = text; obs.source = source; obs.err = '';
       const r = parseBanner(text);
       if (r.depth) {
-        obs.last = r;
+        obs.last = r; obs.seenAt = Date.now();
         const key = r.depth + '|' + r.diff + '|' + r.level;      // deux lectures identiques de suite avant d'y croire
         if (key === obs.cand) obs.seen++; else { obs.cand = key; obs.seen = 1; }
         if (obs.seen === 2) {
@@ -543,7 +547,16 @@
     panel.classList.toggle('is-auto', !!on);
   }
   window.__obs = obs;
-  setInterval(() => { obsTick(); obsStatus(); }, 1500);
+  // « Seulement en songe » : caché si le suivi tourne et que le bandeau n'a pas été lu depuis 20 s (une lecture ratée isolée ne suffit pas).
+  // Sans suivi actif, on ne sait pas où est le joueur : le compteur reste affiché.
+  const AWAY_MS = 20000; let trackingSince = 0;
+  function awayCheck() {
+    const tracking = state.obsOn && obs.ready && obs.worker && !obs.err;
+    if (!tracking) trackingSince = 0; else if (!trackingSince) trackingSince = Date.now();
+    const away = !!state.onlySongs && tracking && Date.now() - Math.max(obs.seenAt || 0, trackingSince) > AWAY_MS;
+    $('wrap').classList.toggle('away', away);
+  }
+  setInterval(() => { obsTick(); obsStatus(); awayCheck(); }, 1500);
 
   // étoiles qui scintillent et brume qui dérive
   const cv = $('stars'), ctx = cv.getContext('2d'), stars = [];
