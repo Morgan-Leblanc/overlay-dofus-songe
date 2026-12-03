@@ -2,7 +2,7 @@
 import { api, call, store, KEY, KEY2, PNG, JPG, WEBP, GIF } from './harness.mjs';
 
 const lib = api('_lib');
-const images = api('images'), chars = api('chars'), upload = api('upload');
+const images = api('images'), chars = api('chars'), upload = api('upload'), style = api('style');
 const folder = lib.folderOf(KEY);
 
 beforeEach(() => store.reset());
@@ -51,7 +51,7 @@ describe('GET /api/images', () => {
   });
 
   it('dossier vide : rien', async () => {
-    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, chars: [] });
+    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null } });
   });
 
   it("renvoie les images (avec version anti-cache) et les pseudos", async () => {
@@ -71,6 +71,32 @@ describe('GET /api/images', () => {
   it('stockage en panne : 500', async () => {
     store.failNext = true;
     expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ error: 'stockage indisponible' });
+  });
+});
+
+describe('POST /api/style', () => {
+  const save = (o, body, k = KEY) => call(style, { method: 'POST', url: `/api/style?k=${k}&o=${o}`, body });
+
+  it("garde l'apparence de chaque overlay à part, et /api/images en donne l'adresse", async () => {
+    expect((await save('forge', { style: { inkColor: '#112233', scale: 120, fx: false } })).status).toBe(200);
+    expect(JSON.parse(store.files.get(folder + 'style-forge.json').body)).toEqual({ inkColor: '#112233', scale: 120, fx: false });
+    const r = await call(images, { url: '/api/images?k=' + KEY });
+    expect(r.json.styles.forge).toMatch(new RegExp('^https://blob.test/' + folder + 'style-forge.json\\?v=\\d+$'));
+    expect(r.json.styles.songes).toBeNull();
+    expect(r.json.forgeBack).toBeNull();
+  });
+
+  it('nettoie les champs : noms simples, valeurs courtes sans balises, pas d\'objets imbriqués', async () => {
+    await save('songes', { style: { title: '<script>x</script>', 'bad key': 1, nested: { a: 1 }, n: 1.23456, big: 'x'.repeat(200) } });
+    const saved = JSON.parse(store.files.get(folder + 'style-songes.json').body);
+    expect(saved).toEqual({ title: 'scriptx/script', n: 1.23, big: 'x'.repeat(60) });
+  });
+
+  it('refuse clé, overlay, méthode ou corps invalides', async () => {
+    expect((await save('forge', { style: {} }, 'x')).status).toBe(400);
+    expect((await save('autre', { style: {} })).status).toBe(400);
+    expect((await save('forge', { style: [1] })).status).toBe(400);
+    expect((await call(style, { url: `/api/style?k=${KEY}&o=forge` })).status).toBe(405);
   });
 });
 
@@ -122,6 +148,18 @@ describe('/api/upload', () => {
     const big = Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024)]);
     expect((await send(big)).status).toBe(413);
     expect(store.paths()).toEqual([folder + 'back.png']);
+  });
+
+  it('images de la forgemagie : emplacements à part, rendus par /api/images', async () => {
+    await send(PNG, 'back');
+    await send(WEBP, 'forgeBack');
+    await send(PNG, 'forgeFront');
+    expect(store.paths()).toEqual([folder + 'back.png', folder + 'forgeBack.webp', folder + 'forgeFront.png']);
+    const r = (await call(images, { url: '/api/images?k=' + KEY })).json;
+    expect(r.forgeBack).toMatch(/forgeBack\.webp\?v=\d+$/);
+    expect(r.back).toMatch(/back\.png/);
+    await call(upload, { method: 'DELETE', url: `/api/upload?k=${KEY}&slot=forgeBack` });
+    expect(store.paths()).toEqual([folder + 'back.png', folder + 'forgeFront.png']);
   });
 
   it('DELETE retire l’image (et ne touche pas à l’autre emplacement)', async () => {

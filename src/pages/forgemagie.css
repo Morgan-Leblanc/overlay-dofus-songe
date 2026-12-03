@@ -1,0 +1,88 @@
+/* Page Forgemagie : tout est parchemin. Fond clair et grené, encre brune, filets bronze, sceau de cire rouge ;
+   l'encre bleue est réservée aux exos. Une seule police de titre, Grenze, gravée et un peu forgée. */
+.theme-forge {
+  --bg: #efe2c2; --panel: #e6d3a6; --panel2: #dcc590; --edge: #3b2914;
+  --cream: #3b2914; --soft: #6b4b26; --anis: #3b2914; --anis-d: #1f1408; --orange: #9c2f1c; --orange-d: #6a1c0f; --violet: #1f74d1;
+  --line: rgba(59, 41, 20, .22); --bronze: #a8763a; --seal: #9c2f1c; --exo: #1f74d1;
+  --display: 'Grenze', Georgia, serif;
+  background: #efe2c2;
+}
+.theme-forge body {
+  color: #3b2914;
+  background:
+    radial-gradient(60rem 30rem at 85% -6rem, rgba(255, 255, 255, .6), transparent 70%),
+    radial-gradient(50rem 40rem at -10% 120%, rgba(168, 118, 58, .28), transparent 70%),
+    repeating-radial-gradient(circle at 20% 30%, rgba(90, 60, 28, .03) 0 2px, transparent 2px 6px),
+    linear-gradient(#f3e7c8, #e7d3a4);
+  background-attachment: scroll;
+}
+.theme-forge h1, .theme-forge h2 { color: #2c1d0c; text-shadow: none; text-transform: none; }
+.theme-forge h1 { font: 800 clamp(48px, 6.4vw, 92px)/.95 var(--display); letter-spacing: -.01em; }
+.theme-forge h2 { font: 700 38px/1.05 var(--display); letter-spacing: 0; margin-top: 72px; }
+.theme-forge h2::before { display: none; }
+.theme-forge p { color: #5a3d1d; }
+.theme-forge .lede { color: #4a3218; font-size: 19px; }
+.theme-forge .muted { color: #6b4b26; }
+.theme-forge a { color: var(--seal); }
+.theme-forge .btn, .theme-forge button { font: 700 16px/1.1 var(--body); text-transform: none; letter-spacing: 0; padding: 13px 22px; border-radius: 6px;
+  background: #3b2914; color: #f3e7c8; box-shadow: 0 3px 0 #1f1408; }
+.theme-forge .btn:active, .theme-forge button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f1408; }
+.theme-forge .btn.ghost, .theme-forge button.ghost { background: transparent; color: #3b2914; box-shadow: inset 0 0 0 2px #3b2914; }
+.theme-forge code { background: #f8efd6; color: #3b2914; box-shadow: inset 0 0 0 1px var(--line); }
+.theme-forge footer { color: #7a5a34; border-top: 1px solid var(--line); padding-top: 18px; }
+.theme-forge ::selection { background: #3b2914; color: #f3e7c8; }
+.theme-forge a:focus-visible, .theme-forge button:focus-visible, .theme-forge .btn:focus-visible { outline-color: var(--seal); }
+
+/* en-tête : le titre à gauche ; à droite, l'overlay épinglé sur la page par un sceau de cire */
+.fg-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 18px; }
+.fg-hero h1 { margin-bottom: 22px; }
+.fg-hero .row { margin-top: 26px; }
+.fine { margin-top: 16px; font-size: 14px; }
+.pinned { position: relative; transform: rotate(-2.2deg); filter: drop-shadow(0 18px 18px rgba(59, 41, 20, .3)); }
+.seal { position: absolute; top: -18px; right: 34px; width: 64px; height: 64px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+        background: radial-gradient(circle at 38% 34%, #c9472f, #8e2414 62%, #6a1c0f); box-shadow: inset -4px -5px 0 rgba(0, 0, 0, .22), inset 3px 3px 0 rgba(255, 255, 255, .18), 0 3px 4px rgba(0, 0, 0, .3); }
+.seal::after { content: ''; position: absolute; inset: 15px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 220, 200, .35); }
+
+/* ce que voient les viewers : une liste à l'encre, pas des cartes */
+.fg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+.sheet { display: grid; grid-template-columns: 34px 1fr; gap: 2px 16px; padding: 22px 0; border-top: 1px solid var(--line); }
+.sheet svg { grid-row: span 2; width: 30px; height: 30px; fill: none; stroke: #a8763a; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.sheet h3 { margin: 0; font: 700 24px/1.15 var(--display); color: #2c1d0c; }
+.sheet p { margin: 4px 0 0; font-size: 15.5px; line-height: 1.55; }
+
+/* exos : tamponnés à l'encre bleue */
+.seals { display: flex; flex-wrap: wrap; gap: 12px 14px; list-style: none; margin: 20px 0 0; padding: 0; }
+.seals li { margin: 0; display: inline-flex; align-items: baseline; gap: 10px; padding: 8px 16px 9px; border: 2px solid var(--exo); border-radius: 4px; color: var(--exo); transform: rotate(-1deg); }
+.seals li:nth-child(even) { transform: rotate(1.2deg); }
+.seals b { font: 800 24px/1 var(--display); }
+.seals span { font-size: 13.5px; font-weight: 600; }
+
+@media (max-width: 980px) {
+  .fg-hero { grid-template-columns: 1fr; gap: 40px; }
+}
+@media (max-width: 620px) {
+  .fg-cards { grid-template-columns: 1fr; }
+  .seal { width: 48px; height: 48px; right: 18px; }
+}
+
+/* page Mon overlay, onglet Forgemagie : mêmes éléments que pour les Songes, à l'encre sur le parchemin */
+.theme-forge main.narrow h1 { font-size: clamp(42px, 5.4vw, 72px); }
+.theme-forge .card { background: rgba(255, 250, 235, .55); color: #3b2914; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 rgba(59, 41, 20, .08); }
+.theme-forge .card b { color: #2c1d0c; }
+.theme-forge .thumb { background-color: #f8efd6; border: 2px dashed rgba(59, 41, 20, .35); color: #7a5a34; border-radius: 6px; }
+.theme-forge .thumb.has { border: 1px solid var(--line); color: transparent; }
+.theme-forge button.danger { background: transparent; color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
+.theme-forge .url { background: #f8efd6; color: #3b2914; box-shadow: inset 0 0 0 1px var(--line); }
+.theme-forge input[type=text], .theme-forge input[type=password], .theme-forge input:not([type]) { background: #f8efd6; color: #3b2914; box-shadow: inset 0 0 0 1px rgba(59, 41, 20, .35); }
+.theme-forge .msg.ok { color: #2f6a1f; } .theme-forge .msg.err, .theme-forge .acct .msg { color: var(--seal); }
+.theme-forge .todo li::before { box-shadow: inset 0 0 0 2px #7a5a34; }
+.theme-forge .todo li.ok::before { background: #3b2914; }
+.theme-forge .todo li.ok::after { border-color: #f3e7c8; }
+.theme-forge .kinds button[aria-selected='true'] { background: #3b2914; color: #f3e7c8; }
+
+/* galerie des designs de la forgemagie : la carte en parchemin, les images de l'auteur autour */
+.theme-forge .design { background: rgba(255, 250, 235, .55); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 rgba(59, 41, 20, .08); }
+.theme-forge .design .info b { color: #2c1d0c; font-family: var(--display); font-size: 22px; }
+.theme-forge .design .info span, .theme-forge .empty { color: #6b4b26; }
+.view.forge { background: radial-gradient(90% 100% at 50% 0%, #6b4a26, #24170a); }
+.view.forge .plate { left: 22%; right: 22%; bottom: 6%; height: 52%; border-radius: 4px; background: linear-gradient(#f6ead0, #e6d3a8); box-shadow: 0 0 0 1.5px #3b2914, 0 0 0 4px #c9a15f, 0 0 0 5.5px #3b2914; }

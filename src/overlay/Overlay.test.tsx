@@ -99,11 +99,33 @@ describe('Overlay', () => {
     expect(pick).toHaveTextContent('Choisir une légende…');
   });
 
-  it('les cases à cocher masquent les cases du compteur', async () => {
+  it("l'apparence ne se règle plus dans Interagir : elle vient de l'atelier", () => {
     render(<Overlay demo={false} myKey={null} />);
-    await userEvent.click(within(open()).getByLabelText('Coffres'));
+    const form = open();
+    expect(within(form).queryByLabelText('Coffres')).toBeNull();
+    expect(within(form).queryByLabelText('Taille (%)')).toBeNull();
+    expect(within(form).getByText(/dans l'atelier du site/)).toBeInTheDocument();
+  });
+
+  it("les anciens réglages d'apparence gardés dans OBS s'appliquent tant que l'atelier n'a rien enregistré", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ showChests: false }));
+    render(<Overlay demo={false} myKey={null} />);
     expect(screen.getByTestId('panel')).toHaveClass('hide-chests');
-    expect(saved()).toEqual({ showChests: false });
+  });
+
+  it("applique l'apparence enregistrée dans l'atelier (?k=) : cases, couleurs, police", async () => {
+    const KEY = 'k'.repeat(30);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ showChests: false }));
+    vi.restoreAllMocks();
+    mockFetch({ ...DOFUSDB, '/api/images': { back: null, front: null, chars: [], styles: { songes: 'https://blob/style.json?v=1', forge: null } },
+      'https://blob/style.json': { showChests: true, showLeg: false, accentColor: '#ff0000', font: 'bungee' } });
+    render(<Overlay demo={false} myKey={KEY} />);
+    await vi.waitFor(() => expect(screen.getByTestId('panel')).toHaveClass('hide-leg'));
+    expect(screen.getByTestId('panel')).not.toHaveClass('hide-chests');
+    const wrap = screen.getByTestId('wrap');
+    expect(wrap.style.getPropertyValue('--d')).toBe('#ff0000');
+    expect(wrap.style.fontFamily).toContain('Bungee');
+    expect(document.getElementById('u-font-bungee')).toHaveAttribute('href', expect.stringContaining('Bungee'));
   });
 
   it('« Seulement en songe » se coche dans les réglages et se sauvegarde, sans cacher le compteur tant que le suivi ne lit rien', async () => {

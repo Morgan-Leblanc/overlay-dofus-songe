@@ -37,7 +37,7 @@ body { font-family: 'Rubik', 'Segoe UI', Arial, sans-serif; color: #fff; }
 .panel {
   position: relative; box-sizing: border-box; width: 520px; margin: 0 auto; padding: 18px 20px 15px; cursor: pointer;
   border-radius: 9px;
-  background: radial-gradient(90% 80% at 50% -25%, rgba(79, 214, 224, .38), transparent 65%), radial-gradient(60% 60% at 50% 115%, rgba(236, 235, 184, .12), transparent 70%), linear-gradient(#17343c, #0c1d24);
+  background: radial-gradient(90% 80% at 50% -25%, rgba(79, 214, 224, .38), transparent 65%), radial-gradient(60% 60% at 50% 115%, rgba(236, 235, 184, .12), transparent 70%), linear-gradient(var(--u-card, #17343c), var(--u-card2, #0c1d24)); color: var(--u-text, #fff);
   box-shadow: 0 0 0 2px #0a171c, 0 0 0 5px var(--iv), 0 0 0 9.5px var(--d),
               0 0 0 11.5px #0a171c, 0 0 22px 8px rgba(79, 214, 224, .28), 0 12px 14px 6px rgba(0, 0, 0, .35);
   transition: box-shadow .4s;
@@ -62,7 +62,7 @@ canvas.stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-
 }
 
 .main { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; }
-.room { font-size: 48px; font-weight: 800; line-height: 1; color: #fff;
+.room { font-size: 48px; font-weight: 800; line-height: 1; color: var(--u-text, #fff);
         text-shadow: 2px 0 #0a171c, -2px 0 #0a171c, 0 2px #0a171c, 0 -2px #0a171c, 1.5px 1.5px #0a171c, -1.5px 1.5px #0a171c, 1.5px -1.5px #0a171c, -1.5px -1.5px #0a171c, 0 4px 0 rgba(0, 0, 0, .3); }
 .of { font-size: 19px; font-weight: 700; color: #8fbcc2; }
 .tier { margin-left: auto; text-align: right; }

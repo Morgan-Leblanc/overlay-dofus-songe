@@ -15,20 +15,30 @@ const json = (method: string, data: unknown): RequestInit => ({
 });
 const k = (key: string) => encodeURIComponent(key);
 
-export interface Images { back: string | null; front: string | null; chars: string[] }
-export interface Design { id: string; name: string; author: string; back: string; front?: string | null }
+export interface Images {
+  back: string | null; front: string | null;
+  /** Images de l'overlay de forgemagie. */
+  forgeBack?: string | null; forgeFront?: string | null;
+  chars: string[];
+  /** Adresses des fichiers d'apparence réglés dans l'atelier. */
+  styles?: { songes: string | null; forge: string | null };
+}
+export type OverlayKind = 'songes' | 'forge';
+/** Un design de la galerie : ses images, et l'apparence de l'atelier si son auteur en avait réglé une. */
+export interface Design { id: string; kind?: OverlayKind; name: string; author: string; back: string; front?: string | null; style?: string | null }
 export interface User { uid: string; name: string; provider: string; admin: boolean; key: string; linked: boolean }
 export interface Me { providers: { discord?: boolean; google?: boolean }; user: User | null }
-export type Slot = 'back' | 'front';
+export type Slot = 'back' | 'front' | 'forgeBack' | 'forgeFront';
 
 export const fetchImages = (key: string) => call<Images>('/api/images?k=' + k(key), { cache: 'no-store' });
 export const saveChars = (key: string, chars: string[]) => call<{ chars: string[] }>('/api/chars?k=' + k(key), json('POST', { chars }));
 export const uploadImage = (key: string, slot: Slot, file: Blob) =>
   call<{ url: string }>(`/api/upload?k=${k(key)}&slot=${slot}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 export const deleteImage = (key: string, slot: Slot) => call<unknown>(`/api/upload?k=${k(key)}&slot=${slot}`, { method: 'DELETE' });
-export const publishDesign = (key: string, name: string, author: string) => call<unknown>('/api/publish?k=' + k(key), json('POST', { name, author }));
+export const publishDesign = (key: string, name: string, author: string, kind: OverlayKind = 'songes') =>
+  call<unknown>('/api/publish?k=' + k(key) + (kind === 'forge' ? '&o=forge' : ''), json('POST', { name, author }));
 
-export const fetchGallery = () => call<{ designs: Design[] }>('/api/gallery').then((d) => d.designs || []);
+export const fetchGallery = (kind: OverlayKind = 'songes') => call<{ designs: Design[] }>('/api/gallery' + (kind === 'forge' ? '?o=forge' : '')).then((d) => d.designs || []);
 export const applyDesign = (key: string, id: string) => call<unknown>(`/api/use?k=${k(key)}&id=${encodeURIComponent(id)}`, { method: 'POST' });
 
 export const fetchMe = () => call<Me>('/api/me', { cache: 'no-store' });
@@ -39,3 +49,5 @@ export interface Moderation { pending: Design[]; published: Design[] }
 export const fetchModeration = (admin: string) => call<Moderation>('/api/moderate?admin=' + k(admin), { cache: 'no-store' });
 export const moderate = (admin: string, id: string, action: 'approve' | 'reject' | 'remove') =>
   call<unknown>(`/api/moderate?admin=${k(admin)}&id=${encodeURIComponent(id)}&action=${action}`, { method: 'POST' });
+export const saveStyle = (key: string, kind: 'songes' | 'forge', style: Record<string, unknown>) =>
+  call<{ url: string }>(`/api/style?k=${k(key)}&o=${kind}`, json('POST', { style }));

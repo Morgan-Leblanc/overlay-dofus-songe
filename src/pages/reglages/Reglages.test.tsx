@@ -127,6 +127,17 @@ describe('Mon overlay, avec une clé', () => {
     expect(calls.at(-1)).toMatchObject({ url: '/api/publish?k=' + KEY, body: { name: 'Mon dragon', author: 'Moi' } });
   });
 
+  it('propose son design de forge à la galerie de la forge', async () => {
+    at('/reglages?o=forge&k=' + KEY);
+    const calls = mockApi({ 'GET /api/me': NO_ONE, 'GET /api/images': IMAGES, 'POST /api/publish': { ok: true }, 'POST /api/style': { ok: true } });
+    render(<Reglages />);
+    expect(await screen.findByRole('link', { name: 'Voir les designs de la communauté' })).toHaveAttribute('href', '/galerie?o=forge');
+    await userEvent.type(screen.getByLabelText('Nom du design'), 'Mon enclume');
+    await userEvent.click(screen.getByRole('button', { name: 'Proposer' }));
+    expect(await screen.findByText(/Design proposé/)).toBeInTheDocument();
+    expect(calls.find((c) => c.url.startsWith('/api/publish'))).toMatchObject({ url: '/api/publish?k=' + KEY + '&o=forge', body: { name: 'Mon enclume' } });
+  });
+
   it('« Me déconnecter et oublier la clé » efface tout', async () => {
     at('/reglages?k=' + KEY);
     const calls = mockApi({ 'GET /api/me': { providers: {}, user: { uid: 'discord:1', name: 'Moi', provider: 'Discord', admin: false, key: KEY, linked: true } }, 'GET /api/images': IMAGES, 'POST /api/me': { ok: true } });
@@ -166,5 +177,32 @@ describe('Mon overlay, connecté', () => {
     render(<Reglages />);
     await screen.findByText(/Connecté avec Discord/);
     expect(localStorage.getItem(KEY_STORAGE)).toBe(OTHER);
+  });
+});
+
+describe('Mon overlay, onglet Forgemagie', () => {
+  it('même clé, ses deux images et son lien OBS ; l’onglet est gardé dans l’adresse', async () => {
+    at('/reglages?k=' + KEY);
+    mockApi({ 'GET /api/me': NO_ONE, 'GET /api/images': { ...IMAGES, forgeBack: 'https://blob/forgeBack.png', forgeFront: null } });
+    render(<Reglages />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Forgemagie' }));
+    expect(location.search).toBe('?k=' + KEY + '&o=forge');
+    expect(screen.getByRole('heading', { name: 'Mon overlay Forgemagie' })).toBeInTheDocument();
+    expect(screen.getByTestId('slot-forgeBack')).toBeInTheDocument();
+    expect(screen.getByTestId('slot-forgeFront')).toBeInTheDocument();
+    expect(screen.getByTestId('forge-obs-url')).toHaveTextContent(location.origin + '/forge?k=' + KEY);
+    expect(screen.queryByRole('heading', { name: '1. Mes personnages' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Forgemagie' })).toHaveAttribute('aria-current', 'page');
+    expect(document.documentElement).toHaveClass('theme-forge');
+    expect(screen.getByText(location.origin + '/reglages?o=forge&k=' + KEY)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Songes Infinis' }));
+    expect(document.documentElement).not.toHaveClass('theme-forge');
+  });
+
+  it("s'ouvre directement sur la forge avec ?o=forge", async () => {
+    at('/reglages?o=forge&k=' + KEY);
+    mockApi({ 'GET /api/me': NO_ONE, 'GET /api/images': IMAGES });
+    render(<Reglages />);
+    expect(await screen.findByRole('tab', { name: 'Forgemagie' })).toHaveAttribute('aria-selected', 'true');
   });
 });

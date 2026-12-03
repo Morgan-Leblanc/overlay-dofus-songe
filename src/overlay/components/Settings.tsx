@@ -20,10 +20,8 @@ interface Props {
   onReset: () => void;
 }
 
-const CHECKS: [keyof OverlayState, string][] = [
-  ['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'],
-  ['fx', 'Animations'], ['obsOn', 'Suivi auto'], ['clawLeg', 'Légende dans les griffes'], ['onlySongs', 'Seulement en songe'],
-];
+// l'apparence (cases visibles, animations, taille, couleurs, images) se règle dans l'atelier du site, plus ici
+const CHECKS: [keyof OverlayState, string][] = [['obsOn', 'Suivi auto'], ['onlySongs', 'Seulement en songe']];
 
 /** Panneau de réglages, ouvert en cliquant sur le compteur (clic droit sur la source > Interagir, dans OBS). */
 export function Settings({ state, update, legends, sources, status, onDrop, onNewRun, onReconnect, onClose, onReset }: Props) {
@@ -73,11 +71,7 @@ export function Settings({ state, update, legends, sources, status, onDrop, onNe
       <div className="row"><label htmlFor="f-last">Dernière légende</label><TextField id="f-last" maxLength={40} placeholder="Nom de la légende" {...text('last')} /></div>
       <div className="row"><label htmlFor="f-lastImg">Son image</label><TextField id="f-lastImg" placeholder="legende.png" {...text('lastImg')} /></div>
       <div className="row"><label htmlFor="f-chests">Coffres générés</label>
-        <div className="two">
-          <NumberField id="f-chests" min={0} {...num('chests')} />
-          <TextField id="f-chestLabel" aria-label="Libellé des coffres" title="Libellé" maxLength={16} style={{ width: 130 }} {...text('chestLabel')} />
-        </div></div>
-      <div className="row"><label htmlFor="f-dracImg">Image derrière</label><TextField id="f-dracImg" placeholder="draconiros.png" {...text('dracImg')} /></div>
+        <NumberField id="f-chests" min={0} {...num('chests')} /></div>
       <div className="row"><label htmlFor="f-bgImg">Image de fond</label><TextField id="f-bgImg" placeholder="adresse https://… d'une image (optionnel)" {...text('bgImg')} /></div>
       <div className="row"><label htmlFor="f-obsSource">Source du jeu (OBS)</label>
         <Dropdown {...menuProps('f-obsSource')} value={sources.includes(state.obsSource) ? state.obsSource : ''} options={sourceOptions}
@@ -87,7 +81,6 @@ export function Settings({ state, update, legends, sources, status, onDrop, onNe
           <TextField id="f-obsPass" type="password" placeholder="Mot de passe (si OBS en demande un)" autoComplete="off" onCommit={onReconnect} {...text('obsPass')} />
           <NumberField id="f-obsPort" aria-label="Port" title="Port" min={1} max={65535} style={{ width: 90 }} onCommit={onReconnect} {...num('obsPort')} />
         </div></div>
-      <div className="row"><label htmlFor="f-scale">Taille (%)</label><NumberField id="f-scale" min={50} max={200} step={5} {...num('scale')} /></div>
       <div className="checks">
         {CHECKS.map(([k, label]) => (
           <label key={k}><input type="checkbox" checked={!!state[k]} onChange={(e) => update({ [k]: e.target.checked })} /> {label}</label>
@@ -98,6 +91,7 @@ export function Settings({ state, update, legends, sources, status, onDrop, onNe
         <button type="button" onClick={onReset}>Réinitialiser</button>
         <span className="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span>
       </div>
+      <p className="hint">Couleurs, police, taille, images et cases affichées : dans l'atelier du site, page Mon overlay.</p>
     </form>
   );
 }

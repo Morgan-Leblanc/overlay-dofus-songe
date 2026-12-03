@@ -13,7 +13,8 @@ describe('Galerie', () => {
     expect(await screen.findByText('Œuf rouge')).toBeInTheDocument();
     expect(screen.getByText('par Bob')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Utiliser ce design' })).toHaveLength(4);
-    expect(screen.getByRole('link', { name: 'Galerie' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Galerie des designs' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Songes Infinis' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('invite à proposer le premier design quand la galerie est vide', async () => {
@@ -58,5 +59,20 @@ describe('Galerie', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'Utiliser ce design' }))[0]);
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remplacer mes images' }));
     expect(await screen.findByRole('button', { name: 'Échec, réessaie' })).toBeInTheDocument();
+  });
+
+  it('galerie de la forgemagie avec ?o=forge', async () => {
+    window.history.replaceState(null, '', '/galerie?o=forge');
+    localStorage.setItem(KEY_STORAGE, KEY);
+    const calls = mockApi({ 'GET /api/gallery': { designs: [{ ...DESIGNS[0], kind: 'forge', style: 'https://blob.test/style.json' }] } });
+    render(<Galerie />);
+    expect(await screen.findByText('Œuf rouge')).toBeInTheDocument();
+    expect(calls[0].url).toBe('/api/gallery?o=forge');
+    expect(document.documentElement).toHaveClass('theme-forge');
+    expect(screen.getByRole('link', { name: 'Galerie des designs' })).toHaveAttribute('href', '/galerie?o=forge');
+    expect(screen.getByRole('link', { name: 'Forgemagie' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(screen.getByRole('button', { name: 'Utiliser ce design' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('ta police et tes couleurs seront remplacées');
+    window.history.replaceState(null, '', '/');
   });
 });

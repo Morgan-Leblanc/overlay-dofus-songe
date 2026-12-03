@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Overlay Songes Infinis – mon overlay</title>
+<script>
+  // chaque onglet prend le design de son overlay dès le premier affichage
+  document.documentElement.classList.add(new URLSearchParams(location.search).get('o') === 'forge' ? 'theme-forge' : 'theme-songes');
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Lexend:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@800&family=Grenze:wght@700;800&family=Lexend:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <div id="root"></div>

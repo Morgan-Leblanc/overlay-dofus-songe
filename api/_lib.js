@@ -3,6 +3,9 @@
 const crypto = require('crypto');
 
 const SLOTS = ['back', 'front'];                       // image derrière le compteur / image par-dessus le bord
+// images de l'overlay de forgemagie, rangées à côté de celles du compteur (même clé) ; hors galerie
+const FORGE_SLOTS = ['forgeBack', 'forgeFront'];
+const ALL_SLOTS = [...SLOTS, ...FORGE_SLOTS];
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -26,10 +29,11 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-module.exports = { SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send };
+module.exports = { SLOTS, FORGE_SLOTS, ALL_SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send };
 
 // ---------- galerie ----------
-// Un design = un dossier « <zone>/<id>~<infos>/ » contenant back.ext (+ front.ext).
+// Un design = un dossier « <zone>/<id>~<infos>/ » contenant back.ext (+ front.ext, + style.json : l'apparence de l'atelier).
+// infos.k dit pour quel overlay il est fait (absent = Songes, pour les designs d'avant la forgemagie).
 // Les infos (nom, auteur, propriétaire) sont codées dans le nom du dossier : une simple liste suffit à tout afficher.
 const b64 = {
   enc: (o) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64url'),
@@ -37,6 +41,13 @@ const b64 = {
 };
 const clean = (t, max) => String(t || '').replace(/[\u0000-\u001f]/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 function ownerOf(key) { const f = folderOf(key); return f ? f.slice(2, 14) : null; }
+
+const DESIGN_FILES = ['back', 'front', 'style'];
+// les emplacements d'images de chaque overlay, dans le dossier de l'utilisateur
+const OVERLAY_SLOTS = { songes: { back: 'back', front: 'front' }, forge: { back: 'forgeBack', front: 'forgeFront' } };
+const overlayOf = (v) => (v === 'forge' ? 'forge' : 'songes');
+// ce que la galerie montre d'un design (sans le propriétaire)
+const publicDesign = ({ id, kind, name, author, back, front, style }) => ({ id, kind, name, author, back, front, style });
 
 // regroupe une liste de fichiers en designs
 function designsFrom(blobs, zone) {
@@ -48,8 +59,8 @@ function designsFrom(blobs, zone) {
     if (cut < 1) continue;
     const id = parts[1].slice(0, cut), meta = b64.dec(parts[1].slice(cut + 1));
     const slot = parts[2].split('.')[0];
-    if (!meta || !SLOTS.includes(slot)) continue;
-    if (!map.has(id)) map.set(id, { id, name: meta.n || 'Sans nom', author: meta.a || 'Anonyme', owner: meta.o || '', folder: parts[0] + '/' + parts[1] + '/', back: null, front: null, at: 0 });
+    if (!meta || !DESIGN_FILES.includes(slot)) continue;
+    if (!map.has(id)) map.set(id, { id, kind: overlayOf(meta.k), name: meta.n || 'Sans nom', author: meta.a || 'Anonyme', owner: meta.o || '', folder: parts[0] + '/' + parts[1] + '/', back: null, front: null, style: null, at: 0 });
     const d = map.get(id);
     d[slot] = b.url; d[slot + 'Path'] = b.pathname;
     d.at = Math.max(d.at, new Date(b.uploadedAt).getTime());
@@ -83,4 +94,20 @@ function cleanChars(list) {
 }
 // dit si la clé d'administration est utilisable (sans rien révéler d'elle)
 const adminReady = () => (process.env.ADMIN_KEY || '').trim().length >= 12;
-Object.assign(module.exports, { adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
+Object.assign(module.exports, { OVERLAY_SLOTS, overlayOf, publicDesign, adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
+
+// ---------- apparence réglée dans l'atelier ----------
+const STYLE_KINDS = ['songes', 'forge'];
+// un objet plat : 40 champs au plus, noms simples, valeurs booléennes, nombres ou textes courts sans balises
+function cleanStyle(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(o).slice(0, 40)) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,23}$/.test(k)) continue;
+    if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.round(v * 100) / 100;
+    else if (typeof v === 'string') out[k] = clean(v, 60);
+  }
+  return out;
+}
+Object.assign(module.exports, { STYLE_KINDS, cleanStyle });

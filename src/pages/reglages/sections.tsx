@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, deleteImage, publishDesign, saveChars, uploadImage, type Me, type Slot, type User } from '../../lib/api';
+import { ApiError, deleteImage, publishDesign, saveChars, uploadImage, type Me, type OverlayKind, type Slot, type User } from '../../lib/api';
 import { useCopy } from '../../site/useCopy';
 
 type Msg = { text: string; cls?: 'ok' | 'err' };
@@ -127,15 +127,45 @@ export function ObsLink({ myKey, hasChars, hasImage }: { myKey: string; hasChars
   );
 }
 
-/** Étape 4 : proposer ses images à la galerie. */
-export function PublishForm({ myKey }: { myKey: string }) {
+/** Overlay double : une seule source OBS qui montre les Songes ou la forge selon ce que lit la capture. */
+export function MultiObsLink({ myKey }: { myKey: string }) {
+  const url = location.origin + '/multi?k=' + myKey;
+  const [label, copy] = useCopy("Copier l'adresse double");
+  return (
+    <div className="card">
+      <p style={{ marginTop: 0 }}><b>Tu fais les Songes et la forgemagie ?</b> Une seule source suffit : elle montre le compteur des Songes par défaut, et la carte de forge quand ta fenêtre de forgemagie est ouverte.</p>
+      <span className="url" data-testid="multi-obs-url">{url}</span>
+      <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#multi">Comment ça bascule</a></div>
+    </div>
+  );
+}
+
+/** Forgemagie : le lien OBS de l'overlay, avec la même clé que le compteur. */
+export function ForgeObsLink({ myKey, hasImage }: { myKey: string; hasImage: boolean }) {
+  const url = location.origin + '/forge?k=' + myKey;
+  const [label, copy] = useCopy("Copier l'adresse");
+  return (
+    <div className="card">
+      <ul className="todo">
+        <li className={hasImage ? 'ok' : undefined}>Image derrière la carte <span className="muted">(facultatif)</span></li>
+      </ul>
+      Dans OBS : source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec cette adresse :
+      <span className="url" data-testid="forge-obs-url">{url}</span>
+      <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#forge">Brancher le suivi automatique</a></div>
+      <p className="muted">Cette adresse est personnelle : qui l'a peut afficher ton overlay. Ne la montre pas à l'antenne.</p>
+    </div>
+  );
+}
+
+/** Proposer ses images (et l'apparence de son atelier) à la galerie de l'overlay. */
+export function PublishForm({ myKey, kind = 'songes' }: { myKey: string; kind?: OverlayKind }) {
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [msg, setMsg] = useState<Msg>({ text: '' });
   const publish = async () => {
     setMsg({ text: 'Envoi…' });
     try {
-      await publishDesign(myKey, name, author);
+      await publishDesign(myKey, name, author, kind);
       setMsg({ text: 'Design proposé. Il apparaîtra dans la galerie après validation.', cls: 'ok' });
     } catch (e) {
       setMsg({ text: e instanceof ApiError ? e.message || 'Envoi refusé.' : 'Envoi impossible. Réessaie dans un instant.', cls: 'err' });
@@ -143,9 +173,9 @@ export function PublishForm({ myKey }: { myKey: string }) {
   };
   return (
     <div className="card">
-      <a className="btn" href="/galerie">Voir les designs de la communauté</a>
+      <a className="btn" href={kind === 'forge' ? '/galerie?o=forge' : '/galerie'}>Voir les designs de la communauté</a>
       <p style={{ margin: '14px 0 6px' }}><b>Proposer mon design</b></p>
-      <div className="muted">Tes deux images actuelles sont proposées à la galerie. Elles apparaissent après validation par l'administrateur.</div>
+      <div className="muted">Tes images actuelles, avec la police et les couleurs de ton atelier, sont proposées à la galerie. Elles apparaissent après validation par l'administrateur.</div>
       <div className="row">
         <input maxLength={40} placeholder="Nom du design" aria-label="Nom du design" style={{ flex: 2, minWidth: 180 }} value={name} onChange={(e) => setName(e.target.value)} />
         <input maxLength={24} placeholder="Ton pseudo" aria-label="Ton pseudo" style={{ flex: 1, minWidth: 120 }} value={author} onChange={(e) => setAuthor(e.target.value)} />
@@ -157,14 +187,14 @@ export function PublishForm({ myKey }: { myKey: string }) {
 }
 
 /** Étape 5 : le compte (pour retrouver l'overlay ailleurs) et le lien de cette page. */
-export function AccountCards({ myKey, user, providers, loginMsg, onForget }:
-  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void }) {
-  const pageUrl = location.origin + '/reglages?k=' + myKey;
+export function AccountCards({ myKey, user, providers, loginMsg, onForget, overlay }:
+  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void; overlay?: 'forge' }) {
+  const pageUrl = location.origin + '/reglages?' + (overlay ? 'o=' + overlay + '&' : '') + 'k=' + myKey;
   const [label, copy] = useCopy('Copier');
   const anyProvider = !!(providers.discord || providers.google);
   return (
     <>
-      <div className="card">
+      {(user || anyProvider) && <div className="card">
         {user ? (
           <div>Connecté avec {user.provider} en tant que <b>{user.name}</b>
             {user.admin && <> · <a href="/admin">modération de la galerie</a></>}. Sur un autre PC, connecte-toi de la même façon pour retrouver cet overlay.
@@ -177,7 +207,7 @@ export function AccountCards({ myKey, user, providers, loginMsg, onForget }:
             <LoginMessage text={loginMsg} />
           </div>
         ) : null}
-      </div>
+      </div>}
       <div className="card">
         Ajoute cette page à tes favoris pour revenir changer tes images :
         <span className="url">{pageUrl}</span>

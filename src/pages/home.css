@@ -1,5 +1,5 @@
 /* jauge de profondeur : les 26 salles, en 5 paliers, qui se remplit quand on descend dans la page */
-.gauge { position: fixed; left: 24px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 5; }
+.gauge { position: fixed; left: calc(var(--rail, 84px) + 22px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 5; }
 .gauge i { display: block; width: 16px; height: 8px; border-radius: 2px; background: #05031a; box-shadow: 0 0 0 2px #2f2870; transition: background .2s, width .2s; }
 .gauge i.gap { height: 8px; background: none; box-shadow: none; }
 .gauge i.on { background: var(--anis); }

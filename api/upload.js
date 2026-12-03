@@ -1,7 +1,7 @@
-// POST   /api/upload?k=CLE&slot=back|front   (corps = le fichier image, 4 Mo max)  ->  { url }
-// DELETE /api/upload?k=CLE&slot=back|front                                         ->  { ok: true }
+// POST   /api/upload?k=CLE&slot=back|front|forgeBack|forgeFront   (corps = le fichier image, 4 Mo max)  ->  { url }
+// DELETE /api/upload?k=CLE&slot=…                                                  ->  { ok: true }
 const { put, list, del } = require('@vercel/blob');
-const { SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send } = require('./_lib');
+const { ALL_SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send } = require('./_lib');
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   const folder = folderOf(url.searchParams.get('k'));
   const slot = url.searchParams.get('slot');
   if (!folder) return send(res, 400, { error: 'clé invalide' });
-  if (!SLOTS.includes(slot)) return send(res, 400, { error: 'emplacement invalide' });
+  if (!ALL_SLOTS.includes(slot)) return send(res, 400, { error: 'emplacement invalide' });
   if (req.method !== 'POST' && req.method !== 'DELETE') return send(res, 405, { error: 'méthode non autorisée' });
   try {
     // une seule image par emplacement : on enlève l'ancienne (qui peut avoir une autre extension)

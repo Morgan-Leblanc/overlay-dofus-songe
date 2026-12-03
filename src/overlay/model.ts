@@ -73,11 +73,11 @@ export const difficultyLabel = (s: Pick<OverlayState, 'diff' | 'level'>) => s.di
 export const cleanSrc = (src: string) => (src || '').replace(/["'()\\]/g, '');
 
 /** Images envoyées depuis la page Mon overlay (clé ?k= dans l'adresse). */
-export interface MyImages { back: string | null; front: string | null; chars: string[] }
+export interface MyImages { back: string | null; front: string | null; chars: string[]; style?: string | null }
 
 /** Image derrière le compteur et sa partie « par-dessus » (les griffes). */
 export function dragonSources(s: Pick<OverlayState, 'dracImg'>, mine: MyImages | null): { back: string; front: string } {
-  if (mine) return { back: mine.back || '', front: mine.front || '' };
+  if (mine && (mine.back || mine.front)) return { back: mine.back || '', front: mine.front || '' };
   const back = cleanSrc(s.dracImg);
   return { back, front: back.replace(/(\.\w+)$/, '-griffes$1') };
 }

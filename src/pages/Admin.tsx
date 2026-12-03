@@ -13,6 +13,7 @@ function ModCard({ design, actions, onAction }: { design: Design; actions: [stri
       <img src={design.back} alt="" />
       {design.front && <img src={design.front} alt="" />}
       <b>{design.name}</b>
+      <span className="kind">{design.kind === 'forge' ? 'Forgemagie' : 'Songes Infinis'}{design.style ? ', avec police et couleurs' : ''}</span>
       <span>par {design.author}</span>
       <div className="row">
         {actions.map(([label, action, cls]) => (

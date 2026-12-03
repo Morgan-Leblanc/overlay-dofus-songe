@@ -135,7 +135,7 @@ export function Home() {
   return (
     <>
       <Gauge />
-      <Layout page="home">
+      <Layout page="songes">
         <section className="hero">
           <div>
             <h1>Ta run des Songes <span>en direct sur ton stream</span></h1>
@@ -151,13 +151,6 @@ export function Home() {
 
         <h2>Ce que ça donne dans OBS</h2>
         <ObsPreview />
-
-        <h2>Trois gestes, une fois pour toutes</h2>
-        <ol className="steps">
-          <li><b>Crée ton overlay</b><span>Tu indiques tes personnages, et tu reçois ton adresse personnelle pour OBS.</span></li>
-          <li><b>Colle l'adresse dans OBS</b><span>Une source Navigateur, 580 par 1000. Le compteur apparaît sur ta scène.</span></li>
-          <li><b>Active le serveur WebSocket d'OBS</b><span>Dans le menu Outils, puis colle son mot de passe dans le compteur. <a href="/aide">Le pas-à-pas</a>.</span></li>
-        </ol>
 
         <h2>Ce que le compteur suit</h2>
         <dl className="follows">

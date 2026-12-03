@@ -1,9 +1,16 @@
 // Lecture du texte de la capture : Tesseract.js, chargé à la demande depuis un CDN (rien à installer chez le streamer).
 
-export interface OcrEngine { recognize(image: HTMLCanvasElement): Promise<string> }
+export interface OcrBox { x0: number; y0: number; x1: number; y1: number }
+export interface OcrLine { text: string; bbox: OcrBox }
+
+export interface OcrEngine {
+  recognize(image: HTMLCanvasElement): Promise<string>;
+  /** Lignes lues avec leur position dans l'image (pour y regarder la couleur du texte, par exemple). */
+  lines?(image: HTMLCanvasElement): Promise<OcrLine[]>;
+}
 
 interface TesseractWorker {
-  recognize(image: HTMLCanvasElement): Promise<{ data: { text: string } }>;
+  recognize(image: HTMLCanvasElement, opts?: object, output?: Record<string, boolean>): Promise<{ data: { text: string; lines?: OcrLine[] } }>;
   setParameters(p: Record<string, string>): Promise<unknown>;
 }
 declare global {
@@ -33,7 +40,11 @@ export async function loadTesseract(): Promise<OcrEngine> {
   for (const k of ['workerPath', 'corePath', 'langPath', 'gzip'] as const) if (cfg[k] !== undefined) opt[k] = cfg[k];
   const w = await window.Tesseract!.createWorker('fra', 1, opt);
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  return { recognize: async (img) => (await w.recognize(img)).data.text };
+  return {
+    recognize: async (img) => (await w.recognize(img)).data.text,
+    lines: async (img) => ((await w.recognize(img, {}, { text: true, blocks: true })).data.lines || [])
+      .map((l) => ({ text: l.text, bbox: l.bbox })),
+  };
 }
 
 const work = typeof document !== 'undefined' ? document.createElement('canvas') : null;

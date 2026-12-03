@@ -7,6 +7,7 @@ import { cachedLegends, fetchLegends, type Legend } from './legends';
 import { AutoTracker, TICK_MS, type TrackerSnapshot } from './tracker';
 import { applyReading } from './banner';
 import { fetchImages } from '../lib/api';
+import { useSharedObs, type SharedLoop } from '../multi/sharedLoop';
 
 type Patch = Partial<OverlayState> | ((s: OverlayState) => Partial<OverlayState>);
 
@@ -58,7 +59,8 @@ export function useMyImages(key: string | null): MyImages | null {
     const load = async () => {
       const d = await fetchImages(key).catch(() => null);
       if (!alive || !d) return;
-      const next = d.back || d.front ? d : null;
+      const style = d.styles?.songes ?? null;
+      const next = d.back || d.front || style ? { back: d.back, front: d.front, chars: d.chars || [], style } : null;
       setMine((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
     };
     void load();
@@ -85,6 +87,8 @@ export function useAutoTrack(
   update: (p: Patch) => void,
   onNewRun: () => void,
   enabled: boolean,
+  /** Mode double overlay : la capture vient de la boucle partagée. */
+  shared?: SharedLoop | null,
 ) {
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -103,12 +107,18 @@ export function useAutoTrack(
     });
     tracker.current = t;
     (window as unknown as { __obs: AutoTracker }).__obs = t;   // pour le débogage depuis la console d'OBS
+    if (shared) {
+      const off = shared.register('songes', t);
+      const id = setInterval(() => setSnap({ ...t.snapshot(), ...shared.loopSnapshot() }), TICK_MS);
+      return () => { clearInterval(id); off(); t.dispose(); tracker.current = null; };
+    }
     const id = setInterval(() => { void t.tick(); setSnap(t.snapshot()); }, TICK_MS);
     return () => { clearInterval(id); t.dispose(); tracker.current = null; };
-  }, [enabled, update, onNewRun]);
+  }, [enabled, update, onNewRun, shared]);
+  useSharedObs(enabled ? shared : null, state, update);
 
   /** À appeler quand le port ou le mot de passe change : reconnexion immédiate. */
-  const reconnect = useCallback(() => tracker.current?.reset(), []);
+  const reconnect = useCallback(() => (shared ?? tracker.current)?.reset(), [shared]);
   return { snap, reconnect };
 }
 

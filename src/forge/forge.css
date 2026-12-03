@@ -1,0 +1,92 @@
+/* Overlay de forgemagie. Deux thèmes, réglables dans le panneau : « parchemin » (crème, encre brune, cadre bronze)
+   et « nuit » (la plaque sombre du compteur des Songes). Les exos ressortent toujours en bleu. */
+.forge.parchemin {
+  --ink: var(--u-text, #3b2914); --ink-soft: #7a5a34; --val: #2f6a1f; --row: rgba(255, 250, 235, .55); --row2: rgba(230, 208, 160, .45); --row-edge: rgba(122, 90, 52, .35);
+  --bar-bg: rgba(122, 90, 52, .22); --bar-edge: rgba(90, 60, 28, .35); --bar: var(--u-accent2, #a8763a); --bar2: var(--u-accent, #e0b866);
+  --cell: rgba(255, 250, 235, .6); --cell-edge: rgba(122, 90, 52, .55); --icon-bg: #fbf3dc; --frame: #5a3c1c; --frame-l: var(--u-frame, #e0b866);
+  --tab: linear-gradient(var(--u-accent, #e0b866), var(--u-accent2, #a8763a)); --tab-ink: #2c1c08; --exo: var(--u-exo, #1f74d1); --exo-l: var(--u-exo-l, #7fc4ff); --exo-row: rgba(127, 196, 255, .22);
+  color: var(--ink); border-radius: 12px; padding: 16px 20px 15px;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(70% 60% at 100% 110%, rgba(168, 118, 58, .22), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(168, 118, 58, .18), transparent 70%),
+    linear-gradient(var(--u-card, #f4e7c5), var(--u-card2, #e6d0a0));
+  box-shadow: inset 0 0 0 2px rgba(255, 249, 230, .7), inset 0 0 26px rgba(122, 90, 52, .35),
+              0 0 0 2px #5a3c1c, 0 0 0 5px var(--frame-l), 0 0 0 7.5px var(--bar), 0 0 0 9.5px #4a3016, 0 10px 16px 4px rgba(0, 0, 0, .35);
+}
+.forge.nuit {
+  --ink: var(--u-text, #fff); --ink-soft: #8fbcc2; --val: #b8f6a8; --row: rgba(7, 18, 23, .55); --row2: rgba(7, 18, 23, .7); --row-edge: #2c5560;
+  --bar-bg: #0a171c; --bar-edge: #2c5560; --bar: var(--u-accent2, #2a9aa8); --bar2: var(--u-accent, #4fd6e0);
+  --cell: rgba(7, 18, 23, .72); --cell-edge: #2c5560; --icon-bg: #15161b; --frame: #61617a; --frame-l: var(--u-frame, #ffcf5a);
+  --tab: var(--u-accent, #ffb547); --tab-ink: #1b1d22; --exo: var(--u-exo, #7fd0ff); --exo-l: var(--u-exo-l, #bfe6ff); --exo-row: rgba(127, 208, 255, .12);
+}
+
+.forge .top { gap: 9px; }
+.forge .anvil { width: 22px; height: 22px; flex: none; }
+.forge .anvil path { fill: var(--ink); }
+.forge .title { color: var(--ink-soft); letter-spacing: .16em; }
+.forge .diff { background: var(--tab); color: var(--tab-ink); box-shadow: 0 0 0 2px var(--frame), inset 0 2px 0 rgba(255, 255, 255, .5); }
+
+.forge .main { align-items: center; margin-top: 4px; }
+.forge .item { min-width: 0; font-size: 23px; font-weight: 800; line-height: 1.15; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forge .tier small { color: var(--ink-soft); }
+.forge .tier b { font-size: 27px; font-weight: 800; color: var(--ink); }
+
+.lines { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 3px; }
+.lines li { display: grid; grid-template-columns: 52px 1fr 110px 40px; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 5px;
+            background: var(--row); box-shadow: inset 0 0 0 1px var(--row-edge); font-size: 13.5px; font-weight: 600; }
+.lines li:nth-child(even) { background: var(--row2); }
+.lines .v { text-align: right; font-weight: 800; color: var(--val); }
+.lines .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lines .bar { height: 6px; border-radius: 3px; background: var(--bar-bg); box-shadow: inset 0 0 0 1px var(--bar-edge); overflow: hidden; }
+.lines .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--bar), var(--bar2)); transition: width .6s; }
+.lines .m { text-align: right; font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+.lines li.exo { background: var(--exo-row); box-shadow: inset 0 0 0 1.5px var(--exo), 0 0 10px rgba(31, 116, 209, .35); }
+.lines li.exo .v, .lines li.exo .n, .lines li.exo .m { color: var(--exo); }
+.lines li.exo .bar i { background: linear-gradient(90deg, var(--exo), var(--exo-l)); }
+
+.forge .stats { gap: 9px; }
+.forge .cell { background: var(--cell); box-shadow: inset 0 0 0 1.5px var(--cell-edge), inset 0 2px 0 rgba(255, 255, 255, .08); }
+.forge .cell small { color: var(--ink-soft); }
+.forge .cell b { color: var(--ink); }
+.forge .cell.last b { font-size: 17px; color: var(--exo); }
+.forge .cell.last .sub { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forge .icon { background: var(--icon-bg); box-shadow: 0 0 0 2px var(--frame), 0 0 0 4px var(--frame-l), 0 0 0 6px var(--frame); }
+.forge .icon svg path { stroke: #2c4f7a; }
+.forge .icon.lit { box-shadow: 0 0 0 2px var(--frame), 0 0 0 4px var(--exo-l), 0 0 0 6px var(--frame), 0 0 14px 4px rgba(31, 116, 209, .45); }
+.forge .flash { animation: forgeFlash 1.2s ease-out; }
+@keyframes forgeFlash { 0% { background: #ffe39a; box-shadow: inset 0 0 0 2px var(--bar), 0 0 16px rgba(224, 184, 102, .9); } 100% { } }
+
+/* images en haut de la carte : les calques du dragon des Songes (.drac, .drac.front dans overlay.css), carte entre les deux */
+.forge-wrap { position: relative; }
+.forge-wrap .panel { z-index: 1; }
+.forge-wrap .drac.front { z-index: 2; }
+
+/* annonce d'un exo : un sceau qui éclate par-dessus la carte puis s'efface (durée réglable : --burst) */
+.exo-burst { position: absolute; left: 50%; top: 50%; z-index: 3; pointer-events: none; text-align: center; white-space: nowrap;
+             padding: 14px 36px 16px; border-radius: 12px; color: #3b2914;
+             background: radial-gradient(120% 90% at 50% 0, #fffaf0, #f4e7c5 55%, #e6d0a0);
+             box-shadow: inset 0 0 22px rgba(122, 90, 52, .35), 0 0 0 2px #5a3c1c, 0 0 0 5px var(--u-exo-l, #7fc4ff), 0 0 0 7.5px var(--u-exo, #1f74d1), 0 0 0 9.5px #1c3554,
+                         0 0 60px 18px rgba(127, 196, 255, .65);
+             animation: exoIn var(--burst, 6s) cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.exo-burst small { display: block; font-size: 14px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #7a5a34; }
+.exo-burst b { display: block; font-size: 46px; font-weight: 800; line-height: 1.1; color: var(--u-exo, #1f74d1); text-shadow: 0 2px 0 #fff, 0 0 18px rgba(127, 196, 255, .9); }
+@keyframes exoIn {
+  0% { transform: translate(-50%, -50%) scale(.2) rotate(-8deg); opacity: 0; }
+  8% { transform: translate(-50%, -50%) scale(1.12) rotate(2deg); opacity: 1; }
+  14%, 85% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(.9); opacity: 0; }
+}
+
+/* panneau de réglages : sections et règles d'exos */
+.settings h3 { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid #343846; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #ffcf5a; }
+.exo-rules { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.exo-rule { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.exo-rule input[type=number] { height: 26px; }
+
+/* cadrage de la fenêtre de forgemagie */
+.calibrate .shot { position: relative; margin: 6px 0 10px; cursor: crosshair; user-select: none; touch-action: none; }
+.calibrate .shot img { display: block; width: 100%; border-radius: 6px; pointer-events: none; }
+.calibrate .sel { position: absolute; border: 2px solid #e0b866; background: rgba(224, 184, 102, .15); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); }
+button:disabled { opacity: .45; cursor: default; }
+.forge-wrap.has-drac .panel.forge { padding-top: 16px; }

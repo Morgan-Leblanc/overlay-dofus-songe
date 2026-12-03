@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 // Une page HTML par adresse du site : Vercel (cleanUrls) sert /overlay depuis overlay.html, etc.
 // Les adresses déjà collées dans OBS (/overlay?k=…) restent donc valables.
-const pages = ['index', 'overlay', 'reglages', 'galerie', 'admin', 'aide'];
+const pages = ['index', 'songes', 'overlay', 'forge', 'reglages', 'galerie', 'forgemagie', 'admin', 'aide', 'multi'];
 
 export default defineConfig({
   plugins: [react()],

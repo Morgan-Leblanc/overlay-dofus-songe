@@ -1,0 +1,54 @@
+/* Page de garde : deux mondes côte à côte, un par overlay, à côté du rail du lanceur.
+   Songes : la nuit astrale et l'Anton du compteur. Forgemagie : le parchemin, l'encre et le bronze. */
+main.bleed { max-width: none; padding: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.live { position: relative; overflow: hidden; }
+.live iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+.worlds { display: flex; min-height: 100vh; }
+.world { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; overflow: hidden;
+         padding: 56px clamp(24px, 4vw, 64px); transition: flex-grow .55s cubic-bezier(.2, .8, .2, 1); }
+.world:hover, .world:focus-within { flex-grow: 1.3; }
+.world a.w-name { display: block; text-decoration: none; line-height: .86; }
+.w-demo { display: block; width: min(100%, 520px); transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+.world:hover .w-demo { transform: translateY(-6px) scale(1.02); }
+.w-pitch { max-width: 40ch; margin: 0; font-size: 16.5px; line-height: 1.5; }
+.w-links { display: flex; gap: 22px; }
+.world a.w-go { font-weight: 700; font-size: 16px; padding-bottom: 3px; border-bottom: 2px solid currentColor; text-decoration: none; }
+
+.world.astral { color: #f3edff;
+  background:
+    radial-gradient(1.4px 1.4px at 14% 22%, #fff 50%, transparent 51%) 0 0 / 260px 240px,
+    radial-gradient(1px 1px at 62% 70%, rgba(190, 230, 255, .85) 50%, transparent 51%) 0 0 / 190px 210px,
+    radial-gradient(40rem 26rem at 30% 0%, rgba(176, 107, 255, .5), transparent 70%),
+    radial-gradient(34rem 26rem at 80% 100%, rgba(40, 170, 230, .35), transparent 70%),
+    linear-gradient(#150f3a, #0b0822); }
+.world.astral a.w-name { font: 400 clamp(60px, 8vw, 138px)/.86 'Anton', Impact, sans-serif; text-transform: uppercase;
+  color: transparent; background: linear-gradient(180deg, #fff 30%, #5ce1ff); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 5px 0 #05031a); }
+.world.astral .w-pitch { color: #cfc8f0; }
+.world.astral a.w-go { color: #5ce1ff; }
+
+.world.parchment { color: #3b2914;
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgba(255, 255, 255, .55), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, rgba(168, 118, 58, .35), transparent 70%),
+    radial-gradient(50% 60% at 0% 100%, rgba(120, 80, 30, .25), transparent 70%),
+    repeating-radial-gradient(circle at 30% 40%, rgba(90, 60, 28, .035) 0 2px, transparent 2px 5px),
+    linear-gradient(#f2e5c3, #e2c994);
+  box-shadow: inset 5px 0 0 #a8763a, inset 8px 0 0 #3b2914; }
+.world.parchment a.w-name { font: 800 clamp(54px, 7vw, 120px)/.9 'Grenze', Georgia, serif; letter-spacing: -.01em; color: #3b2914; }
+.world.parchment .w-pitch { color: #6b4b26; }
+.world.parchment a.w-go { color: #9c2f1c; }
+
+.cover-how { max-width: 1120px; margin: 0 auto; padding: 56px 40px 30px; }
+.cover-how h2 { margin-top: 0; }
+.cover-how .soon { margin-top: 28px; }
+
+@media (max-width: 900px) {
+  .worlds { flex-direction: column; min-height: 0; }
+  .world { padding: 40px 20px; }
+  .world:hover, .world:focus-within { flex-grow: 1; }
+  .world.parchment { box-shadow: inset 0 5px 0 #a8763a, inset 0 8px 0 #3b2914; }
+  .cover-how { padding: 40px 18px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .world, .w-demo { transition: none; } }

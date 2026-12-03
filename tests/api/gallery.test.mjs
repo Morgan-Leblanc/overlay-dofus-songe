@@ -2,11 +2,13 @@
 import { api, call, store, KEY, KEY2, PNG, JPG } from './harness.mjs';
 
 const lib = api('_lib');
-const upload = api('upload'), publish = api('publish'), gallery = api('gallery'), use = api('use'), moderate = api('moderate'), images = api('images');
+const style = api('style'), upload = api('upload'), publish = api('publish'), gallery = api('gallery'), use = api('use'), moderate = api('moderate'), images = api('images');
 const ADMIN = 'cle-admin-secrete';
 
 const addImage = (key, slot = 'back', body = PNG) => call(upload, { method: 'POST', url: `/api/upload?k=${key}&slot=${slot}`, body });
-const propose = (key, name = 'Mon dragon', author = 'Moi') => call(publish, { method: 'POST', url: '/api/publish?k=' + key, body: { name, author } });
+const propose = (key, name = 'Mon dragon', author = 'Moi', o = '') => call(publish, { method: 'POST', url: '/api/publish?k=' + key + (o ? '&o=' + o : ''), body: { name, author } });
+const saveStyle = (key, o, s) => call(style, { method: 'POST', url: `/api/style?k=${key}&o=${o}`, body: { style: s } });
+const approveAll = async () => { for (const id of await pendingIds()) await mod(`admin=${ADMIN}&id=${id}&action=approve`, 'POST'); };
 const mod = (query, method = 'GET', headers = {}) => call(moderate, { method, url: '/api/moderate?' + query, headers });
 const pendingIds = async () => (await mod('admin=' + ADMIN)).json.pending.map((d) => d.id);
 
@@ -118,8 +120,47 @@ describe('GET /api/gallery', () => {
     const r = await call(gallery);
     expect(ids).toHaveLength(3);
     expect(r.json.designs.map((d) => d.name)).toEqual(['Second', 'Premier']);
-    expect(Object.keys(r.json.designs[0]).sort()).toEqual(['author', 'back', 'front', 'id', 'name']);
+    expect(Object.keys(r.json.designs[0]).sort()).toEqual(['author', 'back', 'front', 'id', 'kind', 'name', 'style']);
     expect(r.headers['cache-control']).toMatch(/s-maxage=120/);
+  });
+});
+
+describe('galerie de la forgemagie', () => {
+  it("propose les images de la forge et l'apparence de l'atelier, dans la galerie de la forge seulement", async () => {
+    await addImage(KEY, 'forgeBack');
+    expect((await propose(KEY, 'Mon enclume', 'Moi', 'forge')).status).toBe(200);
+    await approveAll();
+    expect((await call(gallery)).json.designs).toEqual([]);
+    const forge = (await call(gallery, { url: '/api/gallery?o=forge' })).json.designs;
+    expect(forge).toEqual([expect.objectContaining({ kind: 'forge', name: 'Mon enclume', style: null })]);
+    await saveStyle(KEY, 'forge', { font: 'bungee' });
+    await propose(KEY, 'Avec style', 'Moi', 'forge');
+    await approveAll();
+    const [withStyle] = (await call(gallery, { url: '/api/gallery?o=forge' })).json.designs;
+    expect(withStyle.style).toMatch(/style\.json$/);
+  });
+
+  it("sans image de forge : refusé, même avec une image des Songes", async () => {
+    await addImage(KEY, 'back');
+    expect((await propose(KEY, 'Mon enclume', 'Moi', 'forge')).json.error).toMatch(/derrière la carte/);
+  });
+
+  it("appliquer un design de forge ne touche ni aux Songes, ni aux personnages", async () => {
+    await addImage(KEY2, 'forgeBack', JPG);
+    await saveStyle(KEY2, 'forge', { font: 'bungee' });
+    await propose(KEY2, 'Forge partagée', 'Moi', 'forge');
+    await approveAll();
+    const [d] = (await call(gallery, { url: '/api/gallery?o=forge' })).json.designs;
+    await addImage(KEY, 'back');
+    await addImage(KEY, 'forgeFront');
+    await saveStyle(KEY, 'songes', { font: 'lexend' });
+    expect((await call(use, { method: 'POST', url: `/api/use?k=${KEY}&id=${d.id}` })).json).toEqual({ ok: true, kind: 'forge' });
+    const mine = (await call(images, { url: '/api/images?k=' + KEY })).json;
+    expect(mine.forgeBack).toMatch(/forgeBack\.jpg/);
+    expect(mine.forgeFront).toBeNull();
+    expect(mine.back).toBeTruthy();
+    expect(mine.styles.songes).toBeTruthy();
+    expect(mine.styles.forge).toBeTruthy();
   });
 });
 
@@ -136,10 +177,20 @@ describe('POST /api/use', () => {
     const id = await publishedDesign();
     await addImage(KEY, 'back');
     await addImage(KEY, 'front');
-    expect((await call(use, { method: 'POST', url: `/api/use?k=${KEY}&id=${id}` })).json).toEqual({ ok: true });
+    expect((await call(use, { method: 'POST', url: `/api/use?k=${KEY}&id=${id}` })).json).toEqual({ ok: true, kind: 'songes' });
     const mine = (await call(images, { url: '/api/images?k=' + KEY })).json;
     expect(mine.back).toMatch(/back\.jpg/);
     expect(mine.front).toBeNull();   // le design n'a pas d'image par-dessus : l'ancienne est retirée
+  });
+
+  it("garde les images de la forge, les personnages et l'apparence quand le design n'en a pas", async () => {
+    const id = await publishedDesign();
+    await addImage(KEY, 'forgeBack');
+    await saveStyle(KEY, 'songes', { font: 'lexend' });
+    await call(use, { method: 'POST', url: `/api/use?k=${KEY}&id=${id}` });
+    const mine = (await call(images, { url: '/api/images?k=' + KEY })).json;
+    expect(mine.forgeBack).toBeTruthy();
+    expect(mine.styles.songes).toBeTruthy();
   });
 
   it('design inconnu ou identifiant invalide', async () => {

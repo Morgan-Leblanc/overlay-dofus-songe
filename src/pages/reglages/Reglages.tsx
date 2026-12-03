@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { fetchImages, type Images } from '../../lib/api';
 import { Layout } from '../../site/Layout';
 import { useSession } from './useSession';
-import { AccountCards, CharsForm, ImageSlot, LoginMessage, ObsLink, ProviderButtons, PublishForm } from './sections';
+import { AccountCards, CharsForm, ForgeObsLink, LoginMessage, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
+import { Atelier } from './Atelier';
 import '../reglages.css';
+import '../forgemagie.css';
 
 const LOGIN_ERRORS: Record<string, string> = {
   annule: 'Connexion annulée.',
@@ -21,7 +23,7 @@ function useImages(key: string | null) {
     setImages({ back: null, front: null, chars: [] });
     setError('');
     fetchImages(key).then(
-      (d) => { if (alive) setImages({ back: d.back, front: d.front, chars: d.chars || [] }); },
+      (d) => { if (alive) setImages({ back: d.back, front: d.front, forgeBack: d.forgeBack ?? null, forgeFront: d.forgeFront ?? null, chars: d.chars || [], styles: d.styles }); },
       () => { if (alive) setError('Stockage des images indisponible pour le moment.'); },
     );
     return () => { alive = false; };
@@ -30,17 +32,39 @@ function useImages(key: string | null) {
   return { images, error, patch };
 }
 
+/** Les overlays réglables sur cette page (onglets), avec la même clé personnelle. */
+type Kind = 'songes' | 'forge';
+const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgemagie']];
+const kindFromUrl = (): Kind => (new URLSearchParams(location.search).get('o') === 'forge' ? 'forge' : 'songes');
+
 export function Reglages() {
   const session = useSession();
+  const [kind, setKind] = useState<Kind>(kindFromUrl);
+  // chaque overlay se crée dans son propre design : parchemin pour la forgemagie, nuit astrale pour les Songes
+  useEffect(() => {
+    document.documentElement.classList.toggle('theme-forge', kind === 'forge');
+    document.documentElement.classList.toggle('theme-songes', kind === 'songes');
+  }, [kind]);
+  const choose = (k: Kind) => {
+    setKind(k);
+    const q = new URLSearchParams(location.search);
+    if (k === 'forge') q.set('o', 'forge'); else q.delete('o');
+    history.replaceState(null, '', '/reglages' + (q.toString() ? '?' + q.toString() : ''));
+  };
   const { key, user, providers } = session;
   const { images, error, patch } = useImages(key);
   const [loginMsg] = useState(() => LOGIN_ERRORS[new URLSearchParams(location.search).get('login') || ''] || '');
   const anyProvider = !!(providers.discord || providers.google);
 
   return (
-    <Layout page="reglages" narrow>
-      <h1>Mon overlay Songes Infinis</h1>
-      <p className="muted">Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.</p>
+    <Layout page={kind === 'forge' ? 'forge-reglages' : 'reglages'} narrow={!key}>
+      <h1>Mon overlay {kind === 'forge' ? 'Forgemagie' : 'Songes Infinis'}</h1>
+      <p className="muted">Crée ton adresse personnelle pour OBS et ajoute tes propres images autour {kind === 'forge' ? 'de la carte' : 'du compteur'}.</p>
+      <div className="kinds" role="tablist" aria-label="Overlay">
+        {KINDS.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? undefined : 'ghost'} onClick={() => choose(k)}>{label}</button>
+        ))}
+      </div>
 
       {!session.loading && !key && (
         <>
@@ -62,32 +86,51 @@ export function Reglages() {
         </>
       )}
 
-      {key && (
+      {key && kind === 'forge' && (
+        <div key={key + '-forge'}>
+          <h2>1. Mon atelier</h2>
+          <p className="muted">Tes images, la police, les couleurs et ce qui s'affiche. L'aperçu à droite est ton overlay, en direct.</p>
+          <Atelier kind="forge" myKey={key} images={images} error={error} onImages={patch} />
+
+          <div className="reg-rest">
+          <h2>2. Mon lien pour OBS</h2>
+          <ForgeObsLink myKey={key} hasImage={!!images.forgeBack} />
+          <MultiObsLink myKey={key} />
+
+          <h2>3. Galerie des designs</h2>
+          <PublishForm myKey={key} kind="forge" />
+
+          <h2>4. Garder ou retrouver ma clé</h2>
+          <AccountCards myKey={key} user={user} providers={providers} loginMsg={loginMsg} onForget={() => void session.forget()} overlay="forge" />
+          </div>
+        </div>
+      )}
+
+      {key && kind === 'songes' && (
         <div key={key}>
+          <div className="reg-rest">
           <h2>1. Mes personnages</h2>
           <div className="card">
             <p>Les pseudos de tes personnages en Songes, séparés par des virgules. Ils servent à ne compter que tes légendes dans l'écran de fin de combat.</p>
             <CharsForm myKey={key} chars={images.chars} onSaved={(chars) => patch({ chars })} />
           </div>
 
-          <h2>2. Mes images</h2>
-          <ImageSlot myKey={key} slot="back" url={images.back} error={error} onChange={(back) => patch({ back })}
-            title="Image derrière le compteur"
-            hint="Elle dépasse au-dessus et sur les côtés. PNG transparent conseillé, large (1300 px ou plus), 4 Mo max." />
-          <ImageSlot myKey={key} slot="front" url={images.front} error={error} onChange={(front) => patch({ front })}
-            title="Image par-dessus le bord (optionnel)"
-            hint="Même taille et même cadrage que la première : seules les parties qui doivent passer devant le compteur (des griffes, par exemple), le reste transparent." />
-          <p className="muted">Dans OBS, l'overlay prend la nouvelle image en une minute environ (ou tout de suite avec clic droit sur la source &gt; Actualiser).<br />
-            N'envoie que des images que tu as le droit d'utiliser.</p>
+          </div>
+          <h2>2. Mon atelier</h2>
+          <p className="muted">Tes images, la police, les couleurs et ce qui s'affiche. L'aperçu à droite est ton overlay, en direct.</p>
+          <Atelier kind="songes" myKey={key} images={images} error={error} onImages={patch} />
 
+          <div className="reg-rest">
           <h2>3. Mon lien pour OBS</h2>
           <ObsLink myKey={key} hasChars={images.chars.length > 0} hasImage={!!images.back} />
+          <MultiObsLink myKey={key} />
 
           <h2>4. Galerie des designs</h2>
           <PublishForm myKey={key} />
 
           <h2>5. Garder ou retrouver ma clé</h2>
           <AccountCards myKey={key} user={user} providers={providers} loginMsg={loginMsg} onForget={() => void session.forget()} />
+          </div>
         </div>
       )}
     </Layout>

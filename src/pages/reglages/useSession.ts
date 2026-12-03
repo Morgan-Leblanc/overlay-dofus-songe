@@ -55,7 +55,8 @@ export function useSession(): Session {
     if (loading) return;
     if (!key) return;
     storeKey(key);
-    if (new URLSearchParams(location.search).get('k') !== key) history.replaceState(null, '', '/reglages?k=' + key);
+    const q = new URLSearchParams(location.search);
+    if (q.get('k') !== key) { q.set('k', key); history.replaceState(null, '', '/reglages?' + q.toString()); }
   }, [key, loading]);
 
   return {

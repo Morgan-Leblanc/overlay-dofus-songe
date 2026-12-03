@@ -1,4 +1,4 @@
 import { mount } from '../site/mount';
-import { Home } from '../pages/home/Home';
+import { Library } from '../pages/Library';
 
-mount(<Home />);
+mount(<Library />);
