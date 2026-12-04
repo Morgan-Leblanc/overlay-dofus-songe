@@ -73,13 +73,13 @@ export function Aide() {
       <dl className="fix">{FORGE_FIXES.map(([t, d]) => [<dt key={t}>{t}</dt>, <dd key={t + 'd'}>{d}</dd>])}</dl>
 
       <h2 id="multi">Les deux dans une seule source</h2>
-      <p>L'adresse <code>/multi?k=…</code> (sur la page Mon overlay) remplace les deux sources : elle montre le compteur des Songes par défaut, et la carte de forge quand ta fenêtre de forgemagie est lue.</p>
+      <p>L'overlay multi (onglet <a href="/reglages?o=multi">Multi</a> de Mon overlay) remplace les deux sources : elle montre le compteur des Songes par défaut, et la carte de forge quand ta fenêtre de forgemagie est lue.</p>
       <ol>
         <li>Dans OBS, une seule source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec l'adresse double. Retire les sources <code>/overlay</code> et <code>/forge</code> si tu les avais.</li>
         <li>Branche OBS (ci-dessus) : le mot de passe se colle une fois, il sert aux deux.</li>
         <li>Pour régler l'un ou l'autre : clic droit sur la source &gt; <b>Interagir</b>, survole l'overlay et choisis <b>Songes</b> ou <b>Forge</b> en bas à droite, puis clique dessus. Pense à cadrer la fenêtre de forgemagie côté Forge. <b>Auto</b> remet la bascule automatique.</li>
       </ol>
-      <p className="muted">Les Songes passent en premier. La carte de forge s'affiche dès que sa fenêtre est lue, et laisse la place au compteur quelques secondes après sa fermeture.</p>
+      <p className="muted">Dans l'onglet Multi, tu choisis l'overlay affiché par défaut (ou rien), lequel passe en premier si les deux sont à l'écran, la transition, et au bout de combien de secondes il revient au défaut.</p>
     </Layout>
   );
 }

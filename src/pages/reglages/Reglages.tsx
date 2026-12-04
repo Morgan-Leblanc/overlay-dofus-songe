@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { fetchImages, type Images } from '../../lib/api';
 import { Layout } from '../../site/Layout';
 import { useSession } from './useSession';
-import { AccountCards, CharsForm, ForgeObsLink, LoginMessage, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
+import { AccountCards, CharsForm, ForgeObsLink, LoginMessage, MultiHint, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
 import { Atelier } from './Atelier';
+import { MultiAtelier } from './MultiAtelier';
 import '../reglages.css';
 import '../forgemagie.css';
 
@@ -23,7 +24,7 @@ function useImages(key: string | null) {
     setImages({ back: null, front: null, chars: [] });
     setError('');
     fetchImages(key).then(
-      (d) => { if (alive) setImages({ back: d.back, front: d.front, forgeBack: d.forgeBack ?? null, forgeFront: d.forgeFront ?? null, chars: d.chars || [], styles: d.styles }); },
+      (d) => { if (alive) setImages({ back: d.back, front: d.front, forgeBack: d.forgeBack ?? null, forgeFront: d.forgeFront ?? null, chars: d.chars || [], styles: d.styles, multi: d.multi }); },
       () => { if (alive) setError('Stockage des images indisponible pour le moment.'); },
     );
     return () => { alive = false; };
@@ -33,9 +34,17 @@ function useImages(key: string | null) {
 }
 
 /** Les overlays réglables sur cette page (onglets), avec la même clé personnelle. */
-type Kind = 'songes' | 'forge';
-const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgemagie']];
-const kindFromUrl = (): Kind => (new URLSearchParams(location.search).get('o') === 'forge' ? 'forge' : 'songes');
+type Kind = 'songes' | 'forge' | 'multi';
+const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgemagie'], ['multi', 'Multi']];
+const TITLES: Record<Kind, [string, string]> = {
+  songes: ['Mon overlay Songes Infinis', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.'],
+  forge: ['Mon overlay Forgemagie', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour de la carte.'],
+  multi: ['Mon overlay multi', 'Les Songes et la forgemagie dans une seule source OBS : il montre ce que tu fais en jeu.'],
+};
+const kindFromUrl = (): Kind => {
+  const o = new URLSearchParams(location.search).get('o');
+  return o === 'forge' || o === 'multi' ? o : 'songes';
+};
 
 export function Reglages() {
   const session = useSession();
@@ -48,7 +57,7 @@ export function Reglages() {
   const choose = (k: Kind) => {
     setKind(k);
     const q = new URLSearchParams(location.search);
-    if (k === 'forge') q.set('o', 'forge'); else q.delete('o');
+    if (k === 'songes') q.delete('o'); else q.set('o', k);
     history.replaceState(null, '', '/reglages' + (q.toString() ? '?' + q.toString() : ''));
   };
   const { key, user, providers } = session;
@@ -57,9 +66,9 @@ export function Reglages() {
   const anyProvider = !!(providers.discord || providers.google);
 
   return (
-    <Layout page={kind === 'forge' ? 'forge-reglages' : 'reglages'} narrow={!key}>
-      <h1>Mon overlay {kind === 'forge' ? 'Forgemagie' : 'Songes Infinis'}</h1>
-      <p className="muted">Crée ton adresse personnelle pour OBS et ajoute tes propres images autour {kind === 'forge' ? 'de la carte' : 'du compteur'}.</p>
+    <Layout page={kind === 'forge' ? 'forge-reglages' : kind === 'multi' ? 'multi-reglages' : 'reglages'} narrow={!key}>
+      <h1>{TITLES[kind][0]}</h1>
+      <p className="muted">{TITLES[kind][1]}</p>
       <div className="kinds" role="tablist" aria-label="Overlay">
         {KINDS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? undefined : 'ghost'} onClick={() => choose(k)}>{label}</button>
@@ -86,6 +95,26 @@ export function Reglages() {
         </>
       )}
 
+      {key && kind === 'multi' && (
+        <div key={key + '-multi'}>
+          {images.multi === false ? (
+            <div className="card"><p>L'overlay multi n'est pas inclus avec ton overlay pour le moment.</p></div>
+          ) : (
+            <>
+              <h2>1. Mon overlay multi</h2>
+              <p className="muted">Quand il bascule, et l'apparence de chacun des deux overlays. L'aperçu à droite est ton overlay multi, en direct.</p>
+              <MultiAtelier myKey={key} images={images} error={error} onImages={patch} />
+              <div className="reg-rest">
+                <h2>2. Mon lien pour OBS</h2>
+                <MultiObsLink myKey={key} />
+                <h2>3. Garder ou retrouver ma clé</h2>
+                <AccountCards myKey={key} user={user} providers={providers} loginMsg={loginMsg} onForget={() => void session.forget()} overlay="multi" />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {key && kind === 'forge' && (
         <div key={key + '-forge'}>
           <h2>1. Mon atelier</h2>
@@ -95,7 +124,7 @@ export function Reglages() {
           <div className="reg-rest">
           <h2>2. Mon lien pour OBS</h2>
           <ForgeObsLink myKey={key} hasImage={!!images.forgeBack} />
-          <MultiObsLink myKey={key} />
+          <MultiHint />
 
           <h2>3. Galerie des designs</h2>
           <PublishForm myKey={key} kind="forge" />
@@ -123,7 +152,7 @@ export function Reglages() {
           <div className="reg-rest">
           <h2>3. Mon lien pour OBS</h2>
           <ObsLink myKey={key} hasChars={images.chars.length > 0} hasImage={!!images.back} />
-          <MultiObsLink myKey={key} />
+          <MultiHint />
 
           <h2>4. Galerie des designs</h2>
           <PublishForm myKey={key} />

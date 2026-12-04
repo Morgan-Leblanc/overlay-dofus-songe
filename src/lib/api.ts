@@ -21,7 +21,9 @@ export interface Images {
   forgeBack?: string | null; forgeFront?: string | null;
   chars: string[];
   /** Adresses des fichiers d'apparence réglés dans l'atelier. */
-  styles?: { songes: string | null; forge: string | null };
+  styles?: { songes: string | null; forge: string | null; multi?: string | null };
+  /** L'overlay multi est-il ouvert à cette clé (il deviendra payant). */
+  multi?: boolean;
 }
 export type OverlayKind = 'songes' | 'forge';
 /** Un design de la galerie : ses images, et l'apparence de l'atelier si son auteur en avait réglé une. */
@@ -49,5 +51,5 @@ export interface Moderation { pending: Design[]; published: Design[] }
 export const fetchModeration = (admin: string) => call<Moderation>('/api/moderate?admin=' + k(admin), { cache: 'no-store' });
 export const moderate = (admin: string, id: string, action: 'approve' | 'reject' | 'remove') =>
   call<unknown>(`/api/moderate?admin=${k(admin)}&id=${encodeURIComponent(id)}&action=${action}`, { method: 'POST' });
-export const saveStyle = (key: string, kind: 'songes' | 'forge', style: Record<string, unknown>) =>
+export const saveStyle = (key: string, kind: 'songes' | 'forge' | 'multi', style: Record<string, unknown>) =>
   call<{ url: string }>(`/api/style?k=${k(key)}&o=${kind}`, json('POST', { style }));

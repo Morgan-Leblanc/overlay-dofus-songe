@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveStyle, type Images } from '../../lib/api';
 import {
   FONTS, FORGE_STYLE, SONGES_STYLE, forgeStyle, songesStyle,
@@ -59,15 +59,15 @@ function useSavedStyle(kind: StyleKind, url: string | null | undefined) {
   return [style, setStyle] as const;
 }
 
-/** L'overlay lui-même, en mode démo, qui reçoit l'apparence et les images en direct. */
-function Preview({ kind, msg }: { kind: StyleKind; msg: AtelierMessage }) {
+/** L'overlay lui-même, en mode démo, qui reçoit l'apparence et les images en direct (plusieurs messages pour le multi). */
+export function Preview({ src, msgs, title = 'Aperçu de mon overlay' }: { src: string; msgs: unknown[]; title?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [w, setW] = useState(460);
   const [bg, setBg] = useState<'jeu' | 'sombre' | 'clair'>('jeu');
-  const last = useRef(msg);
-  last.current = msg;
-  const send = () => frame.current?.contentWindow?.postMessage(last.current, location.origin);
+  const last = useRef(msgs);
+  last.current = msgs;
+  const send = () => { for (const m of last.current) frame.current?.contentWindow?.postMessage(m, location.origin); };
   useEffect(() => {
     const measure = () => { if (box.current) setW(box.current.clientWidth); };
     measure();
@@ -77,12 +77,12 @@ function Preview({ kind, msg }: { kind: StyleKind; msg: AtelierMessage }) {
     addEventListener('message', ready);
     return () => { removeEventListener('resize', measure); removeEventListener('message', ready); };
   }, []);
-  useEffect(send, [msg]);
+  useEffect(send, [msgs]);
   const H = 820, k = Math.min(1, w / 580);
   return (
     <div className="atelier-preview">
       <div className={'stage ' + bg} ref={box} style={{ height: H * k }}>
-        <iframe ref={frame} title="Aperçu de mon overlay" src={(kind === 'forge' ? '/forge' : '/overlay') + '?demo=1&atelier=1'}
+        <iframe ref={frame} title={title} src={src}
           style={{ width: 580, height: H, transform: `scale(${k})` }} tabIndex={-1} />
       </div>
       <div className="stage-bg" role="radiogroup" aria-label="Fond de l'aperçu">
@@ -96,11 +96,11 @@ function Preview({ kind, msg }: { kind: StyleKind; msg: AtelierMessage }) {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return <fieldset className="atelier-group"><legend>{title}</legend>{children}</fieldset>;
 }
 
-function Slider({ label, value, min, max, step = 1, unit, onChange }:
+export function Slider({ label, value, min, max, step = 1, unit, onChange }:
   { label: string; value: number; min: number; max: number; step?: number; unit: string; onChange: (n: number) => void }) {
   return (
     <label className="slider">
@@ -115,8 +115,12 @@ function Slider({ label, value, min, max, step = 1, unit, onChange }:
  * L'atelier : les images, la police, les couleurs, les tailles et les cases affichées, avec l'overlay en direct à côté.
  * Chaque changement s'enregistre tout seul sur la clé ; l'overlay dans OBS le prend en une minute.
  */
-export function Atelier({ kind, myKey, images, error, onImages }:
-  { kind: StyleKind; myKey: string; images: Images; error: string; onImages: (p: Partial<Images>) => void }) {
+export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
+  {
+    kind: StyleKind; myKey: string; images: Images; error: string; onImages: (p: Partial<Images>) => void;
+    /** Onglet Multi : l'aperçu est celui de la page, l'atelier ne fait que lui donner l'apparence en cours. */
+    onMessage?: (msg: AtelierMessage) => void;
+  }) {
   useAllFonts();
   const [style, setStyle] = useSavedStyle(kind, images.styles?.[kind]);
   const [status, setStatus] = useState<{ text: string; err?: boolean }>({ text: '' });
@@ -135,18 +139,21 @@ export function Atelier({ kind, myKey, images, error, onImages }:
     return () => clearTimeout(id);
   }, [style, myKey, kind]);
 
-  if (!style) return <p className="muted">Chargement de l'atelier…</p>;
+  const back = kind === 'forge' ? images.forgeBack ?? null : images.back;
+  const front = kind === 'forge' ? images.forgeFront ?? null : images.front;
+  const msg = useMemo<AtelierMessage | null>(() => (style ? { type: 'atelier', kind, style: style as unknown as Record<string, unknown>, back, front } : null), [style, kind, back, front]);
+  useEffect(() => { if (msg) onMessage?.(msg); }, [msg, onMessage]);
+  const msgs = useMemo(() => [msg], [msg]);
+
+  if (!style || !msg) return <p className="muted">Chargement de l'atelier…</p>;
   const s = style as AnyStyle & Record<string, unknown>;
   const set = (p: Patch) => { dirty.current = true; setStyle((cur) => ({ ...cur!, ...p } as AnyStyle)); };
   const theme = kind === 'forge' ? THEME_COLORS[(s as ForgeStyle).theme] : THEME_COLORS.songes;
   const imgs = IMG_KEYS[kind];
-  const back = kind === 'forge' ? images.forgeBack ?? null : images.back;
-  const front = kind === 'forge' ? images.forgeFront ?? null : images.front;
-  const msg: AtelierMessage = { type: 'atelier', style: s, back, front };
   const label = kind === 'forge' ? 'la carte' : 'le compteur';
 
   return (
-    <div className="atelier" data-testid={'atelier-' + kind}>
+    <div className={'atelier' + (onMessage ? ' solo' : '')} data-testid={'atelier-' + kind}>
       <div className="atelier-controls">
         <Group title="Images">
           <ImageSlot myKey={myKey} slot={kind === 'forge' ? 'forgeBack' : 'back'} url={back} error={error}
@@ -227,7 +234,7 @@ export function Atelier({ kind, myKey, images, error, onImages }:
           <button type="button" className="ghost small" onClick={() => set(kind === 'forge' ? FORGE_STYLE : SONGES_STYLE)}>Tout remettre par défaut</button>
         </div>
       </div>
-      <Preview kind={kind} msg={msg} />
+      {!onMessage && <Preview src={(kind === 'forge' ? '/forge' : '/overlay') + '?demo=1&atelier=1'} msgs={msgs} />}
     </div>
   );
 }

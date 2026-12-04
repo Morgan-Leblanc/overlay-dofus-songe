@@ -1,23 +1,29 @@
 import { ObsClient } from '../overlay/obs';
 import { createFakeSocket, FakeSocket, flush } from '../test/fakeObs';
-import { pickMode, SEEN_MS, SharedLoop, type Reader } from './sharedLoop';
+import { pickMode, SharedLoop, type Reader, type SwitchRules } from './sharedLoop';
 
 const OBS = { obsOn: true, obsPort: 4455, obsPass: 'secret', obsSource: '' };
 
 describe('pickMode', () => {
   const now = 100_000;
-  it('sans suivi actif : le compteur des Songes, comme avant', () => {
-    expect(pickMode(now, 0, 0, false)).toBe('songes');
+  const R: SwitchRules = { defaultMode: 'songes', priority: 'songes', holdMs: 6000 };
+  it('sans suivi actif : l’overlay par défaut (les Songes si le défaut est « rien »)', () => {
+    expect(pickMode(now, 0, 0, false, R)).toBe('songes');
+    expect(pickMode(now, 0, 0, false, { ...R, defaultMode: 'forge' })).toBe('forge');
+    expect(pickMode(now, 0, 0, false, { ...R, defaultMode: 'rien' })).toBe('songes');
   });
-  it('les Songes passent en premier si les deux sont lus', () => {
-    expect(pickMode(now, now - 1000, now - 1000, true)).toBe('songes');
+  it('les deux lus : la priorité choisit', () => {
+    expect(pickMode(now, now - 1000, now - 1000, true, R)).toBe('songes');
+    expect(pickMode(now, now - 1000, now - 1000, true, { ...R, priority: 'forge' })).toBe('forge');
   });
-  it('la forge lue (et pas les Songes) : la carte de forge', () => {
-    expect(pickMode(now, now - SEEN_MS - 1, now - 1000, true)).toBe('forge');
+  it('un seul lu : celui-là, même sans priorité', () => {
+    expect(pickMode(now, 0, now - 1000, true, R)).toBe('forge');
   });
-  it("ni l'un ni l'autre : les Songes, par défaut", () => {
-    expect(pickMode(now, 0, now - SEEN_MS - 1, true)).toBe('songes');
-    expect(pickMode(now, 0, 0, true)).toBe('songes');
+  it('plus rien de lu après le délai : retour au défaut', () => {
+    expect(pickMode(now, 0, now - 6001, true, R)).toBe('songes');
+    expect(pickMode(now, 0, now - 5000, true, R)).toBe('forge');
+    expect(pickMode(now, 0, 0, true, { ...R, defaultMode: 'rien' })).toBeNull();
+    expect(pickMode(now, 0, now - 9000, true, { ...R, holdMs: 10_000 })).toBe('forge');
   });
 });
 

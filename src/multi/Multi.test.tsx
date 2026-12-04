@@ -55,3 +55,38 @@ describe('Multi', () => {
     vi.useRealTimers();
   });
 });
+
+describe('Multi : réglages de la page Mon overlay', () => {
+  it('« Rien » par défaut : la source est vide quand aucun écran n’est lu', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('/api/images')) return new Response(JSON.stringify({ back: null, front: null, chars: [], styles: { songes: null, forge: null, multi: 'https://blob.test/m.json' } }));
+      if (url.startsWith('https://blob.test/m.json')) return new Response(JSON.stringify({ defaultMode: 'rien', transition: 'aucune' }));
+      return new Response('{}', { status: 404 });
+    });
+    const shared = loop();
+    vi.spyOn(shared, 'tick').mockResolvedValue();
+    vi.spyOn(shared, 'loopSnapshot').mockReturnValue({ connected: true, ocrReady: true, error: '', sources: [], source: '', activeSince: 1 });
+    vi.spyOn(shared, 'seenAt').mockReturnValue(0);
+    const { container } = render(<Multi myKey="abcdefghijklmnopqrstuvwxyz012345" shared={shared} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(container.firstElementChild).toHaveClass('t-aucune');
+    await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
+    expect(visible('multi-songes')).toBe(false);
+    expect(visible('multi-forge')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("aperçu de l'atelier : il montre l'overlay demandé par la page, sans sélecteur ni OBS", () => {
+    window.history.replaceState(null, '', '/multi?atelier=1');
+    const shared = loop();
+    const tick = vi.spyOn(shared, 'tick');
+    render(<Multi myKey={null} shared={shared} />);
+    act(() => { window.dispatchEvent(new MessageEvent('message', { origin: location.origin, data: { type: 'atelier-multi', style: { transition: 'glisse' }, show: 'forge' } })); });
+    expect(visible('multi-forge')).toBe(true);
+    expect(screen.queryByRole('navigation', { name: 'Overlay affiché' })).toBeNull();
+    expect(tick).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', '/');
+  });
+});

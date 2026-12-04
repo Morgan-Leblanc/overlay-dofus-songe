@@ -1,7 +1,8 @@
 // GET /api/images?k=CLE  ->  { back, front, forgeBack, forgeFront: url|null, chars: [pseudos des personnages],
-//                            styles: { songes, forge: adresse du fichier d'apparence (atelier) | null } }
+//                            styles: { songes, forge, multi: adresse du fichier d'apparence (atelier) | null },
+//                            multi: l'overlay multi est-il ouvert à cette clé }
 const { list } = require('@vercel/blob');
-const { ALL_SLOTS, STYLE_KINDS, folderOf, send, b64, cleanChars } = require('./_lib');
+const { ALL_SLOTS, STYLE_KINDS, folderOf, multiAllowed, send, b64, cleanChars } = require('./_lib');
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -9,7 +10,7 @@ module.exports = async (req, res) => {
   if (!folder) return send(res, 400, { error: 'clé invalide' });
   try {
     const { blobs } = await list({ prefix: folder, limit: 20 });
-    const out = { back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null } };
+    const out = { back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null, multi: null }, multi: multiAllowed(folder) };
     for (const b of blobs) {
       const slot = b.pathname.slice(folder.length).split('.')[0];
       if (slot.startsWith('chars~')) out.chars = cleanChars(b64.dec(b.pathname.slice(folder.length + 6)));

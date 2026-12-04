@@ -133,11 +133,16 @@ export function MultiObsLink({ myKey }: { myKey: string }) {
   const [label, copy] = useCopy("Copier l'adresse double");
   return (
     <div className="card">
-      <p style={{ marginTop: 0 }}><b>Tu fais les Songes et la forgemagie ?</b> Une seule source suffit : elle montre le compteur des Songes par défaut, et la carte de forge quand ta fenêtre de forgemagie est ouverte.</p>
+      <p style={{ marginTop: 0 }}>Dans OBS : <b>une seule</b> source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, à la place des sources Songes et Forgemagie.</p>
       <span className="url" data-testid="multi-obs-url">{url}</span>
       <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#multi">Comment ça bascule</a></div>
     </div>
   );
+}
+
+/** Sous le lien OBS d'un overlay : l'overlay multi, pour qui fait les deux. */
+export function MultiHint() {
+  return <p className="muted">Tu fais les Songes et la forgemagie ? <a href="/reglages?o=multi">L'overlay multi</a> les met dans une seule source.</p>;
 }
 
 /** Forgemagie : le lien OBS de l'overlay, avec la même clé que le compteur. */
@@ -188,7 +193,7 @@ export function PublishForm({ myKey, kind = 'songes' }: { myKey: string; kind?: 
 
 /** Étape 5 : le compte (pour retrouver l'overlay ailleurs) et le lien de cette page. */
 export function AccountCards({ myKey, user, providers, loginMsg, onForget, overlay }:
-  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void; overlay?: 'forge' }) {
+  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void; overlay?: 'forge' | 'multi' }) {
   const pageUrl = location.origin + '/reglages?' + (overlay ? 'o=' + overlay + '&' : '') + 'k=' + myKey;
   const [label, copy] = useCopy('Copier');
   const anyProvider = !!(providers.discord || providers.google);

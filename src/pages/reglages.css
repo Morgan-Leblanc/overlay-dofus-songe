@@ -80,3 +80,13 @@ input[type=file] { display: none; }
   .atelier-preview { position: relative; top: 0; order: -1; }
 }
 @media (max-width: 560px) { .slider { grid-template-columns: 1fr 56px; } .slider span { grid-column: 1 / -1; } }
+
+/* onglet Multi : la bascule, puis les deux ateliers en onglets ; un seul aperçu (celui du multi) */
+.atelier.solo { display: block; }
+.multi-atelier .multi-tabs { margin: 26px 0 14px; }
+.multi-row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; margin: 10px 0; }
+.multi-row > span { font-size: 14.5px; }
+.multi-preview { position: sticky; top: 20px; display: grid; gap: 8px; }
+.multi-preview .atelier-preview { position: relative; top: 0; }
+@media (max-width: 980px) { .multi-preview { position: relative; top: 0; order: -1; } }
+@media (max-width: 560px) { .multi-row { grid-template-columns: 1fr; gap: 6px; } }

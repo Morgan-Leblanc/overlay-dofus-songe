@@ -27,7 +27,7 @@ interface Props {
 export function Overlay({ demo, myKey, shared, onPanel }: Props) {
   const { state: saved, update, reset } = useOverlayState(demo);
   // apparence : celle de l'aperçu de l'atelier, sinon celle enregistrée sur la clé, sinon les anciens réglages gardés dans OBS
-  const atelier = useAtelierMessage();
+  const atelier = useAtelierMessage('songes');
   const stored = useMyImages(myKey);
   const mine = atelier ? { back: atelier.back, front: atelier.front, chars: [] } : stored;
   const styleRaw = useStyleFile(atelier ? null : stored?.style);

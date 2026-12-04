@@ -97,7 +97,9 @@ const adminReady = () => (process.env.ADMIN_KEY || '').trim().length >= 12;
 Object.assign(module.exports, { OVERLAY_SLOTS, overlayOf, publicDesign, adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
 
 // ---------- apparence réglée dans l'atelier ----------
-const STYLE_KINDS = ['songes', 'forge'];
+const STYLE_KINDS = ['songes', 'forge', 'multi'];
+// Overlay multi (/multi) : ouvert à tous pour l'instant. Il deviendra payant : c'est ici qu'on dira quelles clés y ont droit.
+const multiAllowed = (folder) => !!folder;
 // un objet plat : 40 champs au plus, noms simples, valeurs booléennes, nombres ou textes courts sans balises
 function cleanStyle(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
@@ -110,4 +112,4 @@ function cleanStyle(o) {
   }
   return out;
 }
-Object.assign(module.exports, { STYLE_KINDS, cleanStyle });
+Object.assign(module.exports, { STYLE_KINDS, multiAllowed, cleanStyle });

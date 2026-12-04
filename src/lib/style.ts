@@ -83,6 +83,23 @@ function normalize<T extends Record<string, unknown>>(schema: Record<string, Fie
   return out as T;
 }
 export const songesStyle = (raw: unknown) => normalize(SONGES_SCHEMA, SONGES_STYLE, raw);
+
+/** Overlay multi : ce qu'il montre par défaut, qui passe en premier, comment il bascule. */
+export const MULTI_SCHEMA = {
+  defaultMode: { t: 'enum', values: ['songes', 'forge', 'rien'] },
+  priority: { t: 'enum', values: ['songes', 'forge'] },
+  transition: { t: 'enum', values: ['fondu', 'glisse', 'aucune'] },
+  backSec: { t: 'num', min: 2, max: 30 },
+} satisfies Record<string, Field>;
+export interface MultiStyle {
+  defaultMode: 'songes' | 'forge' | 'rien';
+  priority: 'songes' | 'forge';
+  transition: 'fondu' | 'glisse' | 'aucune';
+  /** Secondes sans voir un écran avant de revenir à l'overlay par défaut. */
+  backSec: number;
+}
+export const MULTI_STYLE: MultiStyle = { defaultMode: 'songes', priority: 'songes', transition: 'fondu', backSec: 6 };
+export const multiStyle = (raw: unknown) => normalize(MULTI_SCHEMA, MULTI_STYLE as unknown as Record<string, unknown>, raw) as unknown as MultiStyle;
 export const forgeStyle = (raw: unknown) => normalize(FORGE_SCHEMA, FORGE_STYLE, raw);
 
 /** Les champs d'apparence encore gardés dans OBS par les anciennes versions (avant l'atelier). */
@@ -128,24 +145,42 @@ export function useFont(font: FontId) {
 }
 
 // ---------- aperçu de l'atelier ----------
-/** Message envoyé par l'atelier à l'aperçu (iframe de l'overlay avec ?atelier=1). */
-export interface AtelierMessage { type: 'atelier'; style: Record<string, unknown>; back: string | null; front: string | null }
+/** Message envoyé par l'atelier à l'aperçu (iframe de l'overlay avec ?atelier=1). `kind` : l'overlay visé (aperçu multi). */
+export interface AtelierMessage { type: 'atelier'; kind?: StyleKind; style: Record<string, unknown>; back: string | null; front: string | null }
+/** Aperçu multi : ses réglages, et l'overlay à montrer (la page simule la bascule). */
+export interface MultiMessage { type: 'atelier-multi'; style: Record<string, unknown>; show: 'songes' | 'forge' }
 
 export const isAtelier = () => new URLSearchParams(location.search).get('atelier') === '1';
 
 /** Dans l'aperçu de l'atelier, l'apparence et les images viennent de la page parente, en direct. */
-export function useAtelierMessage(): AtelierMessage | null {
+export function useAtelierMessage(kind?: StyleKind): AtelierMessage | null {
   const [msg, setMsg] = useState<AtelierMessage | null>(null);
   useEffect(() => {
     if (!isAtelier()) return;
     const on = (e: MessageEvent) => {
       if (e.origin !== location.origin) return;
       const d = e.data as AtelierMessage;
-      if (d && d.type === 'atelier' && d.style && typeof d.style === 'object') setMsg(d);
+      if (d && d.type === 'atelier' && d.style && typeof d.style === 'object' && (!d.kind || !kind || d.kind === kind)) setMsg(d);
     };
     addEventListener('message', on);
     // prévient la page que l'aperçu est prêt à recevoir
     parent.postMessage({ type: 'atelier-ready' }, location.origin);
+    return () => removeEventListener('message', on);
+  }, [kind]);
+  return msg;
+}
+
+/** Aperçu multi : réglages et overlay montré, envoyés par la page Mon overlay (onglet Multi). */
+export function useMultiMessage(): MultiMessage | null {
+  const [msg, setMsg] = useState<MultiMessage | null>(null);
+  useEffect(() => {
+    if (!isAtelier()) return;
+    const on = (e: MessageEvent) => {
+      if (e.origin !== location.origin) return;
+      const d = e.data as MultiMessage;
+      if (d && d.type === 'atelier-multi' && d.style && typeof d.style === 'object') setMsg(d);
+    };
+    addEventListener('message', on);
     return () => removeEventListener('message', on);
   }, []);
   return msg;

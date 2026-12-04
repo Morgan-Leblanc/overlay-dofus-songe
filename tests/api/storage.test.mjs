@@ -51,7 +51,7 @@ describe('GET /api/images', () => {
   });
 
   it('dossier vide : rien', async () => {
-    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null } });
+    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null, multi: null }, multi: true });
   });
 
   it("renvoie les images (avec version anti-cache) et les pseudos", async () => {
@@ -90,6 +90,13 @@ describe('POST /api/style', () => {
     await save('songes', { style: { title: '<script>x</script>', 'bad key': 1, nested: { a: 1 }, n: 1.23456, big: 'x'.repeat(200) } });
     const saved = JSON.parse(store.files.get(folder + 'style-songes.json').body);
     expect(saved).toEqual({ title: 'scriptx/script', n: 1.23, big: 'x'.repeat(60) });
+  });
+
+  it("enregistre les réglages de l'overlay multi", async () => {
+    expect((await save('multi', { style: { defaultMode: 'forge', backSec: 8 } })).status).toBe(200);
+    const r = await call(images, { url: '/api/images?k=' + KEY });
+    expect(r.json.styles.multi).toMatch(/style-multi\.json\?v=/);
+    expect(r.json.multi).toBe(true);
   });
 
   it('refuse clé, overlay, méthode ou corps invalides', async () => {

@@ -25,7 +25,7 @@ export function Forge({ demo, myKey = null, shared, onPanel }: {
 }) {
   const { state: saved, update, setState } = useForgeState(demo);
   // apparence : celle de l'aperçu de l'atelier, sinon celle enregistrée sur la clé, sinon les anciens réglages gardés dans OBS
-  const atelier = useAtelierMessage();
+  const atelier = useAtelierMessage('forge');
   const mine = useForgeImages(demo ? null : myKey);
   const styleRaw = useStyleFile(atelier ? null : mine.style);
   const look = forgeStyle(atelier ? atelier.style : styleRaw ?? legacyLook(FORGE_SCHEMA, saved as unknown as Record<string, unknown>));

@@ -58,18 +58,26 @@ export class SharedLoop extends ObsCaptureLoop {
 }
 
 export type MultiMode = 'songes' | 'forge';
-/** Un écran « vu » : lu dans les dernières secondes (la forge s'efface vite une fois sa fenêtre fermée). */
-export const SEEN_MS = 6000;
+
+/** Réglages de bascule (onglet Multi de la page Mon overlay). */
+export interface SwitchRules {
+  defaultMode: MultiMode | 'rien';
+  priority: MultiMode;
+  /** Un écran compte comme « vu » pendant ce délai après sa dernière lecture. */
+  holdMs: number;
+}
 
 /**
- * Quel overlay montrer. Les Songes d'abord, et par défaut : la forge ne prend la place que quand sa fenêtre
- * est lue et que le bandeau des Songes ne l'est pas.
+ * Quel overlay montrer (null : rien). L'écran lu dans la capture gagne, la priorité départage les deux ;
+ * sinon l'overlay par défaut. Sans suivi actif on ne sait pas où est le joueur : l'overlay par défaut
+ * (les Songes si le défaut est « rien », pour ne pas laisser la source vide).
  */
-export function pickMode(now: number, songesSeen: number, forgeSeen: number, active: boolean): MultiMode {
-  if (!active) return 'songes';
-  if (songesSeen && now - songesSeen < SEEN_MS) return 'songes';
-  if (forgeSeen && now - forgeSeen < SEEN_MS) return 'forge';
-  return 'songes';
+export function pickMode(now: number, songesSeen: number, forgeSeen: number, active: boolean, rules: SwitchRules): MultiMode | null {
+  const fallback = rules.defaultMode === 'rien' ? null : rules.defaultMode;
+  if (!active) return fallback ?? 'songes';
+  const seen = { songes: !!songesSeen && now - songesSeen < rules.holdMs, forge: !!forgeSeen && now - forgeSeen < rules.holdMs };
+  const order: MultiMode[] = rules.priority === 'forge' ? ['forge', 'songes'] : ['songes', 'forge'];
+  return order.find((m) => seen[m]) ?? fallback;
 }
 
 /**

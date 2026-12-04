@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Design } from '../lib/api';
 
-export type Page = 'home' | 'songes' | 'galerie' | 'reglages' | 'forgemagie' | 'forge-reglages' | 'forge-galerie' | 'aide' | 'admin';
+export type Page = 'home' | 'songes' | 'galerie' | 'reglages' | 'forgemagie' | 'forge-reglages' | 'forge-galerie' | 'multi-reglages' | 'aide' | 'admin';
 
 /** Le rail du lanceur : l'accueil, un onglet par overlay (dans ses couleurs), puis l'aide. */
-const RAIL: { href: string; label: string; pages: Page[]; icon: 'home' | 'songes' | 'forge' | 'help' }[] = [
+const RAIL: { href: string; label: string; pages: Page[]; icon: 'home' | 'songes' | 'forge' | 'multi' | 'help' }[] = [
   { href: '/', label: 'Overlays', pages: ['home'], icon: 'home' },
   { href: '/songes', label: 'Songes Infinis', pages: ['songes', 'reglages', 'galerie'], icon: 'songes' },
   { href: '/forgemagie', label: 'Forgemagie', pages: ['forgemagie', 'forge-reglages', 'forge-galerie'], icon: 'forge' },
+  { href: '/reglages?o=multi', label: 'Multi', pages: ['multi-reglages'], icon: 'multi' },
 ];
 const HELP = { href: '/aide', label: 'Aide', pages: ['aide', 'admin'] as Page[], icon: 'help' as const };
 
@@ -18,8 +19,8 @@ const SUBNAVS: { label: string; tone: 'songes' | 'forge'; links: [Page, string, 
 ];
 
 /** Icônes du rail, façon Riot Client : la maison, les initiales de chaque overlay, le livre de l'aide. */
-function RailIcon({ icon }: { icon: 'home' | 'songes' | 'forge' | 'help' }) {
-  if (icon === 'songes' || icon === 'forge') return <span className="mono" aria-hidden="true">{icon === 'songes' ? 'SI' : 'FM'}</span>;
+function RailIcon({ icon }: { icon: 'home' | 'songes' | 'forge' | 'multi' | 'help' }) {
+  if (icon === 'songes' || icon === 'forge' || icon === 'multi') return <span className="mono" aria-hidden="true">{icon === 'songes' ? 'SI' : icon === 'forge' ? 'FM' : 'S+F'}</span>;
   if (icon === 'help') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true" className="line">
