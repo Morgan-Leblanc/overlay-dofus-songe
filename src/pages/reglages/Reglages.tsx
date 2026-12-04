@@ -5,6 +5,7 @@ import { useSession } from './useSession';
 import { AccountCards, CharsForm, ForgeObsLink, LoginMessage, MultiHint, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
 import { Atelier } from './Atelier';
 import { MultiAtelier } from './MultiAtelier';
+import { MultiBackdrop } from './MultiBackdrop';
 import '../reglages.css';
 import '../forgemagie.css';
 
@@ -53,6 +54,7 @@ export function Reglages() {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-forge', kind === 'forge');
     document.documentElement.classList.toggle('theme-songes', kind === 'songes');
+    document.documentElement.classList.toggle('theme-multi', kind === 'multi');
   }, [kind]);
   const choose = (k: Kind) => {
     setKind(k);
@@ -67,6 +69,7 @@ export function Reglages() {
 
   return (
     <Layout page={kind === 'forge' ? 'forge-reglages' : kind === 'multi' ? 'multi-reglages' : 'reglages'} narrow={!key}>
+      {kind === 'multi' && <MultiBackdrop />}
       <h1>{TITLES[kind][0]}</h1>
       <p className="muted">{TITLES[kind][1]}</p>
       <div className="kinds" role="tablist" aria-label="Overlay">
