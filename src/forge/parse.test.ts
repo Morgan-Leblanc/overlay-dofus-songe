@@ -147,3 +147,91 @@ describe('seuils réglables', () => {
     expect(wantedExos(lines, { PA: 1, 'Dommages distance': 3 }).map((h) => h.label)).toEqual(['1 PA', '3% Dommages distance']);
   });
 });
+
+// Lignes lues par Tesseract sur une vraie capture (Cordomager, exo 2 % Dommages distance passé)
+describe('vraie capture : exo 2 % Dommages distance', () => {
+  const RAW: [string, 'blue' | 'green'][] = [
+    ['- - / 2% Dommages distance', 'blue'], ['301 350 @ 346 Vitalité', 'green'], ['31 so 3 19 Sagesse', 'green'],
+    ['41 60 $ 54 Puissance', 'green'], ['5 7 # 7% Critique', 'green'], ['7 10 @ 3 Dommages Neutre', 'green'],
+    ['_ 7 4 3 Soins', 'green'], ['301 400 A 365 Initiative', 'green'], ['l 6 8 @ 7% Résistance Neutre', 'green'],
+  ];
+  const lines = RAW.map(([text, color]) => parseRow({ text, color })!);
+
+  it('toutes les lignes, avec leurs valeurs ; l’exo bleu est annoncé', () => {
+    expect(lines.map((l) => `${l.value}${l.pct ? '%' : ''} ${l.stat}`)).toEqual([
+      '2% Dommages distance', '346 Vitalité', '19 Sagesse', '54 Puissance', '7% Critique', '3 Dommages Neutre', '3 Soins', '365 Initiative', '7% Résistance Neutre']);
+    expect(wantedExos(lines)).toEqual([expect.objectContaining({ label: '2% Dommages distance' })]);
+  });
+
+  it('bornes douteuses oubliées plutôt que fausses (« 50 » lu « so », icône lue « 4 »)', () => {
+    expect(lines[1]).toMatchObject({ min: 301, max: 350 });
+    expect(lines[2]).toMatchObject({ min: null, max: null });
+    expect(lines[6]).toMatchObject({ min: null, max: null });
+  });
+
+  it('reliquat décimal, et pas de faux nom d’objet (métier, niveau, bruit)', () => {
+    expect(parseReliquat('reliquat : 0,8')).toBe(0.8);
+    expect(parseItem('-l')).toBe('');
+    expect(parseItem('Tiwanflan CORDOMAGE NIV. 200')).toBe('');
+    expect(parseItem('AMULETTE DU CYCLOÏDE')).toBe('Amulette du cycloïde');
+  });
+});
+
+// Vraie capture (Joaillomager) : exo PM passé, ligne sélectionnée au cadre vert, « 1 PA » de base sur l'objet
+describe('vraie capture : exo 1 PM', () => {
+  it("l'exo PM (sans bornes) est annoncé, pas le PA de base même s'il paraît bleu", () => {
+    const pm = parseRow({ text: '- - ◆ 1 PM', color: 'blue' })!;
+    const pa = parseRow({ text: '1 1 ★ 1 PA', color: 'blue' })!;
+    expect(pm).toMatchObject({ stat: 'PM', value: 1, exo: true });
+    expect(pa).toMatchObject({ stat: 'PA', value: 1, min: 1, max: 1, exo: false });
+    expect(wantedExos([pm, pa]).map((h) => h.label)).toEqual(['1 PM']);
+  });
+
+  it('le bleu du texte gagne sur le cadre vert de la ligne sélectionnée', () => {
+    const px = (r: number, g: number, b: number, n: number) => Array.from({ length: n }, () => [r, g, b, 255]).flat();
+    expect(classifyColor([...px(120, 220, 60, 60), ...px(110, 170, 255, 25)])).toBe('blue');
+    expect(classifyColor([...px(120, 220, 60, 60), ...px(110, 170, 255, 4)])).toBe('green');
+  });
+});
+
+// Vraie capture (Joaillomager) : exo PA passé, l'objet avait déjà un exo Force ; malus « -10 Esquive PA »
+describe('vraie capture : exo 1 PA à côté d’un exo Force', () => {
+  const pa = parseRow({ text: '- - ★ 1 PA', color: 'blue' })!;
+  const force = parseRow({ text: '- - 1 Force', color: 'blue' })!;
+  const esquive = parseRow({ text: '-10 -10 @ -10 Esquive PA', color: 'red' })!;
+
+  it('seul le PA est annoncé : l’exo Force ne fait pas partie des exos qui comptent', () => {
+    expect(force).toMatchObject({ stat: 'Force', exo: true });
+    expect(wantedExos([force, pa]).map((h) => h.label)).toEqual(['1 PA']);
+  });
+
+  it('un malus garde son signe, et « Esquive PA » n’est pas pris pour un PA', () => {
+    expect(esquive).toMatchObject({ stat: 'Esquive PA', value: -10, min: -10, max: -10, exo: false });
+  });
+
+  it('le PA arrive pendant qu’on forgemage : annoncé une fois', () => {
+    const base = [force, parseRow({ text: '251 300 @ 287 Vitalité', color: 'green' })!, esquive];
+    const before = { item: '', reliquat: 0.6, lines: base };
+    const after = { item: '', reliquat: 0.6, lines: [force, pa, ...base.slice(1)] };
+    expect(compareReadings(before, after).exos.map((h) => h.label)).toEqual(['1 PA']);
+    expect(compareReadings(after, after).exos).toEqual([]);
+  });
+});
+
+describe('exos Dommages aux sorts et Portée', () => {
+  const exo = (text: string) => parseRow({ text, color: 'blue' })!;
+  it('2 % Dommages aux sorts est annoncé, même mal lu ; 1 % ne l’est pas', () => {
+    for (const t of ['- - 2% Dommages aux sorts', '2 % Dommoges aux sorts', '- - 3% Dommages aux sorls', '- - 2% Dommages distonce']) {
+      expect(wantedExos([exo(t)])).toEqual([expect.objectContaining({ label: t.match(/\d/)![0] + (t.includes('dist') ? '% Dommages distance' : '% Dommages aux sorts') })]);
+    }
+    expect(wantedExos([exo('1% Dommages aux sorts - -')])).toEqual([]);
+  });
+  it('1 Portée est annoncé « 1 PO », même lu sans accent', () => {
+    for (const t of ['- - 1 Portée', '1 Portee', '- - 1 Porte']) {
+      expect(wantedExos([exo(t)])).toEqual([expect.objectContaining({ stat: 'Portée', label: '1 PO' })]);
+    }
+  });
+  it('une Portée de base (bornes 1 à 1) n’est pas un exo', () => {
+    expect(wantedExos([parseRow({ text: '1 1 1 Portée', color: 'blue' })!])).toEqual([]);
+  });
+});

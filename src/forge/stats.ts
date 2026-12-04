@@ -62,14 +62,16 @@ function similarity(a: string, b: string) {
  */
 export function matchStat(raw: string, pct: boolean): StatDef | null {
   const words = fold(raw).split(' ').filter(Boolean);
-  let best: StatDef | null = null, bestScore = 0;
+  let best: StatDef | null = null, bestScore = 0, bestWords = 0;
   for (let n = Math.min(words.length, 4); n >= 1; n--) {
     const text = words.slice(0, n).join(' ');
     for (const s of STATS) {
       const target = fold(s.name);
       let score = target.length <= 2 ? (text === target ? 1 : 0) : similarity(text, target);
       if (!!s.pct !== pct) score -= 0.05;   // même nom, mais avec ou sans % : on préfère la bonne variante
-      if (score > bestScore) { bestScore = score; best = s; }
+      // un nom plus court ne gagne que nettement : « Dommages aux sorls » reste « Dommages aux sorts », pas « Dommages »
+      const margin = best && n < bestWords ? 0.1 : 0;
+      if (score > bestScore + margin) { bestScore = score; best = s; bestWords = n; }
     }
   }
   return bestScore >= 0.7 ? best : null;

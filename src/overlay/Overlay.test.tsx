@@ -99,6 +99,64 @@ describe('Overlay', () => {
     expect(pick).toHaveTextContent('Choisir une légende…');
   });
 
+  async function dropAs(who: string | null) {
+    const form = open();
+    await vi.waitFor(() => expect(within(form).getByRole('option', { name: 'Légende du Dragon', hidden: true })).toBeInTheDocument());
+    await userEvent.click(within(form).getByLabelText('Légende droppée'));
+    await userEvent.click(within(form).getByRole('option', { name: 'Légende du Dragon' }));
+    if (who) {
+      await userEvent.click(within(form).getByLabelText("Qui l'a eue"));
+      await userEvent.click(within(form).getByRole('option', { name: who }));
+    }
+    await userEvent.click(within(form).getByRole('button', { name: 'Valider le drop' }));
+  }
+
+  it('mon drop : la légende apparaît en grand avec sa run, puis disparaît', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ runs: 12 }));
+    render(<Overlay demo={false} myKey={null} />);
+    await dropAs(null);
+    const big = screen.getByTestId('bigdrop');
+    expect(big).toHaveTextContent('Dragon');
+    expect(big).toHaveTextContent('Run 12');
+    expect(screen.queryByTestId('sweep')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByTestId('bigdrop')).toBeNull(), { timeout: 6000 });
+    expect(screen.getByTestId('last-run')).toHaveTextContent('Run 12');
+  }, 10000);
+
+  it('drop du groupe : reflet et bandeau, mais rien de compté ni dans Dernier drop', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ last: 'Ombre', lastRun: 3, leg: 2 }));
+    render(<Overlay demo={false} myKey={null} />);
+    await dropAs('Le groupe');
+    expect(screen.getByTestId('sweep')).toBeInTheDocument();
+    expect(screen.getByTestId('group-toast')).toHaveTextContent('Dragon');
+    expect(screen.queryByTestId('bigdrop')).toBeNull();
+    expect(screen.getByTestId('leg')).toHaveTextContent('2');
+    expect(screen.getByTestId('last')).toHaveTextContent('Ombre');
+    expect(screen.getByTestId('last-run')).toHaveTextContent('Run 3');
+  });
+
+  it('mes persos : listés dans le panneau, ajout enregistré sur ma clé, et proposés comme « qui l’a eue »', async () => {
+    const fetch = mockFetch({ ...DOFUSDB, '/api/images?k=cle': { back: null, front: null, chars: ['Ombre'] }, '/api/chars?k=cle': { chars: ['Ombre', 'Iop-Malin'] } });
+    render(<Overlay demo={false} myKey="cle" />);
+    const form = open();
+    await vi.waitFor(() => expect(within(form).getByLabelText('Perso 1')).toHaveValue('Ombre'));
+    await userEvent.type(within(form).getByPlaceholderText('Nom du perso'), 'Iop-Malin{Enter}');
+    await vi.waitFor(() => expect(within(form).getByLabelText('Perso 2')).toHaveValue('Iop-Malin'));
+    const post = fetch.mock.calls.find(([u]) => String(u).startsWith('/api/chars'))!;
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ chars: ['Ombre', 'Iop-Malin'] });
+    await userEvent.click(within(form).getByLabelText("Qui l'a eue"));
+    expect(within(form).getByRole('option', { name: 'Iop-Malin' })).toBeInTheDocument();
+    expect(within(form).getByRole('option', { name: 'Le groupe' })).toBeInTheDocument();
+  });
+
+  it('sans adresse personnelle, les persos ne peuvent pas être enregistrés : on le dit', async () => {
+    render(<Overlay demo={false} myKey={null} />);
+    const form = open();
+    await userEvent.type(within(form).getByPlaceholderText('Nom du perso'), 'Ombre{Enter}');
+    expect(await within(form).findByRole('status')).toHaveTextContent(/adresse personnelle/);
+    expect(within(form).queryByLabelText('Perso 1')).toBeNull();
+  });
+
   it("l'apparence ne se règle plus dans Interagir : elle vient de l'atelier", () => {
     render(<Overlay demo={false} myKey={null} />);
     const form = open();

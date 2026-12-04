@@ -113,7 +113,7 @@ export function Slider({ label, value, min, max, step = 1, unit, onChange }:
 
 /**
  * L'atelier : les images, la police, les couleurs, les tailles et les cases affichées, avec l'overlay en direct à côté.
- * Chaque changement s'enregistre tout seul sur la clé ; l'overlay dans OBS le prend en une minute.
+ * Chaque changement s'enregistre tout seul sur la clé ; l'overlay dans OBS le prend quand on actualise la source.
  */
 export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
   {
@@ -132,7 +132,7 @@ export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
     setStatus({ text: 'Enregistrement…' });
     const id = setTimeout(() => {
       saveStyle(myKey, kind, style as unknown as Record<string, unknown>).then(
-        () => setStatus({ text: 'Enregistré. OBS le prend en une minute environ.' }),
+        () => setStatus({ text: 'Enregistré. Dans OBS : clic droit sur la source > Actualiser pour le voir.' }),
         () => setStatus({ text: "L'enregistrement a échoué. Réessaie dans un instant.", err: true }),
       );
     }, 600);

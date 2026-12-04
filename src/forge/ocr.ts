@@ -33,6 +33,9 @@ export function classifyColor(px: Uint8ClampedArray | number[]): LineColor {
     else if (h <= 20 || h >= 335) count.red++;
     else count.other++;
   }
+  // le bleu d'un exo compte même minoritaire (cadre vert de la ligne sélectionnée, icône d'une autre couleur)
+  const total = count.blue + count.green + count.red + count.other;
+  if (count.blue >= 10 && count.blue >= total * 0.25) return 'blue';
   const [best, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
   return n >= 6 ? (best as LineColor) : 'other';
 }
@@ -68,7 +71,9 @@ export async function readForge(imageData: string, engine: OcrEngine, region: Re
   const lines: ForgeLine[] = [];
   for (const row of rows) {
     const x0 = Math.round(table.width * LAYOUT.effects.x0), x1 = Math.round(table.width * LAYOUT.effects.x1);
-    const { y0, y1 } = row.bbox;
+    // le cœur de la ligne seulement : pas le cadre (vert) de la ligne sélectionnée
+    const pad = Math.round((row.bbox.y1 - row.bbox.y0) * 0.15);
+    const y0 = row.bbox.y0 + pad, y1 = row.bbox.y1 - pad;
     const px = y1 > y0 ? table.color.getImageData(x0, y0, x1 - x0, y1 - y0).data : [];
     const line = parseRow({ text: row.text, color: classifyColor(px) });
     if (line && !lines.some((l) => l.stat === line.stat && l.pct === line.pct)) lines.push(line);

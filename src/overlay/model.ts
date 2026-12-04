@@ -12,6 +12,8 @@ export interface OverlayState {
   legTotal: number;
   last: string;
   lastImg: string;
+  /** Numéro de la run où la dernière légende est tombée (0 : inconnu, pas de pastille). */
+  lastRun: number;
   chests: number;
   chestLabel: string;
   bgImg: string;
@@ -31,7 +33,7 @@ export interface OverlayState {
 }
 
 export const DEFAULTS: OverlayState = {
-  room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', chests: 0, chestLabel: 'Coffres',
+  room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', lastRun: 0, chests: 0, chestLabel: 'Coffres',
   bgImg: '', dracImg: 'draconiros.png', scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '',
   showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false, onlySongs: false,
 };
@@ -62,6 +64,7 @@ export function normalize(s: OverlayState): OverlayState {
     diff,
     room: clamp(Math.trunc(Number(s.room)) || 1, 1, ROOMS),
     level: clamp(Math.trunc(Number(s.level)) || 1, 1, MAX_LEVEL[diff]),
+    lastRun: Math.max(0, Math.trunc(Number(s.lastRun)) || 0),
   };
 }
 
@@ -83,7 +86,8 @@ export function dragonSources(s: Pick<OverlayState, 'dracImg'>, mine: MyImages |
 }
 
 /** Retire « Légende de » du nom DofusDB pour l'afficher dans la case « Dernier drop ». */
-export const shortLegendName = (name: string) => name.replace(/^L[ée]gende (de |d'|du |des )?/i, '');
+export const shortLegendName = (name: string) =>
+  (name || '').replace(/^\s*L[ée]gendes?(\s*:\s*|\s+(des |du |de |d['’]\s*)?)/i, '').trim();
 
 // ---------- sauvegarde (même clé qu'avant la réécriture : les réglages des streamers sont conservés) ----------
 export const STORAGE_KEY = 'songes-overlay-v1';
@@ -121,7 +125,7 @@ const DEMO_CYCLE: [Difficulty, number][] = [['Rêve', 3], ['Paradoxe', 2], ['Cau
 export function demoStep(s: OverlayState): OverlayState {
   if (s.room < ROOMS) {
     const room = s.room + 1;
-    return { ...s, room, chests: s.chests + (room === 12 || room === 21 ? 1 : 0), leg: s.leg + (room === 18 ? 1 : 0) };
+    return { ...s, room, chests: s.chests + (room === 12 || room === 21 ? 1 : 0), leg: s.leg + (room === 18 ? 1 : 0), ...(room === 18 ? { lastRun: s.runs } : {}) };
   }
   const i = DEMO_CYCLE.findIndex(([d]) => d === s.diff);
   const [diff, level] = DEMO_CYCLE[(i + 1) % DEMO_CYCLE.length];

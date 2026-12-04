@@ -33,6 +33,30 @@ export interface Me { providers: { discord?: boolean; google?: boolean }; user: 
 export type Slot = 'back' | 'front' | 'forgeBack' | 'forgeFront';
 
 export const fetchImages = (key: string) => call<Images>('/api/images?k=' + k(key), { cache: 'no-store' });
+
+// Les overlays d'OBS lisent leurs images UNE fois à l'ouverture (chaque lecture coûte une opération Vercel Blob,
+// au quota limité) : un changement sur Mon overlay s'applique en actualisant la source dans OBS.
+// En mode multi, la forge, les Songes et le multi partagent cette même lecture.
+const once = new Map<string, Promise<Images>>();
+export function fetchImagesOnce(key: string): Promise<Images> {
+  let p = once.get(key);
+  if (!p) {
+    p = fetchImages(key);
+    once.set(key, p);
+    p.catch(() => once.delete(key));   // en cas d'échec, une nouvelle tentative refera la lecture
+  }
+  return p;
+}
+/** Pour les tests : oublie les lectures déjà faites. */
+export const forgetImages = () => once.clear();
+
+/** Lit les images de la clé une fois ; ne réessaie (toutes les 30 s) que si la lecture a échoué. */
+export function onImages(key: string, use: (d: Images) => void): () => void {
+  let alive = true, timer: ReturnType<typeof setTimeout> | undefined;
+  const load = () => fetchImagesOnce(key).then((d) => { if (alive) use(d); }, () => { if (alive) timer = setTimeout(load, 30_000); });
+  load();
+  return () => { alive = false; clearTimeout(timer); };
+}
 export const saveChars = (key: string, chars: string[]) => call<{ chars: string[] }>('/api/chars?k=' + k(key), json('POST', { chars }));
 export const uploadImage = (key: string, slot: Slot, file: Blob) =>
   call<{ url: string }>(`/api/upload?k=${k(key)}&slot=${slot}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });

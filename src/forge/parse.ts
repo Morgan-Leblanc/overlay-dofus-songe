@@ -32,7 +32,7 @@ const NUM = /^-?\d+%?$/;
 export function parseRow(raw: RawLine): ForgeLine | null {
   const text = raw.text.replace(/[|[\]{}()«»“”"‘’]/g, ' ');
   // un nombre (éventuellement collé à une icône lue comme « @ ») suivi d'un nom
-  const re = /(\d+)\s*(%?)\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ .:-]*)/g;
+  const re = /(-?\d+)\s*(%?)\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ .:-]*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const pct = m[2] === '%';
@@ -40,23 +40,31 @@ export function parseRow(raw: RawLine): ForgeLine | null {
     if (!stat) continue;
     const before = text.slice(0, m.index).split(/\s+/).filter((t) => NUM.test(t));
     const nums = before.map((t) => parseInt(t, 10));
-    const [min, max] = nums.length >= 2 ? [nums[0], nums[1]] : [null, null];
-    return { stat: stat.name, value: parseInt(m[1], 10), pct: pct || !!stat.pct, min, max, exo: raw.color === 'blue' };
+    // bornes douteuses (« 50 » lu « so », icône lue comme un chiffre…) : on les oublie plutôt que fausser le jet
+    const ok = nums.length >= 2 && nums[0] <= nums[1];
+    const [min, max] = ok ? [nums[0], nums[1]] : [null, null];
+    // un exo s'écrit en bleu et n'a pas de bornes (« - - ») : une ligne de base bleutée (« 1 1 ★ 1 PA ») n'en est pas un
+    return { stat: stat.name, value: parseInt(m[1], 10), pct: pct || !!stat.pct, min, max, exo: raw.color === 'blue' && nums.length < 2 };
   }
   return null;
 }
 
-/** Nom de l'objet, en tête de l'historique (« AMULETTE DU / CYCLOÏDE ») : majuscules remises en forme. */
+/** Métier et niveau du personnage, écrits en majuscules près du nom de l'objet : jamais un nom d'objet. */
+const NOT_ITEM = /^(niv|[a-zà-ÿ]*mage[rs]?|[a-zà-ÿ]*magie|fa[cç]onnage|reliquat)$/i;
+
+/** Nom de l'objet, en tête de l'historique (« AMULETTE DU / CYCLOÏDE ») : majuscules remises en forme ; « » si rien de sûr. */
 export function parseItem(text: string): string {
-  const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '')).filter((w) => w.length >= 2 && w === w.toUpperCase());
+  const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '').replace(/^[-'’]+|[-'’]+$/g, ''))
+    .filter((w) => w.length >= 2 && w === w.toUpperCase() && /[A-ZÀ-Ý]/.test(w) && !NOT_ITEM.test(w));
+  if (!words.some((w) => w.length >= 4)) return '';
   const name = words.join(' ').toLowerCase();
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** « reliquat : 12 » → 12. */
+/** « reliquat : 12 » → 12 ; « reliquat : 0,8 » → 0.8. */
 export function parseReliquat(text: string): number | null {
-  const m = /r[eé]?l[il1]?q\w*\s*:?\s*(\d+)/i.exec(text);
-  return m ? parseInt(m[1], 10) : null;
+  const m = /r[eé]?l[il1]?q\w*\s*:?\s*(\d+(?:[.,]\d+)?)/i.exec(text);
+  return m ? parseFloat(m[1].replace(',', '.')) : null;
 }
 
 export interface ExoHit { stat: string; value: number; pct: boolean; label: string }

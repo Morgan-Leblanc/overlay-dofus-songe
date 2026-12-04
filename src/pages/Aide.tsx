@@ -38,6 +38,7 @@ export function Aide() {
       </ol>
       <p className="muted">Ton mot de passe reste dans ton OBS, il n'est jamais envoyé au site. L'image du jeu non plus, et rien ne touche au jeu.</p>
       <p>L'apparence (police, couleurs, images, cases affichées) se règle dans l'atelier de la page <b>Mon overlay</b> du site ; le panneau d'OBS ne garde que les compteurs, la connexion et le suivi.</p>
+      <p>Après un changement sur Mon overlay (images, apparence, persos), clic droit sur la source dans OBS &gt; <b>Actualiser</b> : l'overlay lit tes réglages une fois, à son ouverture.</p>
 
       <h2 id="songes">Songes Infinis</h2>
       <h3>Ajouter le compteur</h3>

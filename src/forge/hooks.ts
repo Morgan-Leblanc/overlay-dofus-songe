@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyReading, DEMO_EXO, DEMO_STATE, demoStep, loadSaved, normalize, save, type ForgeState } from './model';
 import { ForgeTracker, TICK_MS, type ForgeSnapshot } from './tracker';
-import { fetchImages } from '../lib/api';
+import { onImages } from '../lib/api';
 import { useSharedObs, type SharedLoop } from '../multi/sharedLoop';
 
 export type ForgePatch = Partial<ForgeState> | ((s: ForgeState) => Partial<ForgeState>);
@@ -85,16 +85,7 @@ export function useForgeImages(key: string | null): ForgeImages {
   const [imgs, setImgs] = useState<ForgeImages>({ back: null, front: null });
   useEffect(() => {
     if (!key) return;
-    let alive = true;
-    const load = async () => {
-      const d = await fetchImages(key).catch(() => null);
-      if (!alive || !d) return;
-      const next = { back: d.forgeBack ?? null, front: d.forgeFront ?? null, style: d.styles?.forge ?? null };
-      setImgs((cur) => (cur.back === next.back && cur.front === next.front && cur.style === next.style ? cur : next));
-    };
-    void load();
-    const id = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(id); };
+    return onImages(key, (d) => setImgs({ back: d.forgeBack ?? null, front: d.forgeFront ?? null, style: d.styles?.forge ?? null }));
   }, [key]);
   return imgs;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { FOUNTAINS, ROOMS, ROMAN, TIERS, cleanSrc, difficultyLabel, tierIndex, tierLabel, type OverlayState } from '../model';
+import { FOUNTAINS, ROOMS, ROMAN, TIERS, cleanSrc, difficultyLabel, shortLegendName, tierIndex, tierLabel, type OverlayState } from '../model';
 import { useFlash, useImageProbe, useImageStatus } from '../hooks';
 import { Stars } from './Stars';
+import { Marquee } from './Marquee';
 
 /** Frise des 26 salles : un tube par palier, losanges pour les fontaines, rond pour le boss. */
 export function Track({ room }: { room: number }) {
@@ -31,12 +32,14 @@ interface CounterProps {
   state: OverlayState;
   /** Change à chaque nouvelle run détectée ou demandée : la case « Runs » clignote. */
   runPulse: number;
+  /** Dernière légende droppée par quelqu'un du groupe : un reflet doré traverse le compteur et un bandeau la nomme. */
+  groupDrop?: { id: number; img: string; name: string } | null;
   auto: boolean;
   onClick?: () => void;
 }
 
 /** Le compteur affiché à l'antenne. */
-export function Counter({ state, runPulse, auto, onClick }: CounterProps) {
+export function Counter({ state, runPulse, groupDrop = null, auto, onClick }: CounterProps) {
   const [runsRef, flashRuns] = useFlash<HTMLDivElement>();
   const [legRef, flashLeg] = useFlash<HTMLDivElement>();
   const [lastRef, flashLast] = useFlash<HTMLDivElement>();
@@ -71,6 +74,13 @@ export function Counter({ state, runPulse, auto, onClick }: CounterProps) {
       style={onClick ? undefined : { cursor: 'default' }}
       onClick={onClick}
     >
+      {groupDrop && state.fx && <span key={'s' + groupDrop.id} className="sweep" data-testid="sweep" aria-hidden="true" />}
+      {groupDrop && state.fx && (
+        <div key={'t' + groupDrop.id} className="group-toast" data-testid="group-toast" aria-hidden="true">
+          <span className="gt-icon">{groupDrop.img && <img src={groupDrop.img} alt="" />}</span>
+          <span className="gt-txt"><small>Légende dans le groupe</small><b>{groupDrop.name}</b></span>
+        </div>
+      )}
       <div className="bg" style={hasBg ? { backgroundImage: `url("${bgSrc}")` } : undefined} />
       <Stars fx={state.fx} />
       <div className="top">
@@ -97,7 +107,8 @@ export function Counter({ state, runPulse, auto, onClick }: CounterProps) {
             {iconSrc && <img src={iconSrc} alt="" onLoad={icon.onLoad} onError={icon.onError} />}
             <StarIcon />
           </div>
-          <div className="txt"><small>Dernier drop</small><b data-testid="last">{state.last || '—'}</b></div>
+          <div className="txt"><small>Dernier drop</small><Marquee testId="last" text={shortLegendName(state.last) || '—'} />
+            {state.lastRun > 0 && shortLegendName(state.last) && <span className="run-pill" data-testid="last-run">Run {state.lastRun}</span>}</div>
         </div>
         <div className="cell chests" ref={chestsRef}><small>{state.chestLabel || 'Coffres'}</small><b data-testid="chests">{state.chests}</b></div>
       </div>

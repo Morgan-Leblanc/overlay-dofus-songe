@@ -92,3 +92,18 @@ describe('Track', () => {
     expect(dot(26)).toHaveClass('boss');
   });
 });
+
+describe('case Dernier drop', () => {
+  it("n'affiche pas « Légende de », même pour un drop enregistré avant", () => {
+    render(show({ last: 'Légende de Bworkette' }));
+    expect(screen.getByTestId('last').textContent).toBe('Bworkette');
+  });
+  it('montre la run du drop en pastille, rien sans drop ou sans run connue', () => {
+    const { rerender } = render(show({ last: 'Bworkette', lastRun: 12 }));
+    expect(screen.getByTestId('last-run').textContent).toBe('Run 12');
+    rerender(show({ last: 'Bworkette', lastRun: 0 }));
+    expect(screen.queryByTestId('last-run')).toBeNull();
+    rerender(show({ last: '', lastRun: 12 }));
+    expect(screen.queryByTestId('last-run')).toBeNull();
+  });
+});

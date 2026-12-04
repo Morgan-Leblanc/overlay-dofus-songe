@@ -51,6 +51,10 @@ it('raccourcit le nom des légendes', () => {
   expect(shortLegendName('Légende du Dragon')).toBe('Dragon');
   expect(shortLegendName("Legende d'Ombre")).toBe('Ombre');
   expect(shortLegendName('Autre chose')).toBe('Autre chose');
+  expect(shortLegendName('Légende d’Ombre')).toBe('Ombre');
+  expect(shortLegendName("Légende de l'Œil-du-Dragon")).toBe("l'Œil-du-Dragon");
+  expect(shortLegendName('Légende : Ombre')).toBe('Ombre');
+  expect(shortLegendName('')).toBe('');
 });
 
 describe('sauvegarde', () => {

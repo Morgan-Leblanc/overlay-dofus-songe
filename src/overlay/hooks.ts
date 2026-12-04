@@ -6,7 +6,7 @@ import {
 import { cachedLegends, fetchLegends, type Legend } from './legends';
 import { AutoTracker, TICK_MS, type TrackerSnapshot } from './tracker';
 import { applyReading } from './banner';
-import { fetchImages } from '../lib/api';
+import { onImages } from '../lib/api';
 import { useSharedObs, type SharedLoop } from '../multi/sharedLoop';
 
 type Patch = Partial<OverlayState> | ((s: OverlayState) => Partial<OverlayState>);
@@ -50,22 +50,15 @@ export function useOverlayState(demo: boolean) {
   return { state, update, reset };
 }
 
-/** Images et personnages envoyés depuis la page Mon overlay ; relus chaque minute. */
+/** Images et personnages envoyés depuis la page Mon overlay, lus une fois à l'ouverture de l'overlay. */
 export function useMyImages(key: string | null): MyImages | null {
   const [mine, setMine] = useState<MyImages | null>(null);
   useEffect(() => {
     if (!key) return;
-    let alive = true;
-    const load = async () => {
-      const d = await fetchImages(key).catch(() => null);
-      if (!alive || !d) return;
+    return onImages(key, (d) => {
       const style = d.styles?.songes ?? null;
-      const next = d.back || d.front || style ? { back: d.back, front: d.front, chars: d.chars || [], style } : null;
-      setMine((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
-    };
-    void load();
-    const id = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(id); };
+      setMine(d.back || d.front || style || d.chars?.length ? { back: d.back, front: d.front, chars: d.chars || [], style } : null);
+    });
   }, [key]);
   return mine;
 }

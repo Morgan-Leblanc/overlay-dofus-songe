@@ -56,10 +56,10 @@ export function ForgeCard({ state, now, auto, onClick }: Props) {
       <div className="top">
         <Anvil />
         <span className="title" data-testid="title">{state.title}</span>
-        {state.showReliquat && state.reliquat != null && <span className="diff" data-testid="reliquat">Reliquat {state.reliquat}</span>}
+        {state.showReliquat && state.reliquat != null && <span className="diff" data-testid="reliquat">Reliquat {state.reliquat.toLocaleString('fr-FR')}</span>}
       </div>
       <div className="main">
-        <span className="item" data-testid="item">{state.item || 'En attente de la forge…'}</span>
+        <span className="item" data-testid="item">{state.item || (state.lines.length ? 'Objet en forgemagie' : 'En attente de la forge…')}</span>
         {state.showJet && jet != null && <div className="tier"><small>Jet</small><b data-testid="jet">{jet} %</b></div>}
       </div>
       {state.showLines && lines.length > 0 && <ul className="lines">{lines.map((l) => <Line key={l.stat + l.pct} line={l} />)}</ul>}

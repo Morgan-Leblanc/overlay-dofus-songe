@@ -85,7 +85,8 @@ export function normalize(s: Partial<ForgeState>): ForgeState {
   return {
     item: typeof s.item === 'string' ? s.item.slice(0, 60) : d.item,
     lines: Array.isArray(s.lines) ? s.lines.filter((l) => l && typeof l.stat === 'string').slice(0, 20) : d.lines,
-    reliquat: s.reliquat == null ? null : num(s.reliquat, 0),
+    // le reliquat peut être décimal (« 0,8 ») : arrondi au dixième, jamais à l'unité
+    reliquat: s.reliquat == null || !Number.isFinite(Number(s.reliquat)) ? null : Math.max(0, Math.round(Number(s.reliquat) * 10) / 10),
     runes: num(s.runes, 0),
     exoCount: num(s.exoCount, 0),
     lastExo: s.lastExo && typeof s.lastExo.label === 'string' ? s.lastExo : null,

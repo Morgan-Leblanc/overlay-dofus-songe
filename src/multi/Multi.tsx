@@ -2,23 +2,19 @@ import { useEffect, useState } from 'react';
 import { Overlay } from '../overlay/Overlay';
 import { Forge } from '../forge/Forge';
 import { TICK_MS } from '../forge/tracker';
-import { fetchImages } from '../lib/api';
+import { onImages } from '../lib/api';
 import { isAtelier, multiStyle, useMultiMessage, useStyleFile, type MultiStyle } from '../lib/style';
 import { pickMode, SharedLoop, type MultiMode } from './sharedLoop';
 
 type Choice = 'auto' | MultiMode;
 const CHOICES: [Choice, string][] = [['auto', 'Auto'], ['songes', 'Songes'], ['forge', 'Forge']];
 
-/** Réglages du multi enregistrés sur la clé (onglet Multi de Mon overlay) ; relus chaque minute. */
+/** Réglages du multi enregistrés sur la clé (onglet Multi de Mon overlay), lus à l'ouverture. */
 function useMultiStyleUrl(key: string | null) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!key) return;
-    let alive = true;
-    const load = () => fetchImages(key).then((d) => { if (alive) setUrl(d.styles?.multi ?? null); }, () => {});
-    void load();
-    const id = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(id); };
+    return onImages(key, (d) => setUrl(d.styles?.multi ?? null));
   }, [key]);
   return url;
 }

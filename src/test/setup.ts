@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { forgetImages } from '../lib/api';
 
 afterEach(() => {
   cleanup();
@@ -8,6 +9,7 @@ afterEach(() => {
   sessionStorage.clear();
   vi.restoreAllMocks();
   vi.useRealTimers();
+  forgetImages();   // chaque test relit les images de sa clé
 });
 
 // jsdom n'implémente ni matchMedia ni <dialog>.showModal

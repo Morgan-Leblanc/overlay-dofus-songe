@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DIFFICULTIES, MAX_LEVEL, type Difficulty, type OverlayState } from '../model';
 import type { Legend } from '../legends';
 import { Dropdown, NumberField, TextField, type Option } from './fields';
+import { CharsEditor } from './CharsEditor';
 
 type Update = (p: Partial<OverlayState> | ((s: OverlayState) => Partial<OverlayState>)) => void;
 
@@ -13,7 +14,10 @@ interface Props {
   sources: string[];
   /** null tant que le suivi n'a pas encore tourné. */
   status: { text: string; ok: boolean } | null;
-  onDrop: (l: Legend) => void;
+  /** `mine` : c'est un de mes persos qui l'a eue (grande apparition), sinon quelqu'un du groupe. */
+  onDrop: (l: Legend, mine: boolean) => void;
+  chars: string[];
+  onSaveChars: (chars: string[]) => Promise<void>;
   onNewRun: () => void;
   onReconnect: () => void;
   onClose: () => void;
@@ -24,9 +28,10 @@ interface Props {
 const CHECKS: [keyof OverlayState, string][] = [['obsOn', 'Suivi auto'], ['onlySongs', 'Seulement en songe']];
 
 /** Panneau de réglages, ouvert en cliquant sur le compteur (clic droit sur la source > Interagir, dans OBS). */
-export function Settings({ state, update, legends, sources, status, onDrop, onNewRun, onReconnect, onClose, onReset }: Props) {
+export function Settings({ state, update, legends, sources, status, onDrop, chars, onSaveChars, onNewRun, onReconnect, onClose, onReset }: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   const [pick, setPick] = useState('');
+  const [who, setWho] = useState('me');
   const menuProps = (id: string) => ({ id, open: menu === id, onOpenChange: (o: boolean) => setMenu(o ? id : null) });
   const num = (k: keyof OverlayState) => ({ value: state[k] as number, onChange: (n: number) => update({ [k]: n }) });
   const text = (k: keyof OverlayState) => ({ value: state[k] as string, onChange: (v: string) => update({ [k]: v }) });
@@ -35,6 +40,12 @@ export function Settings({ state, update, legends, sources, status, onDrop, onNe
     { value: '', label: legends.length ? 'Choisir une légende…' : 'Liste DofusDB indisponible' },
     ...legends.map((l, i) => ({ value: String(i), label: l.name })),
   ];
+  // « qui l'a eue » : moi (ou un de mes persos, nommés), sinon quelqu'un du groupe
+  const whoOptions: Option[] = [
+    ...(chars.length ? chars.map((c) => ({ value: 'me:' + c, label: c })) : [{ value: 'me', label: 'Moi' }]),
+    { value: 'group', label: 'Le groupe' },
+  ];
+  const whoValue = whoOptions.some((o) => o.value === who) ? who : whoOptions[0].value;
   const sourceOptions: Option[] = [{ value: '', label: 'Automatique' }, ...sources.map((n) => ({ value: n, label: n }))];
 
   return (
@@ -65,10 +76,18 @@ export function Settings({ state, update, legends, sources, status, onDrop, onNe
       <div className="row"><label htmlFor="f-pick">Légende droppée</label>
         <div className="two">
           <Dropdown {...menuProps('f-pick')} value={pick} options={pickOptions} onChange={setPick} />
-          <button type="button" className="gold" style={{ flex: 'none' }}
-            onClick={() => { const l = legends[Number(pick)]; if (pick !== '' && l) { onDrop(l); setPick(''); } }}>Valider le drop</button>
         </div></div>
-      <div className="row"><label htmlFor="f-last">Dernière légende</label><TextField id="f-last" maxLength={40} placeholder="Nom de la légende" {...text('last')} /></div>
+      <div className="row"><label htmlFor="f-who">Qui l'a eue</label>
+        <div className="two">
+          <Dropdown {...menuProps('f-who')} value={whoValue} options={whoOptions} onChange={setWho} />
+          <button type="button" className="gold" style={{ flex: 'none' }}
+            onClick={() => { const l = legends[Number(pick)]; if (pick !== '' && l) { onDrop(l, whoValue !== 'group'); setPick(''); } }}>Valider le drop</button>
+        </div></div>
+      <CharsEditor chars={chars} onSave={onSaveChars} />
+      <div className="row"><label htmlFor="f-last">Dernière légende</label><div className="two">
+          <TextField id="f-last" maxLength={40} placeholder="Nom de la légende" {...text('last')} />
+          <NumberField id="f-lastRun" aria-label="Run du drop" title="Run du drop (0 = pas de pastille)" min={0} style={{ width: 70 }} {...num('lastRun')} />
+        </div></div>
       <div className="row"><label htmlFor="f-lastImg">Son image</label><TextField id="f-lastImg" placeholder="legende.png" {...text('lastImg')} /></div>
       <div className="row"><label htmlFor="f-chests">Coffres générés</label>
         <NumberField id="f-chests" min={0} {...num('chests')} /></div>

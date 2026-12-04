@@ -37,7 +37,7 @@ function useMultiSettings(myKey: string, url: string | null | undefined) {
     setStatus({ text: 'Enregistrement…' });
     const id = setTimeout(() => {
       saveStyle(myKey, 'multi', rules as unknown as Record<string, unknown>).then(
-        () => setStatus({ text: 'Enregistré. OBS le prend en une minute environ.' }),
+        () => setStatus({ text: 'Enregistré. Dans OBS : clic droit sur la source > Actualiser pour le voir.' }),
         () => setStatus({ text: "L'enregistrement a échoué. Réessaie dans un instant.", err: true }),
       );
     }, 600);
