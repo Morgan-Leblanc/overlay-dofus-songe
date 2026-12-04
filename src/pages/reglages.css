@@ -92,18 +92,19 @@ input[type=file] { display: none; }
 @media (max-width: 560px) { .multi-row { grid-template-columns: 1fr; gap: 6px; } }
 
 /* ---------- page Mon overlay, onglet Multi : les deux univers mêlés (le site seulement, pas l'overlay) ---------- */
-.theme-multi { --bg: #110e1c; --panel: rgba(24, 20, 40, .74); --panel2: rgba(36, 30, 58, .8); --line: rgba(255, 236, 214, .13); --soft: #b4abc6; background: var(--bg); }
+.theme-multi { --bg: #110e1c; --panel: rgba(22, 18, 38, .58); --panel2: rgba(36, 30, 58, .8); --line: rgba(255, 236, 214, .13); --soft: #b4abc6; background: var(--bg); }
 .theme-multi body { background: transparent; }
 .multi-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --sy: 0; }
 .mb-layer { position: absolute; inset: -30vh -5vw; will-change: transform; }
 /* Songes : nébuleuses, à gauche */
 .mb-songes {
   background:
-    radial-gradient(46rem 30rem at 18% 22%, rgba(176, 107, 255, .55), transparent 65%),
-    radial-gradient(40rem 32rem at 4% 70%, rgba(40, 170, 230, .4), transparent 68%),
-    linear-gradient(#150f3a, #0d0a24);
-  -webkit-mask-image: linear-gradient(104deg, #000 22%, transparent 58%); mask-image: linear-gradient(104deg, #000 22%, transparent 58%);
-  opacity: .62; transform: translate3d(0, calc(var(--sy) * -.06px), 0);
+    radial-gradient(52rem 34rem at 20% 20%, rgba(176, 107, 255, .85), transparent 65%),
+    radial-gradient(44rem 36rem at 6% 72%, rgba(40, 170, 230, .7), transparent 68%),
+    radial-gradient(36rem 26rem at 38% 110%, rgba(210, 80, 190, .55), transparent 70%),
+    linear-gradient(#1c1250, #0d0a24);
+  -webkit-mask-image: linear-gradient(104deg, #000 34%, transparent 64%); mask-image: linear-gradient(104deg, #000 34%, transparent 64%);
+  opacity: .95; transform: translate3d(0, calc(var(--sy) * -.06px), 0);
 }
 /* les étoiles, plus proches : elles défilent plus vite */
 .mb-stars {
@@ -111,29 +112,29 @@ input[type=file] { display: none; }
     radial-gradient(1.6px 1.6px at 12% 18%, #fff 50%, transparent 51%) 0 0 / 340px 300px,
     radial-gradient(1.1px 1.1px at 64% 72%, rgba(255, 255, 255, .8) 50%, transparent 51%) 0 0 / 230px 260px,
     radial-gradient(2.2px 2.2px at 82% 30%, rgba(255, 220, 150, .9) 50%, transparent 51%) 0 0 / 520px 470px;
-  -webkit-mask-image: linear-gradient(104deg, #000 30%, transparent 62%); mask-image: linear-gradient(104deg, #000 30%, transparent 62%);
-  opacity: .7; transform: translate3d(0, calc(var(--sy) * -.22px), 0);
+  -webkit-mask-image: linear-gradient(104deg, #000 38%, transparent 66%); mask-image: linear-gradient(104deg, #000 38%, transparent 66%);
+  opacity: 1; transform: translate3d(0, calc(var(--sy) * -.22px), 0);
 }
 /* Forge : parchemin grené et lueur de braise, à droite */
 .mb-forge {
   background:
     radial-gradient(40rem 30rem at 88% 30%, rgba(255, 170, 80, .75), transparent 70%),
     radial-gradient(30rem 24rem at 80% 95%, rgba(255, 110, 40, .55), transparent 70%),
-    repeating-radial-gradient(circle at 70% 40%, rgba(90, 60, 28, .14) 0 2px, transparent 2px 6px),
+    repeating-radial-gradient(circle at 70% 40%, rgba(90, 60, 28, .07) 0 2px, transparent 2px 6px),
     linear-gradient(#e9d6a8, #b98d4f);
-  -webkit-mask-image: linear-gradient(104deg, transparent 46%, #000 82%); mask-image: linear-gradient(104deg, transparent 46%, #000 82%);
-  opacity: .34; transform: translate3d(0, calc(var(--sy) * -.04px), 0);
+  -webkit-mask-image: linear-gradient(104deg, transparent 42%, #000 72%); mask-image: linear-gradient(104deg, transparent 42%, #000 72%);
+  opacity: .62; transform: translate3d(0, calc(var(--sy) * -.04px), 0);
 }
 .mb-embers {
   background:
     radial-gradient(2.4px 2.4px at 30% 40%, rgba(255, 180, 80, 1) 50%, transparent 51%) 0 0 / 260px 300px,
     radial-gradient(1.4px 1.4px at 70% 80%, rgba(255, 120, 40, .8) 50%, transparent 51%) 0 0 / 210px 250px;
-  -webkit-mask-image: linear-gradient(104deg, transparent 52%, #000 85%); mask-image: linear-gradient(104deg, transparent 52%, #000 85%);
-  opacity: .85; transform: translate3d(0, calc(var(--sy) * -.3px), 0);
+  -webkit-mask-image: linear-gradient(104deg, transparent 48%, #000 78%); mask-image: linear-gradient(104deg, transparent 48%, #000 78%);
+  opacity: 1; transform: translate3d(0, calc(var(--sy) * -.3px), 0);
 }
 /* la couture : un trait de lumière violet → braise, en diagonale */
 .mb-seam { position: absolute; top: -20vh; bottom: -20vh; left: 52%; width: 2px; transform: rotate(14deg);
-  background: linear-gradient(transparent, rgba(176, 107, 255, .5) 30%, rgba(255, 140, 60, .5) 70%, transparent); filter: blur(1px); opacity: .55; }
+  background: linear-gradient(transparent, rgba(176, 107, 255, .5) 30%, rgba(255, 140, 60, .5) 70%, transparent); filter: blur(1px); opacity: .9; box-shadow: 0 0 24px 4px rgba(200, 120, 255, .35); }
 
 .theme-multi .atelier-group, .theme-multi .card { background: var(--panel); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .theme-multi .kinds button[aria-selected='true'], .theme-multi .multi-tabs button[aria-selected='true'] {
