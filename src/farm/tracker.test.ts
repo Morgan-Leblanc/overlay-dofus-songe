@@ -2,7 +2,7 @@ import { FarmTracker, farmStatus, type CombatRead } from './tracker';
 import { DEFAULTS, type FarmState } from './model';
 import { BLE, CHAT_START, ITEMS } from './fixtures';
 import type { OcrEngine } from '../overlay/ocr';
-import type { CombatReading } from './loot';
+import type { CombatReading } from '../lib/loot';
 import type { FarmItem } from './model';
 
 const engine: OcrEngine = { recognize: async () => '' };

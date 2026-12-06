@@ -1,12 +1,12 @@
 // Fonctions pures du butin de fin de combat, sur les vraies captures (tests/fixtures/farm/combat/combat-fin-reel*.png) et
 // les icônes DofusDB (tests/fixtures/farm/combat/icons/). La lecture complète avec le vrai OCR est dans
 // tests/ocr/combat-reel.test.ts.
-import { readPng } from '../masque-chat/png.test-util';
+import { readPng } from '../../masque-chat/png.test-util';
 import {
-  CombatFollower, dropBlobs, findIcons, framedSlot, findLayout, matchIcon, parseQty, pickRows, sameFight, windowShare, winnerRows,
-  parseStamp, MATCH_MIN, WINDOW_SHARE, type CombatReading, type IconRef, type OcrRow,
-  refSig, refColor, hueGap, HUE_SKIP,
-} from './loot';
+  CombatFollower, dropBlobs, findIcons, framedSlot, findLayout, matchIcon, parseQty, pickRows, sameFight, findWindow, textFloor, winnerRows,
+  parseStamp, MATCH_MIN, type CombatReading, type IconRef, type OcrRow,
+  refSig, refColor, hueGap, HUE_SKIP, crop,
+} from '.';
 
 const DIR = 'tests/fixtures/farm/combat/';
 const win = readPng(DIR + 'combat-fin-reel.png');
@@ -19,9 +19,23 @@ const BLE = ref(289, 'Blé', 34009);
 const CELL = { x0: 524, y0: 153, x1: 790, y1: 185 };
 
 describe('fenêtre de fin de combat : pixels', () => {
-  it('test rapide des couleurs : la fenêtre passe, une image d’une autre couleur non', () => {
-    expect(windowShare(win)).toBeGreaterThan(0.9);
-    expect(windowShare(readPng('tests/fixtures/farm/chat-1.png'))).toBeLessThan(WINDOW_SHARE);
+  it('recherche de la fenêtre sans OCR : la fenêtre passe, une image du chat non', () => {
+    const found = findWindow(win)!;
+    expect(found.share).toBeGreaterThan(0.9);
+    expect(found.box).toMatchObject({ x0: 0, x1: 792, y1: 564 });
+    expect(findWindow(readPng('tests/fixtures/farm/chat-1.png'))).toBeNull();
+  });
+
+  it('trois thèmes de fenêtre (violet-gris, bleu nuit, vert sombre) : couleur du fond et seuil de lecture adaptés', () => {
+    const cases: [string, number, number][] = [['combat-fin-reel.png', 170, 170], ['songes-equipe-4.png', 110, 130], ['theme-vert-equipe-4.png', 95, 100]];
+    for (const [file, lo, hi] of cases) {
+      const img = readPng(DIR + file), found = findWindow(img)!;
+      expect(found, file).not.toBeNull();
+      expect(found.box.x1 - found.box.x0, file).toBeGreaterThan(img.width * 0.9);
+      const floor = textFloor(crop(img, found.box), found.color);
+      expect(floor, file).toBeGreaterThanOrEqual(lo);
+      expect(floor, file).toBeLessThanOrEqual(hi);
+    }
   });
 
   it('une seule icône dans la case Butin de Tyrana (pas le bord de la fenêtre ni la ligne)', () => {

@@ -1,6 +1,6 @@
 // Encodeur PNG minimal (RVBA 8 bits, sans filtre) pour passer une image préparée à Tesseract dans les tests.
 import { deflateSync } from 'node:zlib';
-import type { Img } from '../../src/farm/loot';
+import type { Img } from '../../src/lib/loot';
 
 const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
 const crc = (b: Buffer) => { let c = -1; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };

@@ -1,15 +1,13 @@
 // Suivi automatique des Songes : à chaque capture du jeu (voir captureLoop), on lit le bandeau des Songes.
-// Option « Drops auto » : la fenêtre de fin de combat est lue comme pour le Farm (src/farm/loot.ts), et chaque
+// Option « Drops auto » : la fenêtre de fin de combat est lue par le moteur de butin commun au Farm (src/lib/loot/), et chaque
 // légende reconnue dans le butin des gagnants devient un drop (à moi ou au groupe), une seule fois par combat.
 import { ObsCaptureLoop, loopProblem, pickSource, type LoopDeps, type LoopSnapshot } from './captureLoop';
 import { readBanner, type OcrEngine } from './ocr';
 import { parseBanner, ReadingFilter, type Reading } from './banner';
 import type { OverlayState } from './model';
 import type { Legend } from './legends';
-import { dropsOf, legendItems, legendRefs, type LegendDrop, type LegendItem } from './legendDrops';
-import { CombatFollower, type CombatReading, type IconRef, type Img } from '../farm/loot';
-import { combatReader, loadIcon } from '../farm/ocr';
-import type { Region } from '../forge/ocr';
+import { dropsOf, legendIcons, legendItems, type LegendDrop, type LegendItem } from './legendDrops';
+import { FightWatch, SONGES_MODE, WHOLE_CAPTURE, type CombatRead, type IconRef, type Img } from '../lib/loot';
 
 export { pickSource, type TrackerError } from './captureLoop';
 
@@ -27,10 +25,7 @@ export interface TrackerSnapshot extends LoopSnapshot {
   combat?: string;
 }
 
-export type SongesCombatRead = (imageData: string, engine: OcrEngine, region: Region, refs: IconRef<LegendItem>[], chars: string[]) => Promise<CombatReading<LegendItem> | null>;
-
-/** Toute la capture : la fenêtre de fin de combat y est retrouvée à sa couleur. */
-const WHOLE_CAPTURE: Region = { x: 0, y: 0, w: 1, h: 1 };
+export type SongesCombatRead = CombatRead<LegendItem>;
 
 export interface TrackerDeps extends LoopDeps {
   getState: () => OverlayState;
@@ -53,16 +48,16 @@ export class AutoTracker extends ObsCaptureLoop {
   private filter = new ReadingFilter();
   private last: Reading | null = null;
   private seenAt = 0;
-  private fights: CombatFollower<LegendItem> | null = null;
   private combatAt = 0;
   private combat = '';
-  private readFight: SongesCombatRead;
+  private fights: FightWatch<LegendItem>;
   private items: { list: Legend[]; items: LegendItem[] } | null = null;
 
   constructor(private deps: TrackerDeps) {
     super(deps);
     // toutes les lignes des gagnants (drops du groupe aussi), sans lire de quantité, tri par teinte avant comparaison
-    this.readFight = deps.readCombat ?? combatReader<LegendItem>({ allRows: true, qty: false, prefilter: true });
+    this.fights = new FightWatch<LegendItem>({ mode: SONGES_MODE, iconOf: (i) => i.legend.img, read: deps.readCombat,
+      loadIcon: deps.loadIcon, iconCache: deps.iconCache ?? legendIcons });
   }
 
   protected settings() { return this.deps.getState(); }
@@ -92,17 +87,15 @@ export class AutoTracker extends ObsCaptureLoop {
     const list = this.deps.getLegends?.() ?? [];
     if (!list.length) return null;
     if (this.items?.list !== list) this.items = { list, items: legendItems(list) };
-    return legendRefs(this.items.items, this.deps.loadIcon ?? loadIcon, this.deps.iconCache);
+    return this.fights.refs(this.items.items);
   }
 
   private async readDrops(imageData: string, engine: OcrEngine, now: number, s: OverlayState) {
     const refs = this.refs();
     if (!refs?.some((r) => r.item.isLegend)) return;
-    this.fights ??= new CombatFollower<LegendItem>(s.lastFight);
     const chars = this.deps.getChars?.() ?? [];
-    const reading = await this.readFight(imageData, engine, WHOLE_CAPTURE, refs, chars);
-    if (reading) this.combatAt = now;
-    const fight = this.fights.push(reading);
+    const { seen, fight } = await this.fights.tick(imageData, engine, WHOLE_CAPTURE, refs, chars, s.lastFight);
+    if (seen) this.combatAt = now;
     if (!fight || this.disposed) return;
     const drops = dropsOf(fight, chars);
     this.combat = drops.length ? drops.map((d) => `${d.legend.name} (${d.mine ? d.row : 'groupe : ' + d.row})`).join(', ')

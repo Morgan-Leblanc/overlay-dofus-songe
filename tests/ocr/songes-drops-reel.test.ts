@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createWorker, type Worker } from 'tesseract.js';
 import { readPng } from '../../src/masque-chat/png.test-util';
-import { background, crop, findIcons, matchIcon, readCombat, MATCH_MIN, type Box, type CombatOcr, type Img, type OcrRow, type ReadOptions } from '../../src/farm/loot';
+import { background, crop, findIcons, matchIcon, readCombat, MATCH_MIN, type Box, type CombatOcr, type Img, type OcrRow, type ReadOptions } from '../../src/lib/loot';
 import { parseLegends, type Legend } from '../../src/overlay/legends';
 import { legendItems, dropsOf } from '../../src/overlay/legendDrops';
 import { AutoTracker, type SongesCombatRead } from '../../src/overlay/tracker';

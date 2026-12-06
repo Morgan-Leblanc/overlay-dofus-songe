@@ -7,7 +7,7 @@ du jeu, et ce qu'il faut valider sur de vraies captures de Dofus 3 (client Unity
 
 - **Le butin des combats n'est pas écrit dans le chat** (vérifié sur de vraies captures) : il n'apparaît qu'en
   **icônes**, sans texte, dans la colonne « Butin » de la fenêtre « Combat terminé ». Le farm le lit à part
-  (`loot.ts`, voir « Butin de fin de combat » plus bas), en reconnaissant les icônes DofusDB des items suivis.
+  (moteur commun aux Songes `src/lib/loot/`, voir « Butin de fin de combat » plus bas et `docs/butin-fin-de-combat.md`), en reconnaissant les icônes DofusDB des items suivis.
 - **Le mécanisme « légendes » réutilisé** est celui de la première version de l'overlay (commit `c74ea88`, retiré
   avec le passage au WebSocket d'OBS) : la zone du chat était lue, les lignes écrites par des joueurs écartées
   (`infoLines`), et chaque nom de légende normalisé (`norm` de `src/overlay/legends.ts`) compté ; une hausse du compte
@@ -31,20 +31,21 @@ du jeu, et ce qu'il faut valider sur de vraies captures de Dofus 3 (client Unity
 5. `farm/model.ts` (`applyGains`) : gains additionnés par item, animation `+N`, dernière ligne comptée affichée dans
    le panneau.
 
-## Butin de fin de combat (`loot.ts`)
+## Butin de fin de combat (`src/lib/loot/`, commun aux Songes)
 
-La fenêtre « Combat terminé » est retrouvée à sa couleur (`windowBox` : violet-gris des fenêtres de Dofus, lignes puis
-colonnes puis lignes) dans la zone cadrée, ou dans toute la capture si rien n'est cadré (cadrage facultatif depuis le
+La fenêtre « Combat terminé » est retrouvée sans OCR, quel que soit le thème (`findWindow` : grand panneau uni,
+sombre et peu saturé, de n'importe quelle teinte ; détail dans `docs/butin-fin-de-combat.md`) dans la zone cadrée, ou dans toute la capture si rien n'est cadré (cadrage facultatif depuis le
 06/12/2026, après un échec sur une vraie capture OBS 1919 × 1076 cadrée large). L'OCR ne tourne que sur la fenêtre
 retrouvée, jamais sur toute la capture. Dans le cadre, rien n'est supposé fixe : tout est retrouvé à partir des mots lus.
 
-À chaque capture (1,5 s), dans `FarmTracker.readCombat` puis `readCombat` :
+À chaque capture (1,5 s), dans `FarmTracker.readCombat` (`FightWatch`, `combatReader`) puis `readCombat` :
 
-1. **Test des couleurs, sans OCR** (`windowShare`, < 0,1 ms) : la zone doit être surtout du violet-gris des fenêtres
-   de Dofus 3 (seuil 45 % ; la vraie fenêtre : 95 %). Sinon rien de plus.
+1. **Fenêtre, sans OCR** (`findWindow`, ≈ 10 ms) : un grand panneau uni de la couleur d'un thème de fenêtre
+   (violet-gris, bleu nuit, vert sombre…). Sinon rien de plus.
 2. **Zone immobile** (`thumb`, vignette 16 × 12) : si elle n'a pas bougé depuis la capture précédente, la lecture
    précédente resservit sans OCR (fenêtre restée ouverte, autre fenêtre posée là).
-3. **Repères** : OCR de la zone agrandie 2 fois (texte clair → noir, seuil suivant le fond, au moins 170) :
+3. **Repères** : OCR de la fenêtre agrandie 2 à 3,5 fois (texte clair → noir, seuil d'après le fond de la fenêtre,
+   `textFloor` ; second essai avec un seuil local si rien n'est trouvé) :
    « GAGNANTS », l'en-tête « Nom de personnage / Niveau / Expérience gagnée / Kamas / Butin » (« Butin » à une faute
    près, avec « Niveau », « Kamas » ou « Expérience » sur la ligne, ou sous « GAGNANTS ») et « PERDANTS ». Ils donnent
    la colonne Butin, la colonne des noms, la bande des gagnants et l'échelle (hauteur du texte). Pas d'en-tête : ce
@@ -146,7 +147,8 @@ des images synthétiques (`make-chat.mjs`), et leurs lignes dans `src/farm/fixtu
 
 ## Réutilisé par les Songes (drops de légende)
 
-`readCombat(zone, refs, chars, ocr, opts)` accepte des réglages facultatifs, sans effet sur le Farm (défauts) :
+Même moteur (`src/lib/loot/`), mode `SONGES_MODE`. `readCombat(zone, refs, chars, ocr, opts)` accepte des réglages
+facultatifs, sans effet sur le Farm (`FARM_MODE`, défauts) :
 `allRows` (butin de toutes les lignes des gagnants, chaque trouvaille porte `char`, le perso reconnu ou null),
 `qty: false` (pas d'OCR de quantité par icône) et `prefilter` (les références d'une tout autre teinte ne sont pas
 comparées : la pénalité de teinte borne leur score sous `MATCH_MIN − MATCH_MARGIN`, la décision est la même).

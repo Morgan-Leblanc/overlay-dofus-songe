@@ -1,5 +1,5 @@
 import { dropsOf, isLegendName, legendItems, legendRefs, type LegendItem } from './legendDrops';
-import type { CombatReading, Img } from '../farm/loot';
+import type { CombatReading, Img } from '../lib/loot';
 import type { Legend } from './legends';
 
 const L = (name: string, icon: number): Legend => ({ name, img: `https://api.dofusdb.fr/img/items/${icon}.png`, key: name.toLowerCase() });

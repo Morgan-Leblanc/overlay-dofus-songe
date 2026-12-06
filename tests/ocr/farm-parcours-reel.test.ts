@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createWorker, type Worker } from 'tesseract.js';
 import { readPng } from '../../src/masque-chat/png.test-util';
-import { crop, readCombat, type CombatOcr, type Img, type OcrRow } from '../../src/farm/loot';
+import { crop, readCombat, type CombatOcr, type Img, type OcrRow } from '../../src/lib/loot';
 import { FarmTracker, type CombatRead } from '../../src/farm/tracker';
 import { DEFAULTS, type FarmItem, type FarmState } from '../../src/farm/model';
 import type { Gain } from '../../src/farm/parse';

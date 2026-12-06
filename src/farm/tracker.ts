@@ -1,12 +1,12 @@
 // Comptage automatique de l'overlay Farm : à chaque capture du jeu (voir captureLoop), on lit la ou les zones cadrées
 // (le chat), on ne garde que les lignes nouvelles (ChatFollower) et on y cherche les gains des items suivis.
-// Le butin des combats n'est pas écrit dans le chat : si la fenêtre de fin de combat est cadrée, on y reconnaît les
-// icônes des items suivis (loot.ts), une fois par combat (CombatFollower).
+// Le butin des combats n'est pas écrit dans le chat : la fenêtre de fin de combat (zone cadrée, sinon toute la capture)
+// est lue par le moteur de butin commun aux Songes (src/lib/loot/, FightWatch), une fois par combat.
 import { ObsCaptureLoop, loopProblem, pickSource, type LoopDeps, type LoopSnapshot } from '../overlay/captureLoop';
 import type { OcrEngine } from '../overlay/ocr';
 import type { Region } from '../forge/ocr';
-import { combatReader, loadIcon, readZones } from './ocr';
-import { CombatFollower, type CombatReading, type IconRef, type Img } from './loot';
+import { readZones } from './ocr';
+import { FightWatch, FARM_MODE, WHOLE_CAPTURE, type CombatRead as LootRead, type Img } from '../lib/loot';
 import { ChatFollower } from './chat';
 import { gainsIn, type Gain } from './parse';
 import type { FarmItem, FarmState } from './model';
@@ -43,12 +43,9 @@ export interface FarmDeps extends LoopDeps {
   loadIcon?: (url: string) => Promise<Img | null>;
 }
 
-export type CombatRead = (imageData: string, engine: OcrEngine, region: Region, refs: IconRef<FarmItem>[], chars: string[]) => Promise<CombatReading<FarmItem> | null>;
+export type CombatRead = LootRead<FarmItem>;
 
 const zonesKey = (r: Region[]) => JSON.stringify(r);
-
-/** Toute la capture du jeu, quand la fenêtre de fin de combat n'est pas cadrée. */
-const WHOLE_CAPTURE: Region = { x: 0, y: 0, w: 1, h: 1 };
 
 export class FarmTracker extends ObsCaptureLoop {
   private followers: ChatFollower[] = [];
@@ -56,17 +53,13 @@ export class FarmTracker extends ObsCaptureLoop {
   private lines = 0;
   private seenAt = 0;
   private gainAt = 0;
-  private fights: CombatFollower<FarmItem> | null = null;
-  private combatZone = '';
   private combatAt = 0;
   private combat = '';
-  private readFight: CombatRead;
-  /** Icônes des items suivis, par adresse : en cours de chargement (undefined), chargée, ou introuvable (null). */
-  private icons = new Map<string, Img | null | undefined>();
+  private fights: FightWatch<FarmItem>;
 
   constructor(private deps: FarmDeps) {
     super(deps);
-    this.readFight = deps.readCombat ?? combatReader();
+    this.fights = new FightWatch<FarmItem>({ mode: FARM_MODE, iconOf: (i) => i.img || undefined, read: deps.readCombat, loadIcon: deps.loadIcon });
   }
 
   protected settings() { return this.deps.getState(); }
@@ -106,34 +99,12 @@ export class FarmTracker extends ObsCaptureLoop {
     }
   }
 
-  /** Les icônes des items suivis, une fois toutes chargées (null tant qu'il en manque : pas de comparaison partielle). */
-  private refs(items: FarmItem[]): IconRef<FarmItem>[] | null {
-    let pending = false;
-    const refs: IconRef<FarmItem>[] = [];
-    for (const item of items) {
-      if (!item.img) continue;
-      if (!this.icons.has(item.img)) {
-        this.icons.set(item.img, undefined);
-        void (this.deps.loadIcon ?? loadIcon)(item.img).then((img) => this.icons.set(item.img, img), () => this.icons.set(item.img, null));
-      }
-      const icon = this.icons.get(item.img);
-      if (icon === undefined) pending = true;
-      else if (icon) refs.push({ item, icon });
-    }
-    return pending ? null : refs;
-  }
-
   private async readCombat(imageData: string, engine: OcrEngine, now: number, region: Region) {
     const s = this.deps.getState();
-    if (zonesKey([region]) !== this.combatZone || !this.fights) {
-      this.combatZone = zonesKey([region]);
-      this.fights = new CombatFollower<FarmItem>(s.lastFight);
-    }
-    const refs = this.refs(s.items);
+    const refs = this.fights.refs(s.items);
     if (!refs) return;
-    const reading = await this.readFight(imageData, engine, region, refs, this.deps.getChars?.() ?? []);
-    if (reading) this.combatAt = now;
-    const fight = this.fights.push(reading);
+    const { seen, fight } = await this.fights.tick(imageData, engine, region, refs, this.deps.getChars?.() ?? [], s.lastFight);
+    if (seen) this.combatAt = now;
     if (!fight || this.disposed) return;
     const gains: Gain<FarmItem>[] = fight.loot.map((l) => ({ item: l.item, qty: l.qty, line: `Butin de ${l.row} : ${l.qty} × ${l.item.name}` }));
     this.combat = gains.length ? gains.map((g) => `${g.qty} × ${g.item.name}`).join(', ')

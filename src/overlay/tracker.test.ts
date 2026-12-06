@@ -4,7 +4,7 @@ import { DEFAULTS, type OverlayState } from './model';
 import { createFakeSocket, FakeSocket, flush } from '../test/fakeObs';
 import type { Legend } from './legends';
 import type { LegendDrop, LegendItem } from './legendDrops';
-import type { CombatReading, IconRef, Img } from '../farm/loot';
+import type { CombatReading, IconRef, Img } from '../lib/loot';
 
 const INPUTS = {
   inputs: [

@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createWorker, type Worker } from 'tesseract.js';
 import { readPng } from '../../src/masque-chat/png.test-util';
-import { CombatFollower, crop, findIcons, readCombat, windowBox, MATCH_MIN, type CombatOcr, type Img, type IconRef, type OcrRow } from '../../src/farm/loot';
+import { CombatFollower, crop, findIcons, readCombat, windowBox, MATCH_MIN, type CombatOcr, type Img, type IconRef, type OcrRow } from '../../src/lib/loot';
 import type { Named } from '../../src/farm/match';
 import { encodePng } from './png';
 
