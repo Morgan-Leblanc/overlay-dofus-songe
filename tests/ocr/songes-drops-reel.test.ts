@@ -202,3 +202,42 @@ describe('Songes, parcours complet du suivi sur les vraies captures', () => {
     expect(s.drops).toEqual([]);
   }, 60_000);
 });
+
+// ---------- capture OBS plein écran : chaque légende à la taille réelle du jeu ----------
+
+/** Case Butin de la ligne de Tyrana dans obs-plein-ecran.png (1919 × 1076, fenêtre à l'échelle du jeu en 1080p). */
+const OBS_CELL: Box = { x0: 1200, y0: 246, x1: 1500, y1: 296 };
+const [OBS_FRAG] = findIcons(full, OBS_CELL, 40);
+
+/** La capture OBS avec le Fragment effacé et `icon` collée à la même taille que lui (la taille d'une icône en jeu). */
+function obsWithLegend(icon: Img): Img {
+  const size = Math.round(Math.max(OBS_FRAG.x1 - OBS_FRAG.x0, OBS_FRAG.y1 - OBS_FRAG.y0));
+  const data = new Uint8ClampedArray(full.data);
+  const bg = background(full, OBS_CELL);
+  for (let y = OBS_FRAG.y0 - 3; y < OBS_FRAG.y1 + 3; y++) for (let x = OBS_FRAG.x0 - 3; x < OBS_FRAG.x1 + 3; x++) data.set(bg, (y * full.width + x) * 4);
+  const small = downscale(icon, size);
+  const ox = Math.round((OBS_FRAG.x0 + OBS_FRAG.x1 - size) / 2), oy = Math.round((OBS_FRAG.y0 + OBS_FRAG.y1 - size) / 2);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const s = (y * size + x) * 4, o = ((oy + y) * full.width + ox + x) * 4, a = small.data[s + 3] / 255;
+    for (let c = 0; c < 3; c++) data[o + c] = small.data[s + c] * a + data[o + c] * (1 - a);
+  }
+  return { width: full.width, height: full.height, data };
+}
+
+describe('capture OBS plein écran, rien de cadré : chaque vraie légende dans le butin de Tyrana', () => {
+  it('le Fragment de la capture est bien trouvé (repère de taille)', () => {
+    expect(OBS_FRAG).toBeTruthy();
+    expect(OBS_FRAG.x1 - OBS_FRAG.x0).toBeGreaterThan(20);
+  });
+
+  it('les 30 légendes : chacune reconnue comme elle-même, mon drop (Tyrana), lecture complète sur toute la capture', async () => {
+    const results: string[] = [];
+    for (const target of ITEMS.filter((i) => i.isLegend)) {
+      const r = await readCombat(obsWithLegend(iconOf(target.legend.img)), REFS, ['Tyrana'], ocr, OPTS);
+      const drops = r ? dropsOf(r, ['Tyrana']) : [];
+      results.push(`${target.name}: ${drops.map((d) => `${d.legend.name}/${d.mine ? 'moi' : 'groupe'}`).join(',') || 'RIEN'} (${r?.loot[0]?.score.toFixed(3) ?? '-'})`);
+      expect(drops.map((d) => [d.legend.name, d.mine]), target.name).toEqual([[target.name, true]]);
+    }
+    console.log(results.join('\n'));
+  }, 120_000);
+});
