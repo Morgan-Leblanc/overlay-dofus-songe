@@ -5,6 +5,7 @@ import { FarmCard } from './components/FarmCard';
 import { FarmSettings } from './components/FarmSettings';
 import { Vitrine } from './components/Vitrine';
 import { VITRINE_SPACE } from './vitrine';
+import type { SharedLoop } from '../multi/sharedLoop';
 import { farmStyle, styleVars, useAtelierMessage, useFont, useStyleFile } from '../lib/style';
 
 /**
@@ -13,7 +14,12 @@ import { farmStyle, styleVars, useAtelierMessage, useFont, useStyleFile } from '
  * Avec `dock`, la page ne montre que le panneau (dock personnalisé d'OBS) : elle partage les compteurs avec la source
  * mais ne lit pas l'écran elle-même (une seule lecture, donc pas de double comptage).
  */
-export function Farm({ demo, myKey = null, dock = false }: { demo: boolean; myKey?: string | null; dock?: boolean }) {
+export function Farm({ demo, myKey = null, dock = false, shared, onPanel }: {
+  demo: boolean; myKey?: string | null; dock?: boolean;
+  /** Overlay multi (/multi) : connexion OBS et capture partagées avec les Songes et la forge. */
+  shared?: SharedLoop | null;
+  onPanel?: (open: boolean) => void;
+}) {
   const { state, update, setState } = useFarmState(demo);
   const atelier = useAtelierMessage('farm');
   const styleUrl = useFarmStyleUrl(demo ? null : myKey);
@@ -30,7 +36,8 @@ export function Farm({ demo, myKey = null, dock = false }: { demo: boolean; myKe
   }, []);
 
   useFarmDemo(demo, setState);
-  const { snap, reconnect, capture } = useFarmTrack(state, update, !demo && !dock);
+  const { snap, reconnect, capture } = useFarmTrack(state, update, !demo && !dock, shared);
+  useEffect(() => { onPanel?.(open); }, [open, onPanel]);
   const status = snap ? farmStatus(snap, state, now) : null;
   // vitrine : seulement s'il y a au moins une image à montrer, sinon la carte garde sa place habituelle
   const vitrine = look.vitrine && state.items.some((i) => i.img);

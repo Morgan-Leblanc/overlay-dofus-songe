@@ -84,7 +84,7 @@ export function Library() {
           <li><b>Colle l'adresse dans OBS</b><span>En source Navigateur, 580 × 1000.</span></li>
           <li><b>Active le serveur WebSocket d'OBS</b><span>Une fois par PC, pour tous les overlays. <a href="/aide">Le pas-à-pas</a>.</span></li>
         </ol>
-        <p className="muted soon">Tu joues sur les deux overlays Songes et Forgemagie ? L'option <a href="/aide#multi">Multi</a> les réunit dans une seule source OBS.</p>
+        <p className="muted soon">Tu utilises plusieurs overlays, Songes, Forgemagie et Farm ? L'option <a href="/aide#multi">Multi</a> les réunit dans une seule source OBS.</p>
         <p className="muted soon">Il te manque un overlay pour ton stream ? D'autres arrivent : dis-nous lequel.</p>
       </div>
     </Layout>

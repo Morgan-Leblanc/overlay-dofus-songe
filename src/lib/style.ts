@@ -100,22 +100,47 @@ function normalize<T extends Record<string, unknown>>(schema: Record<string, Fie
 }
 export const songesStyle = (raw: unknown) => normalize(SONGES_SCHEMA, SONGES_STYLE, raw);
 
+/** Les overlays réunis dans l'overlay multi, dans l'ordre de priorité par défaut (les écrans de donjon et de forge avant le farm). */
+export const MULTI_MODES = ['songes', 'forge', 'farm'] as const;
+export type MultiMode = (typeof MULTI_MODES)[number];
+export const DEFAULT_ORDER = MULTI_MODES.join(',');
+
 /** Overlay multi : ce qu'il montre par défaut, qui passe en premier, comment il bascule. */
 export const MULTI_SCHEMA = {
-  defaultMode: { t: 'enum', values: ['songes', 'forge', 'rien'] },
-  priority: { t: 'enum', values: ['songes', 'forge'] },
+  defaultMode: { t: 'enum', values: [...MULTI_MODES, 'rien'] },
   transition: { t: 'enum', values: ['fondu', 'glisse', 'aucune'] },
   backSec: { t: 'num', min: 2, max: 30 },
 } satisfies Record<string, Field>;
 export interface MultiStyle {
-  defaultMode: 'songes' | 'forge' | 'rien';
-  priority: 'songes' | 'forge';
+  defaultMode: MultiMode | 'rien';
+  /**
+   * Ordre de priorité quand plusieurs écrans sont lus en même temps, du premier au dernier (« songes,forge,farm »).
+   * Gardé en texte : le serveur n'enregistre que des valeurs simples (api/_lib.js, cleanStyle).
+   */
+  order: string;
   transition: 'fondu' | 'glisse' | 'aucune';
   /** Secondes sans voir un écran avant de revenir à l'overlay par défaut. */
   backSec: number;
 }
-export const MULTI_STYLE: MultiStyle = { defaultMode: 'songes', priority: 'songes', transition: 'fondu', backSec: 6 };
-export const multiStyle = (raw: unknown) => normalize(MULTI_SCHEMA, MULTI_STYLE as unknown as Record<string, unknown>, raw) as unknown as MultiStyle;
+export const MULTI_STYLE: MultiStyle = { defaultMode: 'songes', order: DEFAULT_ORDER, transition: 'fondu', backSec: 6 };
+
+/** L'ordre de priorité, à partir du texte enregistré ; un ordre invalide redonne celui par défaut. */
+export function parseOrder(raw: unknown): MultiMode[] {
+  const parts = typeof raw === 'string' ? raw.split(',').map((p) => p.trim()) : [];
+  const ok = parts.length === MULTI_MODES.length && MULTI_MODES.every((m) => parts.includes(m));
+  return ok ? (parts as MultiMode[]) : [...MULTI_MODES];
+}
+
+/**
+ * Réglages du multi, validés. Les anciens réglages (deux overlays) avaient une seule `priority` : « forge » devient
+ * l'ordre forge > songes > farm, le reste l'ordre par défaut.
+ */
+export function multiStyle(raw: unknown): MultiStyle {
+  const base = normalize(MULTI_SCHEMA, MULTI_STYLE as unknown as Record<string, unknown>, raw) as unknown as MultiStyle;
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const order = 'order' in src ? parseOrder(src.order) : src.priority === 'forge' ? ['forge', 'songes', 'farm'] : [...MULTI_MODES];
+  return { ...base, order: order.join(',') };
+}
 export const forgeStyle = (raw: unknown) => normalize(FORGE_SCHEMA, FORGE_STYLE, raw);
 export const farmStyle = (raw: unknown) => normalize(FARM_SCHEMA, FARM_STYLE, raw);
 
@@ -165,7 +190,7 @@ export function useFont(font: FontId) {
 /** Message envoyé par l'atelier à l'aperçu (iframe de l'overlay avec ?atelier=1). `kind` : l'overlay visé (aperçu multi). */
 export interface AtelierMessage { type: 'atelier'; kind?: StyleKind; style: Record<string, unknown>; back: string | null; front: string | null }
 /** Aperçu multi : ses réglages, et l'overlay à montrer (la page simule la bascule). */
-export interface MultiMessage { type: 'atelier-multi'; style: Record<string, unknown>; show: 'songes' | 'forge' }
+export interface MultiMessage { type: 'atelier-multi'; style: Record<string, unknown>; show: MultiMode }
 
 export const isAtelier = () => new URLSearchParams(location.search).get('atelier') === '1';
 

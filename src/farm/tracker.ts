@@ -15,6 +15,11 @@ export interface FarmSnapshot extends LoopSnapshot {
   lines: number;
   /** Dernière capture où la zone a donné du texte (0 : jamais). */
   seenAt: number;
+  /**
+   * Dernière capture où un gain nouveau a été compté (0 : jamais). Pour l'overlay multi, c'est ce qui compte
+   * comme « écran du farm vu » : le chat est toujours à l'écran, seule l'activité dit qu'on farme.
+   */
+  gainAt: number;
 }
 
 export interface FarmDeps extends LoopDeps {
@@ -31,13 +36,14 @@ export class FarmTracker extends ObsCaptureLoop {
   private zones = '';
   private lines = 0;
   private seenAt = 0;
+  private gainAt = 0;
 
   constructor(private deps: FarmDeps) { super(deps); }
 
   protected settings() { return this.deps.getState(); }
 
   snapshot(): FarmSnapshot {
-    return { ...this.loopSnapshot(), lines: this.lines, seenAt: this.seenAt };
+    return { ...this.loopSnapshot(), lines: this.lines, seenAt: this.seenAt, gainAt: this.gainAt };
   }
 
   /** Mode « nourri de l'extérieur » (boucle partagée, tests). */
@@ -59,7 +65,10 @@ export class FarmTracker extends ObsCaptureLoop {
       const fresh = this.followers[i]?.push(lines);
       if (fresh?.size) gains.push(...gainsIn(lines, fresh, this.deps.getState().items));
     });
-    if (gains.length && !this.disposed) this.deps.onGains(gains);
+    if (gains.length && !this.disposed) {
+      this.gainAt = now;
+      this.deps.onGains(gains);
+    }
   }
 }
 

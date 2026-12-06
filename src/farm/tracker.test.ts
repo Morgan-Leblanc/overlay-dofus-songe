@@ -27,6 +27,25 @@ describe('FarmTracker', () => {
     expect(onGains.mock.calls[0][0].map((g: { item: { id: number }; qty: number }) => [g.item.id, g.qty])).toEqual([[BLE.id, 5]]);
   });
 
+  it('overlay multi : « vu » (gainAt) seulement quand un gain nouveau est compté, pas parce que le chat est lu', async () => {
+    let screenLines: string[] = CHAT_START;
+    const t = new FarmTracker({ getState: () => ({ ...DEFAULTS, items: ITEMS, regions: [region] }), onGains: () => {},
+      read: async (_img, _e, regions) => regions.map(() => screenLines) });
+    let at = 10;
+    const showAt = async (lines: string[]) => { screenLines = lines; await t.feed('img', engine, at++); await t.feed('img', engine, at++); };
+    await showAt(CHAT_START);
+    expect(t.snapshot().seenAt).toBe(11);   // le chat est lu…
+    expect(t.snapshot().gainAt).toBe(0);    // …mais rien n'est compté : le farm ne réclame pas l'écran
+    await showAt([...CHAT_START, '[14:02] Vous avez obtenu 5 Blé.']);
+    expect(t.snapshot().gainAt).toBe(13);
+    await showAt(screenLines);              // mêmes lignes : pas de nouveau gain, gainAt ne bouge pas
+    expect(t.snapshot().gainAt).toBe(13);
+    expect(t.snapshot().seenAt).toBe(15);
+    await showAt([...screenLines, '[14:03] Vous avez obtenu 2 Lin.']);   // pas un item suivi
+
+    expect(t.snapshot().gainAt).toBe(13);
+  });
+
   it('rien sans zone, sans item ou avec le comptage coupé ; recadrer repart de zéro', async () => {
     const { onGains, show, set } = setup({ regions: [] });
     await show(CHAT_START);
@@ -40,7 +59,7 @@ describe('FarmTracker', () => {
   });
 
   it('ligne « Suivi auto » : consignes précises', () => {
-    const snap = { connected: true, ocrReady: true, error: '', sources: ['Dofus'], source: 'Dofus', activeSince: 1, lines: 6, seenAt: 1000 };
+    const snap = { connected: true, ocrReady: true, error: '', sources: ['Dofus'], source: 'Dofus', activeSince: 1, lines: 6, seenAt: 1000, gainAt: 0 };
     expect(farmStatus(snap, { ...DEFAULTS, items: ITEMS }, 2000).text).toMatch(/Cadre la zone du chat/);
     expect(farmStatus(snap, { ...DEFAULTS, regions: [region] }, 2000).text).toMatch(/Ajoute au moins un item/);
     const ok = farmStatus(snap, { ...DEFAULTS, items: ITEMS, regions: [region] }, 2000);

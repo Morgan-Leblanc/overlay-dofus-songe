@@ -30,12 +30,12 @@ export function Aide() {
         <a className="btn ghost" href="#obs">Le serveur WebSocket d'OBS</a>
         <a className="btn ghost" href="#songes">Songes Infinis</a>
         <a className="btn ghost" href="#forge">Forgemagie</a>
-        <a className="btn ghost" href="#multi">Les deux dans une source</a>
+        <a className="btn ghost" href="#multi">Tous dans une source</a>
         <a className="btn ghost" href="#farm">Farm</a>
         <a className="btn ghost" href="#masque-chat">Masque du chat</a>
       </nav>
 
-      <h2 id="obs">Brancher OBS (une fois par PC, pour les deux overlays)</h2>
+      <h2 id="obs">Brancher OBS (une fois par PC, pour tous les overlays)</h2>
       <p>Les overlays suivent le jeu tout seuls : ils demandent à OBS une image de ta capture et y lisent le texte. Rien à installer, mais il faut ouvrir la porte d'OBS.</p>
       <ol>
         <li>Dans OBS, ouvre <b>Outils &gt; Paramètres du serveur WebSocket</b>.</li>
@@ -82,14 +82,14 @@ export function Aide() {
       <h3>Si ça ne suit pas</h3>
       <dl className="fix">{FORGE_FIXES.map(([t, d]) => [<dt key={t}>{t}</dt>, <dd key={t + 'd'}>{d}</dd>])}</dl>
 
-      <h2 id="multi">Les deux dans une seule source</h2>
-      <p>L'overlay multi (onglet <a href="/reglages?o=multi">Multi</a> de Mon overlay) remplace les deux sources : elle montre le compteur des Songes par défaut, et la carte de forge quand ta fenêtre de forgemagie est lue.</p>
+      <h2 id="multi">Tous dans une seule source</h2>
+      <p>L'overlay multi (onglet <a href="/reglages?o=multi">Multi</a> de Mon overlay) réunit les Songes, la Forgemagie et le Farm dans une seule source : il montre le compteur des Songes par défaut, la carte de forge quand ta fenêtre de forgemagie est lue, et le farm quand un gain vient d'être compté dans le chat.</p>
       <ol>
-        <li>Dans OBS, une seule source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec l'adresse double. Retire les sources <code>/overlay</code> et <code>/forge</code> si tu les avais.</li>
-        <li>Branche OBS (ci-dessus) : le mot de passe se colle une fois, il sert aux deux.</li>
-        <li>Pour régler l'un ou l'autre : clic droit sur la source &gt; <b>Interagir</b>, survole l'overlay et choisis <b>Songes</b> ou <b>Forge</b> en bas à droite, puis clique dessus. Pense à cadrer la fenêtre de forgemagie côté Forge. <b>Auto</b> remet la bascule automatique.</li>
+        <li>Dans OBS, une seule source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec l'adresse du multi. Retire les sources <code>/overlay</code>, <code>/forge</code> et <code>/farm</code> si tu les avais.</li>
+        <li>Branche OBS (ci-dessus) : le mot de passe se colle une fois, il sert aux trois.</li>
+        <li>Pour régler l'un d'eux : clic droit sur la source &gt; <b>Interagir</b>, survole l'overlay et choisis <b>Songes</b>, <b>Forge</b> ou <b>Farm</b> en bas à droite, puis clique dessus. Pense à cadrer la fenêtre de forgemagie côté Forge et la zone du chat côté Farm. <b>Auto</b> remet la bascule automatique.</li>
       </ol>
-      <p className="muted">Dans l'onglet Multi, tu choisis l'overlay affiché par défaut (ou rien), lequel passe en premier si les deux sont à l'écran, la transition, et au bout de combien de secondes il revient au défaut.</p>
+      <p className="muted">Dans l'onglet Multi, tu choisis l'overlay affiché par défaut (ou rien), l'ordre de priorité si plusieurs sont à l'écran (par défaut Songes, puis Forge, puis Farm : le donjon et la forge passent avant le farm), la transition, et au bout de combien de secondes il revient au défaut. Le chat est toujours à l'écran : le farm ne prend la place qu'après un gain, et la rend une fois ce délai passé sans nouveau gain.</p>
 
       <h2 id="farm">Farm</h2>
       <p>L'overlay Farm affiche les ressources et consommables que tu farmes (jusqu'à 8), avec un compteur et un objectif facultatif pour chacun. Il compte tout seul en lisant les messages de gain dans le chat du jeu (« Vous avez obtenu 12 Blé », « Vous avez récolté… », « +5 … »).</p>

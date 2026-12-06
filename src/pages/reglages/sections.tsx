@@ -127,22 +127,22 @@ export function ObsLink({ myKey, hasChars, hasImage }: { myKey: string; hasChars
   );
 }
 
-/** Overlay double : une seule source OBS qui montre les Songes ou la forge selon ce que lit la capture. */
+/** Overlay multi : une seule source OBS qui montre les Songes, la forge ou le farm selon ce que lit la capture. */
 export function MultiObsLink({ myKey }: { myKey: string }) {
   const url = location.origin + '/multi?k=' + myKey;
   const [label, copy] = useCopy("Copier l'adresse double");
   return (
     <div className="card">
-      <p style={{ marginTop: 0 }}>Dans OBS : <b>une seule</b> source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, à la place des sources Songes et Forgemagie.</p>
+      <p style={{ marginTop: 0 }}>Dans OBS : <b>une seule</b> source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, à la place des sources Songes, Forgemagie et Farm.</p>
       <span className="url" data-testid="multi-obs-url">{url}</span>
       <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#multi">Comment ça bascule</a></div>
     </div>
   );
 }
 
-/** Sous le lien OBS d'un overlay : l'overlay multi, pour qui fait les deux. */
+/** Sous le lien OBS d'un overlay : l'overlay multi, pour qui en utilise plusieurs. */
 export function MultiHint() {
-  return <p className="muted">Tu fais les Songes et la forgemagie ? <a href="/reglages?o=multi">L'overlay multi</a> les met dans une seule source.</p>;
+  return <p className="muted">Tu utilises plusieurs overlays (Songes, forgemagie, farm) ? <a href="/reglages?o=multi">L'overlay multi</a> les met dans une seule source.</p>;
 }
 
 /** Forgemagie : le lien OBS de l'overlay, avec la même clé que le compteur. */

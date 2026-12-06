@@ -1,11 +1,11 @@
-/* Overlay multi : les deux overlays l'un sur l'autre, un seul visible. Transition au choix (onglet Multi). */
+/* Overlay multi : les overlays (Songes, Forge, Farm) les uns sur les autres, un seul visible. Transition au choix (onglet Multi). */
 .multi-layer { transition: opacity .5s ease, transform .5s ease, visibility .5s; }
 .multi-layer.off { opacity: 0; visibility: hidden; pointer-events: none; }
 .multi.t-glisse .multi-layer > #app { transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 .multi.t-glisse .multi-layer.off > #app { transform: translateY(40px); }
 .multi.t-aucune .multi-layer, .multi.t-aucune .multi-layer > #app { transition: none; }
 
-/* Sélecteur Auto / Songes / Forge : invisible à l'antenne, il n'apparaît qu'au survol (Interagir dans OBS). */
+/* Sélecteur Auto / Songes / Forge / Farm : invisible à l'antenne, il n'apparaît qu'au survol (Interagir dans OBS). */
 .multi-switch { position: fixed; z-index: 50; right: 8px; bottom: 8px; display: flex; gap: 2px; padding: 3px; border-radius: 9px;
   background: rgba(10, 12, 18, .86); opacity: 0; transition: opacity .2s; }
 body:hover .multi-switch, .multi-switch:focus-within { opacity: 1; }

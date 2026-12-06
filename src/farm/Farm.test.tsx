@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Farm } from './Farm';
 import { STORAGE_KEY } from './model';
 import { forgetSearches } from './dofusdb';
+import { FarmTracker } from './tracker';
+import { SharedLoop } from '../multi/sharedLoop';
+import { ObsClient } from '../overlay/obs';
+import { createFakeSocket } from '../test/fakeObs';
 
 const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 const open = () => { fireEvent.click(screen.getByTestId('farm-card')); return screen.getByRole('form', { name: 'Réglages' }); };
@@ -60,5 +64,41 @@ describe('Farm', () => {
     const form = screen.getByRole('form', { name: 'Réglages' });
     expect(within(form).getByLabelText('Compteur Blé')).toHaveValue(3);
     expect(within(form).queryByRole('button', { name: /Cadrer/ })).toBeNull();
+  });
+
+  it('overlay multi : inscrit sur la boucle partagée (pas sa propre boucle), « vu » au dernier gain, panneau signalé', () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ obsPass: 'secret-farm', items: [{ id: 289, name: 'Blé', count: 3 }] }));
+      const shared = new SharedLoop({ createClient: (o) => new ObsClient({ ...o, createSocket: createFakeSocket }), loadOcr: async () => ({ recognize: async () => '' }) });
+      const register = vi.spyOn(shared, 'register');
+      const own = vi.spyOn(FarmTracker.prototype, 'tick');
+      const onPanel = vi.fn();
+      const { unmount } = render(<Farm demo={false} shared={shared} onPanel={onPanel} />);
+      expect(register).toHaveBeenCalledWith('farm', expect.anything());
+      expect(shared.seenAt('farm')).toBe(0);
+      act(() => { vi.advanceTimersByTime(3100); });
+      expect(own).not.toHaveBeenCalled();            // la capture vient de la boucle commune
+      expect(shared.current()?.obsPass).toBe('secret-farm');   // connexion OBS partagée
+      // « vu » pour le multi = dernier gain compté (pas « chat lu »)
+      const tracker = (window as unknown as { __farm: FarmTracker }).__farm;
+      vi.spyOn(tracker, 'snapshot').mockReturnValue({ ...tracker.snapshot(), seenAt: 500, gainAt: 1234 });
+      expect(shared.seenAt('farm')).toBe(1234);
+      fireEvent.click(screen.getByTestId('farm-card'));
+      expect(onPanel).toHaveBeenLastCalledWith(true);
+      unmount();
+      expect(shared.seenAt('farm')).toBe(0);         // désinscrit
+      shared.dispose();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('seul (/farm) : sa propre boucle, comme avant', () => {
+    vi.useFakeTimers();
+    try {
+      const own = vi.spyOn(FarmTracker.prototype, 'tick');
+      render(<Farm demo={false} />);
+      act(() => { vi.advanceTimersByTime(1600); });
+      expect(own).toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
 });

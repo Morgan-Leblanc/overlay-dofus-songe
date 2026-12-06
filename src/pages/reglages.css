@@ -81,11 +81,17 @@ input[type=file] { display: none; }
 }
 @media (max-width: 560px) { .slider { grid-template-columns: 1fr 56px; } .slider span { grid-column: 1 / -1; } }
 
-/* onglet Multi : la bascule, puis les deux ateliers en onglets ; un seul aperçu (celui du multi) */
+/* onglet Multi : la bascule, puis les trois ateliers en onglets ; un seul aperçu (celui du multi) */
 .atelier.solo { display: block; }
 .multi-atelier .multi-tabs { margin: 26px 0 14px; }
 .multi-row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; margin: 10px 0; }
 .multi-row > span { font-size: 14.5px; }
+.multi-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 320px; }
+.multi-order li { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.multi-order b { font-variant-numeric: tabular-nums; color: var(--soft); }
+.multi-order li:first-child b { color: var(--anis); }
+.multi-order button { min-width: 34px; padding: 4px 8px; }
+.multi-order button:disabled { opacity: .3; cursor: default; }
 .multi-preview { position: sticky; top: 20px; display: grid; gap: 8px; }
 .multi-preview .atelier-preview { position: relative; top: 0; }
 @media (max-width: 980px) { .multi-preview { position: relative; top: 0; order: -1; } }

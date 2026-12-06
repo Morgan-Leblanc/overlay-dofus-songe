@@ -3,6 +3,7 @@ import { applyGains, DEMO_STATE, demoStep, loadSaved, normalize, parseSaved, sav
 import { FarmTracker, TICK_MS, type FarmSnapshot } from './tracker';
 import { searchItems, MIN_QUERY, slugQuery, type CategoryFilter, type ItemInfo } from './dofusdb';
 import { onImages } from '../lib/api';
+import { useSharedObs, type Reader, type SharedLoop } from '../multi/sharedLoop';
 
 export type FarmPatch = Partial<FarmState> | ((s: FarmState) => Partial<FarmState>);
 
@@ -47,8 +48,12 @@ export function useFarmDemo(enabled: boolean, setState: (f: (s: FarmState) => Fa
   }, [enabled, setState]);
 }
 
-/** Fait tourner le comptage automatique ; renvoie son état et de quoi capturer l'écran pour le cadrage. */
-export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, enabled: boolean) {
+/**
+ * Fait tourner le comptage automatique ; renvoie son état et de quoi capturer l'écran pour le cadrage.
+ * Avec `shared` (overlay multi), la capture vient de la boucle commune : le farm y est inscrit comme suivi, et il y
+ * compte comme « vu » à chaque gain nouveau (le chat, lui, est toujours à l'écran).
+ */
+export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, enabled: boolean, shared?: SharedLoop | null) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const tracker = useRef<FarmTracker | null>(null);
@@ -61,11 +66,18 @@ export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, e
     });
     tracker.current = t;
     (window as unknown as { __farm: FarmTracker }).__farm = t;   // débogage depuis la console d'OBS
+    if (shared) {
+      const reader: Reader = { feed: (img, engine, now) => t.feed(img, engine, now), snapshot: () => ({ seenAt: t.snapshot().gainAt }) };
+      const off = shared.register('farm', reader);
+      const id = setInterval(() => setSnap({ ...t.snapshot(), ...shared.loopSnapshot() }), TICK_MS);
+      return () => { clearInterval(id); off(); t.dispose(); tracker.current = null; };
+    }
     const id = setInterval(() => { void t.tick(); setSnap(t.snapshot()); }, TICK_MS);
     return () => { clearInterval(id); t.dispose(); tracker.current = null; };
-  }, [enabled, update]);
-  const reconnect = useCallback(() => tracker.current?.reset(), []);
-  const capture = useCallback(() => tracker.current?.capture() ?? Promise.resolve(null), []);
+  }, [enabled, update, shared]);
+  useSharedObs(enabled ? shared : null, state, update);
+  const reconnect = useCallback(() => (shared ?? tracker.current)?.reset(), [shared]);
+  const capture = useCallback(() => (shared ?? tracker.current)?.capture() ?? Promise.resolve(null), [shared]);
   return { snap, reconnect, capture };
 }
 

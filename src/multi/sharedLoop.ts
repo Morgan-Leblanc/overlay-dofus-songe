@@ -1,10 +1,11 @@
-// Mode double overlay (/multi) : une seule connexion OBS et une seule capture par passage, lue par les deux suivis
-// (bandeau des Songes, puis fenêtre de forgemagie cadrée).
+// Overlay multi (/multi) : une seule connexion OBS et une seule capture par passage, lue par chaque suivi
+// (bandeau des Songes, fenêtre de forgemagie cadrée, zone du chat du farm).
 import { useEffect, useRef } from 'react';
 import { ObsCaptureLoop, type LoopDeps, type ObsSettings } from '../overlay/captureLoop';
 import type { OcrEngine } from '../overlay/ocr';
+import type { MultiMode } from '../lib/style';
 
-/** Un suivi branché sur la boucle partagée (AutoTracker, ForgeTracker). */
+/** Un suivi branché sur la boucle partagée (AutoTracker, ForgeTracker, FarmTracker). */
 export interface Reader {
   feed(imageData: string, engine: OcrEngine, now: number): Promise<void>;
   snapshot(): { seenAt: number };
@@ -16,7 +17,9 @@ const same = (a: ObsSettings, b: ObsSettings) => OBS_KEYS.every((k) => a[k] === 
 
 export class SharedLoop extends ObsCaptureLoop {
   private readers = new Map<string, Reader>();
-  /** Connexion OBS commune aux deux overlays (null : aucun ne l'a encore donnée). */
+  /** Durée de la dernière lecture de chaque suivi, en ms (débogage depuis la console d'OBS : __multi.timings()). */
+  private lastMs: Record<string, number> = {};
+  /** Connexion OBS commune aux overlays (null : aucun ne l'a encore donnée). */
   private obs: ObsSettings | null = null;
 
   constructor(deps: LoopDeps = {}) { super(deps); }
@@ -43,46 +46,55 @@ export class SharedLoop extends ObsCaptureLoop {
 
   register(name: string, r: Reader): () => void {
     this.readers.set(name, r);
-    return () => { if (this.readers.get(name) === r) this.readers.delete(name); };
+    return () => { if (this.readers.get(name) === r) { this.readers.delete(name); delete this.lastMs[name]; } };
   }
 
   /** Dernière fois que ce suivi a reconnu son écran (0 : jamais). */
   seenAt(name: string) { return this.readers.get(name)?.snapshot().seenAt ?? 0; }
 
+  /** Durées de la dernière capture lue : par suivi, et au total (à comparer à l'intervalle entre deux passages). */
+  timings(): { total: number; readers: Record<string, number> } {
+    const readers = { ...this.lastMs };
+    return { total: Object.values(readers).reduce((t, ms) => t + ms, 0), readers };
+  }
+
   protected async handle(imageData: string, engine: OcrEngine, now: number) {
-    // une lecture ratée d'un côté ne doit pas empêcher l'autre de lire
-    for (const r of this.readers.values()) {
+    // une lecture ratée d'un côté ne doit pas empêcher les autres de lire
+    for (const [name, r] of this.readers) {
+      const t0 = performance.now();
       try { await r.feed(imageData, engine, now); } catch { /* lecture suivante au prochain passage */ }
+      this.lastMs[name] = Math.round(performance.now() - t0);
     }
   }
 }
 
-export type MultiMode = 'songes' | 'forge';
+export type { MultiMode };
 
 /** Réglages de bascule (onglet Multi de la page Mon overlay). */
 export interface SwitchRules {
   defaultMode: MultiMode | 'rien';
-  priority: MultiMode;
+  /** Ordre de priorité quand plusieurs écrans sont lus, du premier au dernier. */
+  order: readonly MultiMode[];
   /** Un écran compte comme « vu » pendant ce délai après sa dernière lecture. */
   holdMs: number;
 }
 
 /**
- * Quel overlay montrer (null : rien). L'écran lu dans la capture gagne, la priorité départage les deux ;
- * sinon l'overlay par défaut. Sans suivi actif on ne sait pas où est le joueur : l'overlay par défaut
+ * Quel overlay montrer (null : rien). L'écran lu dans la capture gagne, l'ordre de priorité départage ;
+ * sinon l'overlay par défaut. `seen` : dernière fois que chaque suivi a reconnu son écran (pour le farm, son dernier gain).
+ * Sans suivi actif on ne sait pas où est le joueur : l'overlay par défaut
  * (les Songes si le défaut est « rien », pour ne pas laisser la source vide).
  */
-export function pickMode(now: number, songesSeen: number, forgeSeen: number, active: boolean, rules: SwitchRules): MultiMode | null {
+export function pickMode(now: number, seen: Partial<Record<MultiMode, number>>, active: boolean, rules: SwitchRules): MultiMode | null {
   const fallback = rules.defaultMode === 'rien' ? null : rules.defaultMode;
   if (!active) return fallback ?? 'songes';
-  const seen = { songes: !!songesSeen && now - songesSeen < rules.holdMs, forge: !!forgeSeen && now - forgeSeen < rules.holdMs };
-  const order: MultiMode[] = rules.priority === 'forge' ? ['forge', 'songes'] : ['songes', 'forge'];
-  return order.find((m) => seen[m]) ?? fallback;
+  const fresh = (m: MultiMode) => { const t = seen[m] ?? 0; return !!t && now - t < rules.holdMs; };
+  return rules.order.find(fresh) ?? fallback;
 }
 
 /**
  * Branche le panneau d'un overlay sur la connexion commune : une modification faite dans ce panneau devient
- * la connexion des deux, et celle faite dans l'autre panneau est recopiée ici.
+ * la connexion de tous, et celle faite dans un autre panneau est recopiée ici.
  */
 export function useSharedObs(shared: SharedLoop | null | undefined, state: ObsSettings, update: (p: Partial<ObsSettings>) => void) {
   const first = useRef(true);

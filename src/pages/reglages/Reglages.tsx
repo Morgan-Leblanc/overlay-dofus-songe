@@ -40,7 +40,7 @@ const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgem
 const TITLES: Record<Kind, [string, string]> = {
   songes: ['Mon overlay Songes Infinis', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.'],
   forge: ['Mon overlay Forgemagie', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour de la carte.'],
-  multi: ['Mon overlay multi', 'Les Songes et la forgemagie dans une seule source OBS : il montre ce que tu fais en jeu.'],
+  multi: ['Mon overlay multi', 'Les Songes, la forgemagie et le farm dans une seule source OBS : il montre ce que tu fais en jeu.'],
   farm: ['Mon overlay Farm', 'Les ressources et consommables que tu farmes, comptés en lisant le chat du jeu, avec un objectif pour chacun.'],
 };
 const kindFromUrl = (): Kind => {
@@ -107,7 +107,7 @@ export function Reglages() {
           ) : (
             <>
               <h2>1. Mon overlay multi</h2>
-              <p className="muted">Quand il bascule, et l'apparence de chacun des deux overlays. L'aperçu à droite est ton overlay multi, en direct.</p>
+              <p className="muted">Quand il bascule, et l'apparence de chacun des trois overlays. L'aperçu à droite est ton overlay multi, en direct.</p>
               <MultiAtelier myKey={key} images={images} error={error} onImages={patch} />
               <div className="reg-rest">
                 <h2>2. Mon lien pour OBS</h2>
