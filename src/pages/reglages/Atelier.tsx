@@ -32,7 +32,7 @@ const SHOW: Record<StyleKind, [string, string][]> = {
   songes: [['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'], ['clawLeg', 'Légende dans les griffes'], ['fx', 'Animations']],
   forge: [['showLines', "Lignes de l'objet"], ['showJet', 'Jet'], ['showReliquat', 'Reliquat'], ['showRunes', 'Runes'], ['showExos', 'Exos'],
     ['showLastExo', 'Dernier exo'], ['fx', 'Animations']],
-  farm: [['showGoal', 'Objectif'], ['showBar', 'Barre de progression'], ['showIcons', 'Icônes'], ['showLevel', 'Niveau'], ['fx', 'Animation +N']],
+  farm: [['showGoal', 'Objectif'], ['showBar', 'Barre de progression'], ['showIcons', 'Icônes'], ['showLevel', 'Niveau'], ['vitrine', 'Vitrine des items'], ['fx', 'Animations']],
 };
 
 /** Champs des images : mêmes réglages, noms différents d'un overlay à l'autre. */

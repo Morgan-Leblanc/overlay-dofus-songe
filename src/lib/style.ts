@@ -52,6 +52,8 @@ export const FARM_SCHEMA = {
   ...COMMON,
   title: { t: 'text', max: 30 }, theme: { t: 'enum', values: ['parchemin', 'nuit'] }, layout: { t: 'enum', values: ['liste', 'grille'] },
   showGoal: { t: 'bool' }, showBar: { t: 'bool' }, showIcons: { t: 'bool' }, showLevel: { t: 'bool' },
+  /** Vitrine : les images des items suivis en éventail au-dessus de la carte. */
+  vitrine: { t: 'bool' },
 } satisfies Record<string, Field>;
 
 type ValueOf<F> = F extends { t: 'bool' } ? boolean : F extends { t: 'num' } ? number : string;
@@ -77,7 +79,7 @@ export const FORGE_STYLE: ForgeStyle = {
 
 export const FARM_STYLE: FarmStyle = {
   font: 'rubik', scale: 100, fx: true, ...COLORS_OFF,
-  title: 'Farm', theme: 'nuit', layout: 'liste', showGoal: true, showBar: true, showIcons: true, showLevel: false,
+  title: 'Farm', theme: 'nuit', layout: 'liste', showGoal: true, showBar: true, showIcons: true, showLevel: false, vitrine: false,
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;

@@ -89,3 +89,44 @@
 .calibrate .shot img { display: block; width: 100%; border-radius: 6px; pointer-events: none; }
 .calibrate .sel { position: absolute; border: 2px solid #e0b866; background: rgba(224, 184, 102, .15); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); }
 button:disabled { opacity: .45; cursor: default; }
+
+/* Vitrine (option de l'atelier) : les images des items en éventail au-dessus de la carte, comme le dragon des Songes
+   au-dessus du compteur. La vedette au centre garde le halo et les étincelles de la légende « dans les griffes ».
+   Uniquement transform / opacity ; immobile sans animations ou si le système le demande. */
+.vitrine { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 1;
+           --v-core: rgba(255, 244, 190, .85); --v-glow: rgba(79, 214, 224, .45); --v-spark: var(--u-accent, #4fd6e0); --v-floor: rgba(79, 214, 224, .4);
+           animation: hover 5s ease-in-out infinite alternate; }
+.vitrine.parchemin { --v-core: rgba(255, 246, 214, .9); --v-glow: rgba(224, 184, 102, .5); --v-spark: var(--u-accent, #e0b866); --v-floor: rgba(255, 220, 140, .45); }
+.v-floor { position: absolute; left: 50%; top: 122px; width: 500px; height: 40px; margin-left: -250px; border-radius: 50%;
+           background: radial-gradient(closest-side, var(--v-floor), transparent); }
+.v-slot { position: absolute; left: 50%; top: 0; }
+.v-float, .v-pop { position: absolute; inset: 0; }
+.v-float { animation: vFloat 4.2s ease-in-out var(--delay, 0s) infinite; }
+.v-slot img { width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .6s;
+              filter: drop-shadow(0 0 5px var(--v-core)) drop-shadow(0 5px 5px rgba(0, 0, 0, .55)); }
+.v-slot.ok img { opacity: 1; }
+.v-slot.echo.ok img { opacity: .62; }
+.v-slot:not(.hero) .v-float::before { content: ''; position: absolute; inset: -18%; border-radius: 50%;
+                                      background: radial-gradient(closest-side, var(--v-glow), transparent 75%); opacity: .55; }
+/* la vedette : halo qui respire et trois étincelles en orbite (même dessin que la légende tenue des Songes) */
+.v-slot.hero .v-float::before { content: ''; position: absolute; inset: -22%; border-radius: 50%;
+                                background: radial-gradient(closest-side, var(--v-core), var(--v-glow) 45%, transparent 72%); animation: heldGlow 2.6s ease-in-out infinite alternate; }
+.v-slot.hero .v-float { animation-name: heldFloat; animation-duration: 3.4s; }
+.v-slot.hero i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
+                 box-shadow: 0 0 8px 2px var(--v-spark); animation: vOrbit 4s linear infinite; }
+.v-slot.hero i:nth-of-type(2) { animation-duration: 5.5s; animation-direction: reverse; animation-delay: -2s; width: 4px; height: 4px; margin: -2px; }
+.v-slot.hero i:nth-of-type(3) { animation-duration: 7s; animation-delay: -4s; width: 4px; height: 4px; margin: -2px; }
+/* un gain compté : les images de l'item sautent et leur halo s'illumine un instant */
+.v-pop.on { animation: vPop .8s cubic-bezier(.2, 1.6, .4, 1); }
+.v-pop.on::after { content: ''; position: absolute; inset: -30%; border-radius: 50%; pointer-events: none;
+                   background: radial-gradient(closest-side, var(--v-core), transparent 70%); animation: vBurst .9s ease-out forwards; }
+@keyframes vFloat { 0%, 100% { transform: translateY(-3px) rotate(-2deg); } 50% { transform: translateY(3px) rotate(2deg); } }
+@keyframes vOrbit { from { transform: rotate(0) translateX(64px) scale(1); } 50% { transform: rotate(180deg) translateX(56px) scale(.5); } to { transform: rotate(360deg) translateX(64px) scale(1); } }
+@keyframes vPop { 0% { transform: scale(1); } 30% { transform: scale(1.16) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes vBurst { 0% { transform: scale(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.vitrine.still, .vitrine.still .v-float, .vitrine.still .v-float::before, .vitrine.still .v-pop, .vitrine.still .v-pop::after { animation: none; }
+.vitrine.still .hero i { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vitrine, .v-float, .v-float::before, .v-slot.hero .v-float, .v-slot.hero .v-float::before, .v-pop.on, .v-pop.on::after { animation: none; }
+  .v-slot.hero i { display: none; }
+}

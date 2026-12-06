@@ -3,6 +3,8 @@ import { useFarmDemo, useFarmState, useFarmStyleUrl, useFarmTrack } from './hook
 import { farmStatus } from './tracker';
 import { FarmCard } from './components/FarmCard';
 import { FarmSettings } from './components/FarmSettings';
+import { Vitrine } from './components/Vitrine';
+import { VITRINE_SPACE } from './vitrine';
 import { farmStyle, styleVars, useAtelierMessage, useFont, useStyleFile } from '../lib/style';
 
 /**
@@ -21,6 +23,7 @@ export function Farm({ demo, myKey = null, dock = false }: { demo: boolean; myKe
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const app = useRef<HTMLDivElement>(null);
+  const since = useRef(Date.now()).current;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(id);
@@ -29,6 +32,8 @@ export function Farm({ demo, myKey = null, dock = false }: { demo: boolean; myKe
   useFarmDemo(demo, setState);
   const { snap, reconnect, capture } = useFarmTrack(state, update, !demo && !dock);
   const status = snap ? farmStatus(snap, state, now) : null;
+  // vitrine : seulement s'il y a au moins une image à montrer, sinon la carte garde sa place habituelle
+  const vitrine = look.vitrine && state.items.some((i) => i.img);
 
   if (dock) {
     return (
@@ -41,7 +46,9 @@ export function Farm({ demo, myKey = null, dock = false }: { demo: boolean; myKe
 
   return (
     <div id="app" ref={app} className={open ? 'open' : undefined}>
-      <div className={'wrap farm-wrap' + (look.fx ? '' : ' no-fx-w')} data-testid="farm-wrap" style={{ ...styleVars(look), zoom: look.scale / 100 }}>
+      <div className={'wrap farm-wrap' + (look.fx ? '' : ' no-fx-w')} data-testid="farm-wrap"
+        style={{ ...styleVars(look), zoom: look.scale / 100, paddingTop: vitrine ? VITRINE_SPACE : undefined }}>
+        {vitrine && <Vitrine items={state.items} theme={look.theme} fx={look.fx} since={since} />}
         <FarmCard items={state.items} look={look} auto={!!status?.ok} onClick={demo ? undefined : () => setOpen((o) => !o)} />
       </div>
       {open && (
