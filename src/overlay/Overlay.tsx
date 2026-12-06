@@ -6,8 +6,8 @@ import { isAway, statusText } from './tracker';
 import { Counter } from './components/Counter';
 import { HeldLegend } from './components/HeldLegend';
 import { BigDrop, type DropTarget } from './components/BigDrop';
-import { saveChars } from '../lib/api';
-import { Settings } from './components/Settings';
+import { saveChars, saveStyle } from '../lib/api';
+import { Settings, type DisplayKey } from './components/Settings';
 import type { SharedLoop } from '../multi/sharedLoop';
 import { SONGES_SCHEMA, legacyLook, songesStyle, styleVars, useAtelierMessage, useFont, useStyleFile } from '../lib/style';
 
@@ -34,7 +34,9 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
   const mine = atelier ? { back: atelier.back, front: atelier.front, chars: [] } : stored;
   const styleRaw = useStyleFile(atelier ? null : stored?.style);
   const look = songesStyle(atelier ? atelier.style : styleRaw ?? legacyLook(SONGES_SCHEMA, saved as unknown as Record<string, unknown>));
-  const state = { ...saved, ...look };
+  // cases d'affichage cochées dans le panneau d'OBS : appliquées tout de suite, puis enregistrées sur la clé
+  const [display, setDisplay] = useState<Partial<Record<DisplayKey, boolean>>>({});
+  const state = { ...saved, ...look, ...display };
   useFont(look.font);
   const legends = useLegends(!demo);
   const [open, setOpen] = useState(false);
@@ -46,6 +48,16 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
   const { snap, reconnect } = useAutoTrack(state, update, pulseRun, !demo, shared);
   useEffect(() => { onPanel?.(open); }, [open, onPanel]);
   const status = snap ? statusText(snap, state) : null;   // null : premier passage pas encore fait
+
+  const changeDisplay = (k: DisplayKey, on: boolean) => {
+    const next = { ...display, [k]: on };
+    setDisplay(next);
+    // avec une clé : dans l'apparence enregistrée (l'atelier la relit) ; sans clé : dans les réglages gardés par OBS
+    // on repart du fichier de l'atelier tel quel (l'API garde 40 champs au plus : pas l'apparence complète)
+    const base = styleRaw && typeof styleRaw === 'object' ? (styleRaw as Record<string, unknown>) : {};
+    if (myKey && !atelier) saveStyle(myKey, 'songes', { ...base, ...next }).catch(() => update({ [k]: on }));
+    else update({ [k]: on });
+  };
 
   // mes persos : ceux de Mon overlay, modifiables aussi depuis le panneau
   const [charsEdit, setCharsEdit] = useState<string[] | null>(null);
@@ -130,6 +142,7 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
           onReconnect={reconnect}
           onClose={() => { setOpen(false); if (app.current) app.current.scrollTop = 0; }}
           onReset={reset}
+          onDisplay={changeDisplay}
         />
       )}
     </div>

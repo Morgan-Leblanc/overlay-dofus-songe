@@ -157,12 +157,31 @@ describe('Overlay', () => {
     expect(within(form).queryByLabelText('Perso 1')).toBeNull();
   });
 
-  it("l'apparence ne se règle plus dans Interagir : elle vient de l'atelier", () => {
+  it("Interagir : couleurs et taille restent dans l'atelier, mais les cases d'affichage se cochent ici", async () => {
+    const user = userEvent.setup();
     render(<Overlay demo={false} myKey={null} />);
     const form = open();
-    expect(within(form).queryByLabelText('Coffres')).toBeNull();
     expect(within(form).queryByLabelText('Taille (%)')).toBeNull();
     expect(within(form).getByText(/dans l'atelier du site/)).toBeInTheDocument();
+    await user.click(within(form).getByLabelText('Coffres'));
+    expect(screen.getByTestId('panel')).toHaveClass('hide-chests');
+    expect(saved()).toMatchObject({ showChests: false });   // sans clé : gardé dans OBS
+  });
+
+  it("avec ma clé, une case cochée dans OBS est enregistrée dans l'apparence de l'atelier (sans perdre le reste)", async () => {
+    const KEY = 'k'.repeat(30);
+    vi.restoreAllMocks();
+    const fetch = mockFetch({ ...DOFUSDB, '/api/images': { back: null, front: null, chars: [], styles: { songes: 'https://blob/style.json?v=1', forge: null } },
+      'https://blob/style.json': { showLeg: false, accentColor: '#ff0000' }, '/api/style': { url: 'x' } });
+    const user = userEvent.setup();
+    render(<Overlay demo={false} myKey={KEY} />);
+    await vi.waitFor(() => expect(screen.getByTestId('panel')).toHaveClass('hide-leg'));
+    await user.click(screen.getByTestId('panel'));
+    await user.click(screen.getByLabelText('Légendes'));
+    expect(screen.getByTestId('panel')).not.toHaveClass('hide-leg');
+    const post = fetch.mock.calls.find(([u]) => String(u).startsWith('/api/style'))!;
+    expect(String(post[0])).toContain('o=songes');
+    expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({ style: { showLeg: true, accentColor: '#ff0000' } });
   });
 
   it("les anciens réglages d'apparence gardés dans OBS s'appliquent tant que l'atelier n'a rien enregistré", () => {

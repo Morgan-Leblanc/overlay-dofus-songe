@@ -22,13 +22,21 @@ interface Props {
   onReconnect: () => void;
   onClose: () => void;
   onReset: () => void;
+  /** Cases d'affichage (légendes, coffres…) : enregistrées dans l'apparence de la clé, comme dans l'atelier. */
+  onDisplay: (k: DisplayKey, on: boolean) => void;
 }
 
-// l'apparence (cases visibles, animations, taille, couleurs, images) se règle dans l'atelier du site, plus ici
+export type DisplayKey = 'showLeg' | 'showLast' | 'showChests' | 'clawLeg' | 'fx';
+/** Ce qu'affiche le compteur : cochable ici dans OBS (Interagir) et dans l'atelier du site, les deux restent d'accord. */
+export const DISPLAY: [DisplayKey, string][] = [
+  ['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'], ['clawLeg', 'Légende dans les griffes'], ['fx', 'Animations'],
+];
+
+// couleurs, police, taille et images se règlent dans l'atelier du site ; le suivi, ici
 const CHECKS: [keyof OverlayState, string][] = [['obsOn', 'Suivi auto'], ['onlySongs', 'Seulement en songe']];
 
 /** Panneau de réglages, ouvert en cliquant sur le compteur (clic droit sur la source > Interagir, dans OBS). */
-export function Settings({ state, update, legends, sources, status, onDrop, chars, onSaveChars, onNewRun, onReconnect, onClose, onReset }: Props) {
+export function Settings({ state, update, legends, sources, status, onDrop, chars, onSaveChars, onNewRun, onReconnect, onClose, onReset, onDisplay }: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   const [pick, setPick] = useState('');
   const [who, setWho] = useState('me');
@@ -105,12 +113,17 @@ export function Settings({ state, update, legends, sources, status, onDrop, char
           <label key={k}><input type="checkbox" checked={!!state[k]} onChange={(e) => update({ [k]: e.target.checked })} /> {label}</label>
         ))}
       </div>
+      <div className="checks" role="group" aria-label="Affichage">
+        {DISPLAY.map(([k, label]) => (
+          <label key={k}><input type="checkbox" checked={!!state[k]} onChange={(e) => onDisplay(k, e.target.checked)} /> {label}</label>
+        ))}
+      </div>
       <div className="actions">
         <button type="button" className="pri" onClick={onClose}>Fermer</button>
         <button type="button" onClick={onReset}>Réinitialiser</button>
         <span className="hint">Le panneau se voit à l'antenne tant qu'il est ouvert.</span>
       </div>
-      <p className="hint">Couleurs, police, taille, images et cases affichées : dans l'atelier du site, page Mon overlay.</p>
+      <p className="hint">Couleurs, police, taille et images : dans l'atelier du site, page Mon overlay.</p>
     </form>
   );
 }
