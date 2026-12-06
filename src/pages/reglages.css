@@ -141,3 +141,9 @@ input[type=file] { display: none; }
   background: linear-gradient(120deg, #7a4dff, #ff7a2e); color: #fff; box-shadow: 0 8px 22px -10px #ff7a2e; }
 .theme-multi .atelier .chip.on { box-shadow: inset 0 0 0 2px #c79bff; background: linear-gradient(120deg, rgba(122, 77, 255, .3), rgba(255, 122, 46, .3)); }
 @media (prefers-reduced-motion: reduce) { .mb-layer { transform: none !important; } }
+
+/* Sous le lien OBS : l'ajout de la source sans copier-coller, replié tant qu'on n'en a pas besoin. */
+.obs-install { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(128, 128, 128, .28); }
+.obs-install summary { cursor: pointer; font-weight: 700; }
+.obs-install[open] summary { margin-bottom: 8px; }
+.obs-install .acct .msg.ok { color: inherit; }
