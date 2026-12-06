@@ -109,7 +109,9 @@ describe('POST /api/style', () => {
   it("enregistre l'apparence de l'overlay Farm", async () => {
     expect((await save('farm', { style: { layout: 'grille', showGoal: false } })).status).toBe(200);
     const r = await call(images, { url: '/api/images?k=' + KEY });
-    expect(r.json.styles.farm).toMatch(/style-farm\.json\?v=/);
+    expect(r.json.styles.farm).toMatch(/style-farm\.json&v=/);
+    const f = await call(file, { url: r.json.styles.farm });
+    expect(f.status).toBe(200);
   });
 
   it('refuse clé, overlay, méthode ou corps invalides', async () => {
