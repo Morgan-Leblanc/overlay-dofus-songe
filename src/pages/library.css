@@ -1,5 +1,5 @@
 /* Page de garde : la promesse, puis une carte par overlay (chacune dans son ambiance), les outils et la marche à suivre.
-   Songes : la nuit astrale. Forgemagie : le parchemin. Farm : la prairie turquoise. Multi : les deux mondes réunis. */
+   Songes : la nuit astrale. Forgemagie : le parchemin. Farm : la prairie turquoise. Masque du chat : le rose et le cyan du filtre. */
 main.bleed { max-width: none; padding: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .live { position: relative; overflow: hidden; }
@@ -64,20 +64,27 @@ main.bleed { max-width: none; padding: 0; }
 .world.meadow .w-pitch { color: #b9dcd7; }
 .world.meadow a.w-go { color: #ffd56b; }
 
-.world.split { color: #f3edff; background: linear-gradient(115deg, #150f3a 0%, #1f1645 42%, #3a2914 78%, #4a3418 100%); }
-.world.split::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(28rem 20rem at 10% 0%, rgba(176, 107, 255, .35), transparent 70%), radial-gradient(28rem 20rem at 100% 100%, rgba(226, 201, 148, .25), transparent 70%); }
-.world.split > * { position: relative; z-index: 1; }
-.world.split a.w-name { font: 400 clamp(56px, 7vw, 120px)/.86 'Anton', Impact, sans-serif; text-transform: uppercase;
-  color: transparent; background: linear-gradient(90deg, #5ce1ff, #f2e5c3); -webkit-background-clip: text; background-clip: text; }
-.world.split .w-pitch { color: #ddd3f5; }
-.world.split a.w-go { color: #f2e5c3; }
-.w-split { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 180px; border-radius: 14px; background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-.w-split b { padding: 12px 18px; border-radius: 10px; font: 400 26px/1 'Anton', Impact, sans-serif; text-transform: uppercase; }
-.w-split b:first-child { background: #1d1550; color: #5ce1ff; box-shadow: 0 0 24px rgba(92, 225, 255, .25); }
-.w-split b:last-child { background: #f2e5c3; color: #3b2914; font-family: 'Grenze', Georgia, serif; font-weight: 800; text-transform: none; }
-.w-split i { font-style: normal; font-size: 28px; color: #fff; animation: swap 2.4s ease-in-out infinite; }
-@keyframes swap { 50% { transform: scaleX(-1); } }
+.world.mask { color: #fbefff;
+  background:
+    radial-gradient(30rem 20rem at 0% 0%, rgba(255, 47, 176, .38), transparent 70%),
+    radial-gradient(30rem 20rem at 100% 100%, rgba(0, 213, 255, .3), transparent 70%),
+    linear-gradient(#22112f, #0f0a1c); }
+.world.mask a.w-name { font: 800 clamp(46px, 5.2vw, 92px)/.92 var(--display); letter-spacing: -.03em;
+  color: transparent; background: linear-gradient(90deg, #ff7ad1, #7ae8ff); -webkit-background-clip: text; background-clip: text; }
+.world.mask .w-pitch { color: #e2cfee; }
+.world.mask a.w-go { color: #7ae8ff; }
+.w-mask { display: flex; flex-direction: column; gap: 5px; padding: 0 0 12px; border-radius: 12px; overflow: hidden; background: rgba(76, 70, 85, .92);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .1); font: 500 14px/1.35 var(--body); color: #e8e0e0; }
+.m-bar { padding: 6px 12px; margin-bottom: 4px; background: rgba(0, 0, 0, .25); text-align: center; font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.m-line { position: relative; padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-line i { font-style: normal; color: #c9c3cf; }
+.m-line b { color: #fff; }
+.m-line.info { color: #f0e860; }
+.m-line.hidden { color: #ff00ff; }
+.m-line.hidden b { color: #ff00ff; }
+.m-line.hidden::after { content: ''; position: absolute; inset: -2px 0; background: #4c4655; animation: mask-in 3.2s ease-in-out infinite; }
+.m-line.hidden + .m-line.hidden::after, .m-line.hidden:nth-child(5)::after { animation-delay: .15s; }
+@keyframes mask-in { 0%, 22% { opacity: 0; } 32%, 100% { opacity: 1; } }
 
 .cover-how { max-width: 1120px; margin: 0 auto; padding: 56px 40px 30px; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
@@ -86,15 +93,8 @@ main.bleed { max-width: none; padding: 0; }
 .steps b { font: 800 17px/1.25 var(--display); }
 .steps span { color: var(--soft); font-size: 15px; }
 .cover-how h2 { margin-top: 0; }
-.cover-how .soon { margin-top: 28px; }
-.cover-how .tools-title { margin-top: 0; }
-.cover-how .tool + h2 { margin-top: 48px; }
-.tool { display: flex; gap: 16px; align-items: center; max-width: 620px; padding: 16px 20px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; color: var(--cream); transition: box-shadow .2s, transform .2s; }
-.tool:hover { box-shadow: inset 0 0 0 1.5px #ff7ad1; transform: translateY(-2px); }
-.tool b { display: block; font: 800 19px/1.2 var(--display); }
-.tool span span { color: var(--soft); font-size: 15px; }
-.tool-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #ff2fb0, #00d5ff); }
-.tool-ic svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cover-how .soon { margin-top: 20px; }
+.cover-how .soon + .soon { margin-top: 6px; }
 
 @media (max-width: 900px) {
   .cover-hero { padding: 40px 16px 24px; }
@@ -104,4 +104,4 @@ main.bleed { max-width: none; padding: 0; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .cover-how { padding: 40px 16px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .world, .w-demo { transition: none; } .w-split i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .world, .w-demo { transition: none; } .m-line.hidden::after { animation: none; opacity: 1; } }

@@ -48,12 +48,13 @@ describe('Bibliothèque (accueil)', () => {
     expect(within(songes).getByRole('link', { name: 'Mon overlay' })).toHaveAttribute('href', '/reglages');
     expect(within(forge).getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', '/forgemagie');
     expect(within(forge).getByRole('link', { name: 'Mon overlay' })).toHaveAttribute('href', '/reglages?o=forge');
-    const farm = screen.getByTestId('overlay-farm'), multi = screen.getByTestId('overlay-multi');
+    const farm = screen.getByTestId('overlay-farm'), masque = screen.getByTestId('overlay-masque');
     expect(farm.querySelector('iframe')).toHaveAttribute('src', '/farm?demo=1');
     expect(within(farm).getByRole('link', { name: 'Mon overlay' })).toHaveAttribute('href', '/reglages?o=farm');
-    expect(multi.querySelector('iframe')).toBeNull();
-    expect(within(multi).getByRole('link', { name: 'Mon overlay' })).toHaveAttribute('href', '/reglages?o=multi');
-    expect(screen.getAllByRole('link', { name: /Masque du chat/ })[0]).toHaveAttribute('href', '/masque-chat');
+    expect(masque.querySelector('iframe')).toBeNull();
+    expect(within(masque).getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', '/masque-chat');
+    expect(within(masque).queryByRole('link', { name: 'Mon overlay' })).toBeNull();
+    expect(screen.queryByTestId('overlay-multi')).toBeNull();
   });
 
   it('les pages du compteur des Songes ont leur sous-menu', () => {

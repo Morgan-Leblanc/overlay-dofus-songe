@@ -1,7 +1,7 @@
 // La bibliothèque des overlays : une fiche par overlay, utilisée par l'accueil et la navigation.
 
 export interface OverlayEntry {
-  id: 'songes' | 'forge' | 'farm' | 'multi';
+  id: 'songes' | 'forge' | 'farm' | 'masque';
   name: string;
   /** Une phrase : ce que l'overlay montre à l'antenne. */
   pitch: string;
@@ -10,12 +10,12 @@ export interface OverlayEntry {
   /** Page de présentation et d'installation. */
   page: string;
   /** Création de l'adresse personnelle et des images (page Mon overlay). */
-  setup: string;
+  setup: string | null;
   /** Démo animée (iframe), et sa hauteur utile en pixels pour 580 de large ; sans démo, un visuel à la place. */
   demo: string | null;
   demoHeight: number;
   /** Ambiance de l'aperçu sur l'accueil. */
-  theme: 'astral' | 'parchment' | 'meadow' | 'split';
+  theme: 'astral' | 'parchment' | 'meadow' | 'mask';
   /** Petit badge (« Nouveau »…). */
   badge?: string;
 }
@@ -56,14 +56,15 @@ export const OVERLAYS: OverlayEntry[] = [
     badge: 'Nouveau',
   },
   {
-    id: 'multi',
-    name: 'Multi',
-    pitch: "Songes et Forgemagie dans une seule source OBS : l'overlay qui sert s'affiche tout seul, l'autre attend son tour.",
-    tracks: ['Une seule source', 'Bascule auto'],
-    page: '/aide#multi',
-    setup: '/reglages?o=multi',
+    id: 'masque',
+    name: 'Masque du chat',
+    pitch: "Cache à l'antenne tes messages privés, de guilde ou d'alliance, d'après leur couleur. Un filtre OBS, sans aucun délai.",
+    tracks: ['Par couleur', 'Temps réel', 'Filtre OBS'],
+    page: '/masque-chat',
+    setup: null,
     demo: null,
     demoHeight: 0,
-    theme: 'split',
+    theme: 'mask',
+    badge: 'Nouveau',
   },
 ];
