@@ -1,15 +1,18 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Design } from '../lib/api';
 
-export type Page = 'home' | 'songes' | 'galerie' | 'reglages' | 'forgemagie' | 'forge-reglages' | 'forge-galerie' | 'multi-reglages' | 'farm-reglages' | 'aide' | 'admin';
+export type Page = 'home' | 'songes' | 'galerie' | 'reglages' | 'forgemagie' | 'forge-reglages' | 'forge-galerie' | 'multi-reglages' | 'farm-reglages' | 'aide' | 'admin' | 'masque-chat';
 
-/** Le rail du lanceur : l'accueil, un onglet par overlay (dans ses couleurs), puis l'aide. */
-const RAIL: { href: string; label: string; pages: Page[]; icon: 'home' | 'songes' | 'forge' | 'multi' | 'farm' | 'help' }[] = [
+type Icon = 'home' | 'songes' | 'forge' | 'multi' | 'farm' | 'chat' | 'help';
+
+/** Le rail du lanceur : l'accueil, un onglet par overlay (dans ses couleurs), les outils, puis l'aide. */
+const RAIL: { href: string; label: string; pages: Page[]; icon: Icon }[] = [
   { href: '/', label: 'Overlays', pages: ['home'], icon: 'home' },
   { href: '/songes', label: 'Songes Infinis', pages: ['songes', 'reglages', 'galerie'], icon: 'songes' },
   { href: '/forgemagie', label: 'Forgemagie', pages: ['forgemagie', 'forge-reglages', 'forge-galerie'], icon: 'forge' },
   { href: '/reglages?o=multi', label: 'Multi', pages: ['multi-reglages'], icon: 'multi' },
   { href: '/reglages?o=farm', label: 'Farm', pages: ['farm-reglages'], icon: 'farm' },
+  { href: '/masque-chat', label: 'Masque chat', pages: ['masque-chat'], icon: 'chat' },
 ];
 const HELP = { href: '/aide', label: 'Aide', pages: ['aide', 'admin'] as Page[], icon: 'help' as const };
 
@@ -20,9 +23,16 @@ const SUBNAVS: { label: string; tone: 'songes' | 'forge'; links: [Page, string, 
 ];
 
 /** Icônes du rail, façon Riot Client : la maison, les initiales de chaque overlay, le livre de l'aide. */
-function RailIcon({ icon }: { icon: 'home' | 'songes' | 'forge' | 'multi' | 'farm' | 'help' }) {
+function RailIcon({ icon }: { icon: Icon }) {
   if (icon === 'songes' || icon === 'forge' || icon === 'multi' || icon === 'farm') {
     return <span className="mono" aria-hidden="true">{icon === 'songes' ? 'SI' : icon === 'forge' ? 'FM' : icon === 'farm' ? 'FA' : 'S+F'}</span>;
+  }
+  if (icon === 'chat') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="line">
+        <path d="M4 5h16v11H9l-5 4Z" /><path d="M8 9h8M8 12.5h5" /><path d="M3 3l18 18" />
+      </svg>
+    );
   }
   if (icon === 'help') {
     return (

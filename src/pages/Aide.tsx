@@ -32,6 +32,7 @@ export function Aide() {
         <a className="btn ghost" href="#forge">Forgemagie</a>
         <a className="btn ghost" href="#multi">Les deux dans une source</a>
         <a className="btn ghost" href="#farm">Farm</a>
+        <a className="btn ghost" href="#masque-chat">Masque du chat</a>
       </nav>
 
       <h2 id="obs">Brancher OBS (une fois par PC, pour les deux overlays)</h2>
@@ -114,6 +115,10 @@ export function Aide() {
       <p>Ce qui est déjà dans le chat quand la source s'ouvre ne compte pas : seuls les nouveaux messages s'ajoutent. Une ligne qui reste à l'écran ou qui remonte quand le chat défile ne compte qu'une fois.</p>
       <h3>Si ça ne compte pas</h3>
       <dl className="fix">{FARM_FIXES.map(([t, d]) => [<dt key={t}>{t}</dt>, <dd key={t + 'd'}>{d}</dd>])}</dl>
+
+      <h2 id="masque-chat">Masque du chat</h2>
+      <p>Pour cacher à l'antenne tes messages privés, de guilde ou d'alliance : un filtre OBS (plugin gratuit obs-shaderfilter) posé sur une copie rognée de ton chat recouvre les lignes de ces couleurs, sans délai. Pas besoin du serveur WebSocket.</p>
+      <p>Tout se règle sur la page <a href="/masque-chat">Masque du chat</a> : dépose une capture, choisis les couleurs, télécharge le filtre, et suis le pas-à-pas.</p>
     </Layout>
   );
 }

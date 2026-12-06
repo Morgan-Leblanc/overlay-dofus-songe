@@ -158,6 +158,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .rail a.rail-item.songes[aria-current] .rail-ic { background: linear-gradient(135deg, #6b3dff, #22d3ff); box-shadow: 0 8px 24px -6px #6b3dff; }
 .rail a.rail-item.forge[aria-current] .rail-ic { background: linear-gradient(135deg, #ff6a1a, #ffc93c); box-shadow: 0 8px 24px -6px #ff6a1a; }
 .rail a.rail-item.multi[aria-current] .rail-ic { background: linear-gradient(135deg, #6b3dff, #ff6a1a); box-shadow: 0 8px 24px -6px #a04dff; }
+.rail a.rail-item.chat[aria-current] .rail-ic { background: linear-gradient(135deg, #ff2fb0, #00d5ff); box-shadow: 0 8px 24px -6px #ff2fb0; }
+.rail a.rail-item.chat:hover:not([aria-current]) .rail-ic { color: #ff8fd8; }
 .rail a.rail-item.multi .mono { font-size: 12px; letter-spacing: -.02em; }
 .rail a.rail-item.multi:hover:not([aria-current]) .rail-ic { color: #ffb0e0; }
 .rail a.rail-item.songes:hover:not([aria-current]) .rail-ic { color: #7fe4ff; }

@@ -55,6 +55,13 @@ export function Library() {
           <li><b>Colle l'adresse dans OBS</b><span>En source Navigateur, 580 × 1000.</span></li>
           <li><b>Active le serveur WebSocket d'OBS</b><span>Une fois par PC, pour tous les overlays. <a href="/aide">Le pas-à-pas</a>.</span></li>
         </ol>
+        <h2 className="tools-title">Les outils</h2>
+        <a className="tool" href="/masque-chat">
+          <span className="tool-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z" /><path d="M8 9h8M8 12.5h5" /><path d="M3 3l18 18" /></svg>
+          </span>
+          <span><b>Masque du chat</b><span>Cache à l'antenne tes messages privés, de guilde ou d'alliance, d'après leur couleur. Un filtre OBS, sans délai.</span></span>
+        </a>
         <p className="muted soon">Il te manque un overlay pour ton stream ? D'autres arrivent : dis-nous lequel.</p>
       </div>
     </Layout>
