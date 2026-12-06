@@ -58,7 +58,7 @@ export function textImage(img: Img, k: number, offset = 40, floor = 170): Img {
   }
   let med = 0;
   for (let acc = 0; med < 255 && (acc += hist[med]) < n / 2; med++);
-  // au moins 170 : le texte du jeu est presque blanc, la ligne surlignée du personnage (≈ 150) reste du fond
+  // au moins 170 : le texte du jeu est presque blanc, la ligne surlignée du personnage (≈ 150) reste du fond.
   const t = Math.min(230, Math.max(med + offset, floor)), gain = (1.5 * 255) / Math.max(1, 255 - t);
   const W = Math.max(1, Math.round(img.width * k)), H = Math.max(1, Math.round(img.height * k));
   const data = new Uint8ClampedArray(W * H * 4);
@@ -133,8 +133,9 @@ function isWindowPixel(img: Img, i: number): boolean {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
   if (mx < 40 || mx > 190 || mx === mn) return false;
   const s = (mx - mn) / mx;
-  // teinte entre le bleu et le magenta : le bleu domine, le rouge passe le vert
-  return s >= 0.06 && s <= 0.4 && b === mx && r >= g;
+  // teinte entre le bleu nuit et le magenta : le bleu domine, le rouge suit le vert de près ou le dépasse.
+  // Deux thèmes de fenêtre vus en vrai : violet-gris (#4f4757) et bleu nuit (#2b2c4a, plus saturé).
+  return s >= 0.06 && s <= 0.5 && b === mx && r >= g - 8;
 }
 
 export function windowShare(img: Img): number {
@@ -191,6 +192,23 @@ export function windowBox(img: Img): Box | null {
 }
 export const WINDOW_SHARE = 0.45;
 
+/**
+ * Thème de fenêtre « bleu nuit » (fond ≈ #2b2c4a, saturé) plutôt que violet-gris (≈ #4f4757) : son texte gris
+ * (en-têtes, durée) culmine vers 190, il faut un seuil de lecture plus bas (120 au lieu de 170).
+ */
+export function isDarkTheme(img: Img): boolean {
+  const step = Math.max(1, Math.floor(Math.sqrt((img.width * img.height) / 3000)));
+  let n = 0, dark = 0;
+  for (let y = 0; y < img.height; y += step) for (let x = 0; x < img.width; x += step) {
+    const i = (y * img.width + x) * 4;
+    if (!isWindowPixel(img, i)) continue;
+    n++;
+    const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
+    if ((b - Math.min(r, g)) / b > 0.3) dark++;
+  }
+  return n > 0 && dark / n > 0.5;
+}
+
 /** Vignette 16 × 12 en gris, pour voir d'une capture à l'autre si la fenêtre n'a pas bougé. */
 export function thumb(img: Img): Float32Array {
   const W = 16, H = 12, out = new Float32Array(W * H);
@@ -238,7 +256,8 @@ const like = (w: string, key: string, tol: number) => w.length >= key.length - t
 export function findLayout(rows: OcrRow[], k: number, height: number): Layout | null {
   const all = words(rows);
   const gag = all.find((w) => like(w.key, 'gagnants', 2));
-  const butins = all.filter((w) => like(w.key, 'butin', 1) && (!gag || w.bbox.y0 > gag.bbox.y0));
+  // « Butin » parfois coupé en « But » (thème bleu nuit) : toléré, l'en-tête (Niveau, Kamas…) est vérifié ensuite
+  const butins = all.filter((w) => (like(w.key, 'butin', 1) || /^but/.test(w.key)) && (!gag || w.bbox.y0 > gag.bbox.y0));
   for (const butin of butins) {
     const line = all.filter((w) => w.row === butin.row);
     const niveau = line.find((w) => like(w.key, 'niveau', 1));
@@ -271,8 +290,8 @@ export function parseStamp(text: string): string {
 }
 
 /** Où lire la durée et les tours : à droite, juste au-dessus de « GAGNANTS ». */
-export function stampBox(win: Img, l: Layout): Box {
-  return { x0: win.width * 0.45, y0: Math.max(0, l.gagY - 6 * l.textH), x1: win.width, y1: Math.max(1, l.gagY - 0.4 * l.textH) };
+export function stampBox(win: Img, l: Layout, up = 6): Box {
+  return { x0: win.width * 0.45, y0: Math.max(0, l.gagY - up * l.textH), x1: win.width, y1: Math.max(1, l.gagY - 0.4 * l.textH) };
 }
 
 // ---------- lignes des gagnants ----------
@@ -642,14 +661,19 @@ export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[],
   if (!box) return null;
   const win = crop(zone, box);
   if (windowShare(win) < WINDOW_SHARE) return null;
-  const layout = findLayout(await ocr.rows(textImage(win, K)), K, win.height);
+  const floor = isDarkTheme(win) ? 120 : 170;
+  const layout = findLayout(await ocr.rows(textImage(win, K, 40, floor)), K, win.height);
   if (!layout || layout.bottom - layout.top < layout.textH * 2) return null;
   // durée et tours, lus à part (les icônes voisines brouillent la lecture de toute la fenêtre) : l'empreinte du combat
   const KS = 3;
-  const tabs = await ocr.rows(dropBlobs(textImage(crop(win, stampBox(win, layout)), KS), layout.textH * KS * 1.8, layout.textH * KS * 8));
-  const stamp = parseStamp(tabs.map((r) => r.text).join(' ')) || layout.stamp;
+  const readStamp = async (up: number) => {
+    const tabs = await ocr.rows(dropBlobs(textImage(crop(win, stampBox(win, layout, up)), KS, 40, floor), layout.textH * KS * 1.8, layout.textH * KS * 8));
+    return parseStamp(tabs.map((r) => r.text).join(' '));
+  };
+  // zone plus haute en second essai : quand « Butin » est lu tronqué, la hauteur de texte estimée est trop petite
+  const stamp = (await readStamp(6)) || (await readStamp(8)) || layout.stamp;
   const band = crop(win, { x0: 0, y0: layout.top + 1, x1: win.width, y1: layout.bottom - 1 });
-  const rows = winnerRows(await ocr.rows(dropBlobs(textImage(band, K), layout.textH * K * 2.2)), K, layout.top + 1, layout, chars);
+  const rows = winnerRows(await ocr.rows(dropBlobs(textImage(band, K, 40, floor), layout.textH * K * 2.2)), K, layout.top + 1, layout, chars);
   const picked = opts.allRows ? rows : pickRows(rows, chars);
   const iconSize = layout.textH * 3.4;
   const loot: LootFound<T>[] = [];

@@ -152,7 +152,13 @@ describe('drops de légende, vraies captures et liste complète des légendes', 
 
 // ---------- parcours complet : AutoTracker, comme dans /overlay et /multi (feed) ----------
 
-const SCREENS: Record<string, Img> = { decor, obs: full, win1, win2, synth: synthetic };
+/**
+ * VRAI drop de légende (capture du streamer, 990 × 680, thème de fenêtre « bleu nuit ») : combat de Songes « 02:31 • 2 »,
+ * 4 gagnants (Ne-oxx, Shibukkai, Cheops, Elenttari), chacun un Reflet onirique (×42) ; Cheops une icône violette
+ * (pas une légende) ; Elenttari la Légende de Rykke Errel.
+ */
+const equipe = readPng(DIR + 'songes-equipe-4.png');
+const SCREENS: Record<string, Img> = { decor, obs: full, win1, win2, synth: synthetic, equipe };
 const realRead: SongesCombatRead = async (screen, _e, _region, refs, chars) => readCombat(SCREENS[screen], refs, chars, ocr, OPTS);
 const engine = { recognize: async () => '' } as unknown as OcrEngine;
 
@@ -240,4 +246,35 @@ describe('capture OBS plein écran, rien de cadré : chaque vraie légende dans 
     }
     console.log(results.join('\n'));
   }, 120_000);
+});
+
+describe('VRAI drop de légende : Légende de Rykke Errel chez Elenttari (équipe de 4, thème bleu nuit)', () => {
+  it('lecture : 4 gagnants, durée « 02:31 2 », la légende chez Elenttari, rien d\'autre comme légende', async () => {
+    const r = (await readCombat(equipe, REFS, ['Elenttari'], ocr, OPTS))!;
+    expect(r).not.toBeNull();
+    expect(r.rows).toHaveLength(4);
+    expect(r.key).toMatch(/^02:31 2 \|/);
+    const drops = dropsOf(r, ['Elenttari']);
+    expect(drops.map((d) => [d.legend.name, d.mine])).toEqual([['Légende de Rykke Errel', true]]);
+    // les nuages sont des Reflets oniriques (dans la liste DofusDB, mais jamais un drop de légende)
+    expect(r.loot.filter((l) => l.item.name === 'Reflet onirique')).toHaveLength(4);
+  }, 60_000);
+
+  it('suivi complet : Elenttari est un de mes persos → mon drop (grande apparition), une seule fois', async () => {
+    const s = songes({}, ['Ne-oxx', 'Shibukkai', 'Cheops', 'Elenttari']);
+    await s.see('decor', 'equipe', 'equipe', 'equipe', 'equipe', 'decor', 'decor', 'equipe', 'equipe');
+    expect(s.drops).toEqual([{ name: 'Légende de Rykke Errel', mine: true }]);
+  }, 60_000);
+
+  it("suivi complet : Elenttari n'est pas à moi → drop du groupe (reflet), pas compté pour moi", async () => {
+    const s = songes({}, ['Ne-oxx']);
+    await s.see('decor', 'equipe', 'equipe');
+    expect(s.drops).toEqual([{ name: 'Légende de Rykke Errel', mine: false }]);
+  }, 60_000);
+
+  it('Drops auto décoché : rien, même avec un vrai drop', async () => {
+    const s = songes({ autoDrop: false }, ['Elenttari']);
+    await s.see('decor', 'equipe', 'equipe');
+    expect(s.drops).toEqual([]);
+  }, 60_000);
 });
