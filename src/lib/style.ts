@@ -54,6 +54,8 @@ export const FARM_SCHEMA = {
   showGoal: { t: 'bool' }, showBar: { t: 'bool' }, showIcons: { t: 'bool' }, showLevel: { t: 'bool' },
   /** Vitrine : les images des items suivis en éventail au-dessus de la carte. */
   vitrine: { t: 'bool' },
+  /** Mise en valeur de l'item qui vient de tomber : sa ligne s'éclaire, il passe au centre de la vitrine. */
+  highlight: { t: 'bool' },
 } satisfies Record<string, Field>;
 
 type ValueOf<F> = F extends { t: 'bool' } ? boolean : F extends { t: 'num' } ? number : string;
@@ -79,8 +81,18 @@ export const FORGE_STYLE: ForgeStyle = {
 
 export const FARM_STYLE: FarmStyle = {
   font: 'rubik', scale: 100, fx: true, ...COLORS_OFF,
-  title: 'Farm', theme: 'nuit', layout: 'liste', showGoal: true, showBar: true, showIcons: true, showLevel: false, vitrine: false,
+  title: 'Farm', theme: 'nuit', layout: 'liste', showGoal: true, showBar: true, showIcons: true, showLevel: false, vitrine: false, highlight: true,
 };
+
+export type FarmDisplayKey = 'vitrine' | 'highlight' | 'showGoal' | 'showBar' | 'showIcons' | 'showLevel' | 'fx';
+/**
+ * Cases d'affichage du Farm : les mêmes dans l'atelier du site (onglet Farm) et dans le panneau d'OBS (Interagir),
+ * pour que les deux restent d'accord.
+ */
+export const FARM_DISPLAY: [FarmDisplayKey, string][] = [
+  ['vitrine', 'Vitrine des items'], ['highlight', "Mettre en valeur l'item qui drop"],
+  ['showGoal', 'Objectif'], ['showBar', 'Barre de progression'], ['showIcons', 'Icônes'], ['showLevel', 'Niveau'], ['fx', 'Animations'],
+];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

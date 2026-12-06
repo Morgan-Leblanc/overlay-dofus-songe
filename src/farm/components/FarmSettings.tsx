@@ -4,6 +4,7 @@ import { Calibrate } from '../../forge/components/Calibrate';
 import { addItem, bump, MAX_ITEMS, MAX_REGIONS, patchItem, removeItem, resetCounts, type FarmState } from '../model';
 import type { FarmPatch } from '../hooks';
 import { ItemPicker } from './ItemPicker';
+import { FARM_DISPLAY, type FarmDisplayKey, type FarmStyle } from '../../lib/style';
 
 interface Props {
   state: FarmState;
@@ -14,6 +15,9 @@ interface Props {
   capture?: () => Promise<string | null>;
   onReconnect: () => void;
   onClose?: () => void;
+  /** Apparence en cours et cases d'affichage (absentes dans un dock : elles se cochent dans la source). */
+  look?: FarmStyle;
+  onDisplay?: (k: FarmDisplayKey, on: boolean) => void;
 }
 
 const CHAT_HINT = "Ouvre le chat en jeu (onglet où s'écrivent les messages d'information), puis trace un rectangle autour des lignes de texte du chat, sans la barre de saisie ni les onglets.";
@@ -23,7 +27,7 @@ const COMBAT_HINT = "Termine un combat et laisse la fenêtre « Combat terminé 
 const COMBAT = 9;
 
 /** Réglages de l'overlay Farm : items suivis, compteurs, zones lues, connexion OBS. Tout est gardé dans OBS. */
-export function FarmSettings({ state, update, sources, status, capture, onReconnect, onClose }: Props) {
+export function FarmSettings({ state, update, sources, status, capture, onReconnect, onClose, look, onDisplay }: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   const [calibrating, setCalibrating] = useState<number | null>(null);
   const menuProps = (id: string) => ({ id, open: menu === id, onOpenChange: (o: boolean) => setMenu(o ? id : null) });
@@ -120,11 +124,20 @@ export function FarmSettings({ state, update, sources, status, capture, onReconn
         <label><input type="checkbox" checked={state.autoCount} onChange={(e) => update({ autoCount: e.target.checked })} /> Comptage auto (chat et fin de combat)</label>
       </div>
 
+      {look && onDisplay && <>
+        <h3>Affichage</h3>
+        <div className="checks" role="group" aria-label="Affichage">
+          {FARM_DISPLAY.map(([k, label]) => (
+            <label key={k}><input type="checkbox" checked={!!look[k]} onChange={(e) => onDisplay(k, e.target.checked)} /> {label}</label>
+          ))}
+        </div>
+      </>}
+
       <div className="actions">
         {onClose && <button type="button" className="pri" onClick={onClose}>Fermer</button>}
         <button type="button" onClick={() => update(resetCounts)}>Remettre les compteurs à zéro</button>
       </div>
-      <p className="hint">Le panneau se voit à l'antenne tant qu'il est ouvert. Couleurs, police, taille, disposition : dans l'atelier du site, page Mon overlay, onglet Farm.</p>
+      <p className="hint">Le panneau se voit à l'antenne tant qu'il est ouvert. Les cases d'affichage sont les mêmes que dans l'atelier du site (page Mon overlay, onglet Farm), où se règlent aussi couleurs, police, taille et disposition.</p>
     </form>
   );
 }

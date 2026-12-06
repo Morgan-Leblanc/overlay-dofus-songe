@@ -4,6 +4,7 @@ import type { ObsSettings } from '../overlay/captureLoop';
 import type { Region } from '../forge/ocr';
 import type { Category, ItemInfo } from './dofusdb';
 import type { Gain } from './parse';
+import { FARM_DISPLAY, type FarmDisplayKey } from '../lib/style';
 
 export interface FarmItem extends ItemInfo {
   count: number;
@@ -25,6 +26,8 @@ export interface FarmState extends ObsSettings {
   autoCount: boolean;
   /** Dernière ligne comptée, montrée dans le panneau pour vérifier la lecture. */
   lastLine: string;
+  /** Cases d'affichage cochées dans le panneau d'OBS sans clé personnelle (avec une clé : dans l'apparence de la clé). */
+  display: Partial<Record<FarmDisplayKey, boolean>>;
 }
 
 export const MAX_ITEMS = 8;
@@ -33,7 +36,7 @@ export const MAX_COUNT = 9_999_999;
 export const STORAGE_KEY = 'farm-overlay-v1';
 
 export const DEFAULTS: FarmState = {
-  items: [], regions: [], combat: null, lastFight: '', autoCount: true, lastLine: '',
+  items: [], regions: [], combat: null, lastFight: '', autoCount: true, lastLine: '', display: {},
   obsOn: true, obsPort: 4455, obsPass: '', obsSource: '',
 };
 
@@ -66,6 +69,16 @@ function region(v: unknown): Region | null {
   return out.w > 0.02 && out.h > 0.02 ? out : null;
 }
 
+function display(v: unknown): FarmState['display'] {
+  const out: FarmState['display'] = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k] of FARM_DISPLAY) {
+    const b = (v as Record<string, unknown>)[k];
+    if (typeof b === 'boolean') out[k] = b;
+  }
+  return out;
+}
+
 /** Remet d'aplomb un état venu du navigateur (ancienne version, valeur abîmée…). */
 export function normalize(s: Partial<FarmState>): FarmState {
   const d = DEFAULTS;
@@ -81,6 +94,7 @@ export function normalize(s: Partial<FarmState>): FarmState {
     lastFight: typeof s.lastFight === 'string' ? s.lastFight.slice(0, 200) : d.lastFight,
     autoCount: s.autoCount ?? d.autoCount,
     lastLine: typeof s.lastLine === 'string' ? s.lastLine.slice(0, 160) : d.lastLine,
+    display: display(s.display),
     obsOn: s.obsOn ?? d.obsOn,
     obsPort: int(s.obsPort, d.obsPort, 1, 65535),
     obsPass: typeof s.obsPass === 'string' ? s.obsPass : d.obsPass,
@@ -146,12 +160,19 @@ export const DEMO_STATE: FarmState = {
   ],
 };
 
-/** Un pas de la démo : un item au hasard gagne quelques unités. */
+/**
+ * Un pas de la démo : un item au hasard gagne quelques unités ; de temps en temps (roll ≥ 0,8), une fin de combat
+ * où deux items tombent en même temps (même instant, comme le butin lu dans la fenêtre « Combat terminé »).
+ */
 export function demoStep(s: FarmState, roll: number, now: number): FarmState {
   if (!s.items.length) return s;
-  const it = s.items[Math.floor(roll * s.items.length) % s.items.length];
-  const n = 1 + Math.floor((roll * 977) % 5);
-  const next = { ...s, ...bump(s, it.id, n, now) };
+  const first = Math.floor(roll * s.items.length) % s.items.length;
+  const picks = roll >= 0.8 && s.items.length > 1 ? [first, (first + 1) % s.items.length] : [first];
+  let next = s;
+  picks.forEach((idx, k) => {
+    const n = 1 + Math.floor((roll * 977 + k * 3) % 5);
+    next = { ...next, ...bump(next, s.items[idx].id, n, now) };
+  });
   // la démo repart de zéro quand un objectif est atteint, pour que la barre reste vivante
   return { ...next, items: next.items.map((i) => (i.goal && i.count >= i.goal ? { ...i, count: 0 } : i)) };
 }

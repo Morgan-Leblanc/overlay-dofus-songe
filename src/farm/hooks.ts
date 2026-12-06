@@ -38,12 +38,12 @@ export function useFarmState(demo: boolean) {
   return { state, update, setState };
 }
 
-/** Démo (accueil, aperçu de l'atelier) : un item gagne quelques unités toutes les 2 s. */
+/** Démo (accueil, aperçu de l'atelier) : un item gagne quelques unités toutes les 3 s (parfois deux, fin de combat). */
 export function useFarmDemo(enabled: boolean, setState: (f: (s: FarmState) => FarmState) => void) {
   useEffect(() => {
     if (!enabled) return;
     const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = setInterval(() => setState((s) => demoStep(s, Math.random(), Date.now())), slow ? 5000 : 2000);
+    const id = setInterval(() => setState((s) => demoStep(s, Math.random(), Date.now())), slow ? 5000 : 3000);
     return () => clearInterval(id);
   }, [enabled, setState]);
 }

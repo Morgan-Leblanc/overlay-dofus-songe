@@ -13,14 +13,14 @@ function Sack() {
   );
 }
 
-function Item({ item, look, since }: { item: FarmItem; look: FarmStyle; since: number }) {
+function Item({ item, look, since, lit }: { item: FarmItem; look: FarmStyle; since: number; lit: boolean }) {
   const p = progress(item);
   const done = p === 1;
   const goal = look.showGoal && item.goal > 0;
   // l'animation « +N » ne se joue que pour un gain arrivé pendant que la source est ouverte
   const gain = item.lastGain && item.lastGain.at > since ? item.lastGain : null;
   return (
-    <li className={'farm-item' + (done && goal ? ' done' : '')} data-testid="farm-item">
+    <li className={'farm-item' + (done && goal ? ' done' : '') + (lit ? ' lit' : '')} data-testid="farm-item">
       {look.showIcons && (
         <span className="ic">{item.img ? <img src={item.img} alt="" loading="lazy" /> : null}</span>
       )}
@@ -41,12 +41,17 @@ interface Props {
   items: FarmItem[];
   look: FarmStyle;
   auto: boolean;
+  /** Items mis en valeur (dernier drop) : leur ligne s'éclaire, à sa place. */
+  lit?: number[];
+  /** Ouverture de la source : seuls les gains arrivés après s'animent. */
+  since?: number;
   onClick?: () => void;
 }
 
 /** La carte affichée à l'antenne : les items suivis, leur compteur et leur objectif. */
-export function FarmCard({ items, look, auto, onClick }: Props) {
-  const since = useRef(Date.now()).current;
+export function FarmCard({ items, look, auto, lit, since: given, onClick }: Props) {
+  const opened = useRef(Date.now()).current;
+  const since = given ?? opened;
   const cls = ['panel', 'farm', look.theme, 'l-' + look.layout, !look.fx && 'no-fx', auto && 'is-auto'];
   return (
     <div className={cls.filter(Boolean).join(' ')} data-testid="farm-card" onClick={onClick}
@@ -58,7 +63,7 @@ export function FarmCard({ items, look, auto, onClick }: Props) {
         </div>
       )}
       {items.length ? (
-        <ul className="farm-list">{items.map((i) => <Item key={i.id} item={i} look={look} since={since} />)}</ul>
+        <ul className="farm-list">{items.map((i) => <Item key={i.id} item={i} look={look} since={since} lit={!!lit?.includes(i.id)} />)}</ul>
       ) : (
         <p className="farm-empty" data-testid="farm-empty">Aucun item suivi{onClick ? ' : clique ici pour en ajouter.' : '.'}</p>
       )}

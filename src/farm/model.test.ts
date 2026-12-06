@@ -61,4 +61,16 @@ describe('modèle Farm', () => {
     const full = { ...DEMO_STATE, items: DEMO_STATE.items.map((i) => ({ ...i, count: i.goal ? i.goal - 1 : i.count })) };
     expect(demoStep(full, 0.01, 1).items[0].count).toBe(0);
   });
+
+  it('démo : parfois une fin de combat, deux items au même instant (mise en valeur multiple)', () => {
+    const s = demoStep(DEMO_STATE, 0.9, 42);
+    const dropped = s.items.filter((i) => i.lastGain?.at === 42);
+    expect(dropped).toHaveLength(2);
+    expect(demoStep(DEMO_STATE, 0.5, 42).items.filter((i) => i.lastGain)).toHaveLength(1);
+  });
+
+  it('cases d’affichage gardées dans OBS (sans clé) : seulement les cases connues, en booléens', () => {
+    expect(normalize({}).display).toEqual({});
+    expect(normalize({ display: { vitrine: true, highlight: false, title: 'x', fx: 'oui' } as never }).display).toEqual({ vitrine: true, highlight: false });
+  });
 });
