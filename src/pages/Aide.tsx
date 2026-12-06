@@ -6,6 +6,7 @@ const FIXES: [string, string][] = [
   ['OBS demande un mot de passe / mot de passe refusé', "Recopie le mot de passe depuis « Afficher les informations de connexion » dans le panneau de l'overlay."],
   ['Aucune capture de jeu trouvée', 'Choisis ta source Dofus dans la liste « Source du jeu (OBS) » du panneau.'],
   ['Connecté, mais « bandeau des Songes pas encore vu »', "Tu n'es pas dans une salle des Songes, ou le coin en haut à gauche du jeu est caché ou rogné dans ta capture."],
+  ["Une légende droppée n'a pas été comptée", "Ton personnage doit être enregistré sur Mon overlay et parmi les gagnants, la fenêtre « Combat terminé » sur l'onglet Personnage et pas recouverte, et « Drops auto (fin de combat) » coché. En cas de doute sur une icône, rien n'est compté : valide-la à la main (« Légende droppée », « Qui l'a eue », « Valider le drop »)."],
 ];
 
 const FORGE_FIXES: [string, string][] = [
@@ -58,6 +59,10 @@ export function Aide() {
         <li>Largeur <b>580</b>, hauteur <b>1000</b>.</li>
         <li>Branche OBS (ci-dessus), puis choisis ta capture de Dofus dans <b>Source du jeu (OBS)</b> si elle n'a pas été trouvée toute seule. Entre dans une salle des Songes : le compteur se met à jour.</li>
       </ol>
+
+      <h3>Drops de légende automatiques</h3>
+      <p>Avec <b>Drops auto (fin de combat)</b> coché (par défaut, avec le suivi auto), le compteur lit la fenêtre « Combat terminé », où qu'elle s'ouvre, et reconnaît les icônes de légende dans le butin des gagnants. Une légende sur la ligne d'un de tes personnages (ceux de Mon overlay) déclenche la grande apparition, compte, et devient la « Dernière légende » avec la run en cours, comme le bouton « Valider le drop ». Sur la ligne d'un autre gagnant du groupe : le reflet seulement, rien de compté. Les perdants ne sont jamais lus, et chaque combat ne compte qu'une fois, même si tu rouvres la fenêtre ou actualises la source. Sans personnage enregistré, tous les gagnants comptent comme toi.</p>
+      <p className="muted">La ligne « Suivi auto » montre le dernier combat lu. La validation à la main reste possible à tout moment.</p>
 
       <h3>Où poser le compteur sur ta scène</h3>
       <p>Laisse libre le coin en haut à gauche du jeu : c'est là que Dofus écrit la profondeur, le palier et la difficulté, et c'est cette zone que le compteur lit. Si le compteur, ta cam ou une autre source la recouvre, la lecture peut se bloquer.</p>

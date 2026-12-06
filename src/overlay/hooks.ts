@@ -74,6 +74,14 @@ export function useLegends(enabled: boolean): Legend[] {
   return list;
 }
 
+/** Drops auto (fin de combat) : la liste des légendes, mes persos, et le drop de l'overlay (le même que le bouton). */
+export interface AutoDrops {
+  legends: Legend[];
+  chars: string[];
+  /** `mine` : un de mes persos (grande apparition, comptée), sinon le groupe (reflet). */
+  onDrop: (l: Legend, mine: boolean) => void;
+}
+
 /** Fait tourner le suivi automatique OBS et renvoie son état pour la ligne « Suivi auto ». */
 export function useAutoTrack(
   state: OverlayState,
@@ -82,9 +90,12 @@ export function useAutoTrack(
   enabled: boolean,
   /** Mode double overlay : la capture vient de la boucle partagée. */
   shared?: SharedLoop | null,
+  drops?: AutoDrops,
 ) {
   const stateRef = useRef(state);
   stateRef.current = state;
+  const dropsRef = useRef(drops);
+  dropsRef.current = drops;
   const tracker = useRef<AutoTracker | null>(null);
   const [snap, setSnap] = useState<TrackerSnapshot | null>(null);
 
@@ -96,6 +107,14 @@ export function useAutoTrack(
         const { patch, newRun } = applyReading(stateRef.current, r);
         if (newRun) onNewRun();
         if (Object.keys(patch).length) update(patch);
+      },
+      getLegends: () => dropsRef.current?.legends ?? [],
+      getChars: () => dropsRef.current?.chars ?? [],
+      onDrops: (found, fight) => {
+        // l'empreinte d'abord : un rechargement de la source pendant l'animation ne recompte pas ce combat
+        update({ lastFight: fight });
+        // le groupe d'abord, puis mes drops : la grande apparition passe par-dessus le reflet
+        for (const d of [...found].sort((a, b) => Number(a.mine) - Number(b.mine))) dropsRef.current?.onDrop(d.legend, d.mine);
       },
     });
     tracker.current = t;

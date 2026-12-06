@@ -45,7 +45,12 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
 
   const pulseRun = useCallback(() => setRunPulse((n) => n + 1), []);
   const newRun = useCallback(() => { update((s) => ({ runs: s.runs + 1, room: 1 })); pulseRun(); }, [update, pulseRun]);
-  const { snap, reconnect } = useAutoTrack(state, update, pulseRun, !demo, shared);
+  // drops auto (fin de combat) : exactement le même drop que le bouton « Valider le drop » (dropRef : la version à jour)
+  const dropRef = useRef<(l: Legend, mine: boolean) => void>(() => {});
+  const autoDrop = useCallback((l: Legend, mine: boolean) => dropRef.current(l, mine), []);
+  const [charsEdit, setCharsEdit] = useState<string[] | null>(null);
+  const chars = charsEdit ?? stored?.chars ?? [];
+  const { snap, reconnect } = useAutoTrack(state, update, pulseRun, !demo, shared, { legends, chars, onDrop: autoDrop });
   useEffect(() => { onPanel?.(open); }, [open, onPanel]);
   const status = snap ? statusText(snap, state) : null;   // null : premier passage pas encore fait
 
@@ -60,8 +65,6 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
   };
 
   // mes persos : ceux de Mon overlay, modifiables aussi depuis le panneau
-  const [charsEdit, setCharsEdit] = useState<string[] | null>(null);
-  const chars = charsEdit ?? stored?.chars ?? [];
   const saveMyChars = async (list: string[]) => {
     if (!myKey) throw new Error('Ouvre cet overlay avec ton adresse personnelle (page Mon overlay) pour garder tes persos.');
     setCharsEdit((await saveChars(myKey, list)).chars);
@@ -94,6 +97,7 @@ export function Overlay({ demo, myKey, shared, onPanel }: Props) {
     const size = Math.round(W * 0.8);
     setBig({ id: Date.now(), img: cleanSrc(l.img), name, run, target, stage: { x: W / 2, y: Math.max(H / 2, size / 2 - 6), size } });
   };
+  dropRef.current = drop;
   const endBig = useCallback(() => setBig(null), []);
 
   // couleur de la difficulté, utilisée par toute la feuille de style

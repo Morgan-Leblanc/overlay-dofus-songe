@@ -2,6 +2,9 @@ import { AutoTracker, AWAY_MS, isAway, pickSource, statusText, type TrackerSnaps
 import { ObsClient } from './obs';
 import { DEFAULTS, type OverlayState } from './model';
 import { createFakeSocket, FakeSocket, flush } from '../test/fakeObs';
+import type { Legend } from './legends';
+import type { LegendDrop, LegendItem } from './legendDrops';
+import type { CombatReading, IconRef, Img } from '../farm/loot';
 
 const INPUTS = {
   inputs: [
@@ -180,20 +183,85 @@ describe('AutoTracker', () => {
   });
 });
 
+describe('AutoTracker, drops auto (fin de combat)', () => {
+  const BRUMAIRE: Legend = { name: 'Légende de Brumaire', img: 'https://api.dofusdb.fr/img/items/164614.png', key: 'legende de brumaire' };
+  const BRIBE: Legend = { name: 'Bribe de rêve', img: 'https://api.dofusdb.fr/img/items/164148.png', key: 'bribe de reve' };
+  const icon: Img = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+  /** Une lecture de la fenêtre : `who` gagnants, avec Brumaire dans la ligne de chacun. */
+  const fightRead = (key: string, who: [string, string | null][]) => (refs: IconRef<LegendItem>[]): CombatReading<LegendItem> => {
+    const item = refs.find((r) => r.item.name === 'Légende de Brumaire')!.item;
+    return { rows: [], picked: [], unknown: [], key, loot: who.map(([row, char]) => ({ item, qty: 1, score: 0.95, row, char })) };
+  };
+
+  function drops(over: Partial<OverlayState> = {}, chars = ['Tyrana']) {
+    const state = { ...DEFAULTS, ...over };
+    let screen: ((refs: IconRef<LegendItem>[]) => CombatReading<LegendItem>) | null = null;
+    const onDrops = vi.fn((_d: LegendDrop[], fight: string) => { state.lastFight = fight; });
+    const readCombat = vi.fn(async (_i: string, _e: unknown, _r: unknown, refs: IconRef<LegendItem>[], c: string[]) => {
+      expect(c).toEqual(chars);
+      return screen ? screen(refs) : null;
+    });
+    const tracker = new AutoTracker({
+      getState: () => state, onReading: vi.fn(), read: async () => '', getLegends: () => [BRUMAIRE, BRIBE], getChars: () => chars,
+      onDrops, readCombat, loadIcon: async () => icon, iconCache: new Map(),
+    });
+    let now = 0;
+    const see = async (s: typeof screen, n = 1) => { screen = s; for (let i = 0; i < n; i++) await tracker.feed('x', {} as never, (now += 1500)); };
+    return { tracker, see, onDrops, readCombat, state };
+  }
+
+  it('mon drop une fois par combat, le groupe aussi ; combat suivant compté', async () => {
+    const t = drops();
+    await t.see(null);                                       // icônes en cours de chargement
+    await new Promise((r) => setTimeout(r, 0));
+    await t.see(fightRead('03:51 20 | 76 |', [['Tyrana', 'Tyrana'], ['Ombre', null]]), 5);
+    expect(t.onDrops).toHaveBeenCalledTimes(1);
+    expect(t.onDrops.mock.calls[0][0]).toEqual([{ legend: BRUMAIRE, mine: true, row: 'Tyrana' }, { legend: BRUMAIRE, mine: false, row: 'Ombre' }]);
+    expect(t.onDrops.mock.calls[0][1]).toBe('03:51 20 | 76 |');
+    expect(t.tracker.snapshot().combat).toBe('Légende de Brumaire (Tyrana), Légende de Brumaire (groupe : Ombre)');
+    await t.see(null, 2);
+    await t.see(fightRead('01:33 11 | 76 |', [['Tyrana', 'Tyrana']]), 2);
+    expect(t.onDrops).toHaveBeenCalledTimes(2);
+  });
+
+  it('combat gardé dans l’état (rechargement) : pas recompté', async () => {
+    const t = drops({ lastFight: '03:51 20 | 76 |' });
+    await t.see(null);
+    await new Promise((r) => setTimeout(r, 0));
+    await t.see(fightRead('03:51 20 | 76 |', [['Tyrana', 'Tyrana']]), 3);
+    expect(t.onDrops).not.toHaveBeenCalled();
+  });
+
+  it('option décochée : la fenêtre n’est pas lue', async () => {
+    const t = drops({ autoDrop: false });
+    await t.see(fightRead('03:51 20 | 76 |', [['Tyrana', 'Tyrana']]), 3);
+    expect(t.readCombat).not.toHaveBeenCalled();
+  });
+});
+
 describe('statusText', () => {
   const snap = (s: Partial<TrackerSnapshot>): TrackerSnapshot => ({ connected: false, ocrReady: false, error: '', sources: [], source: '', last: null, seenAt: 0, activeSince: 0, ...s });
+
+  const NO_DROPS = { ...DEFAULTS, autoDrop: false };
+
+  it('drops auto : dernier combat lu, ou en attente avec le dernier combat', () => {
+    const on = snap({ connected: true, ocrReady: true, source: 'Dofus', combatAt: 50_000, combat: 'Légende de Brumaire (Tyrana)' });
+    expect(statusText(on, DEFAULTS, 55_000).text).toMatch(/ · fin de combat lue : Légende de Brumaire \(Tyrana\)$/);
+    expect(statusText(on, DEFAULTS, 90_000).text).toMatch(/ · drops auto : en attente d'une fin de combat \(dernier combat : Légende de Brumaire \(Tyrana\)\)$/);
+    expect(statusText(snap({ connected: true, ocrReady: true }), DEFAULTS).text).toMatch(/drops auto : en attente d'une fin de combat$/);
+  });
 
   it('suivi désactivé', () => {
     expect(statusText(snap({}), { ...DEFAULTS, obsOn: false }).text).toBe('Suivi auto : désactivé.');
   });
 
   it('connecté, avec la dernière lecture', () => {
-    const r = statusText(snap({ connected: true, ocrReady: true, source: 'Dofus', last: { depth: 7, diff: 'Rêve', level: 2 } }), DEFAULTS);
+    const r = statusText(snap({ connected: true, ocrReady: true, source: 'Dofus', last: { depth: 7, diff: 'Rêve', level: 2 } }), NO_DROPS);
     expect(r).toEqual({ ok: true, text: 'Suivi auto : connecté à OBS · source « Dofus » · lu : salle 7, Rêve 2' });
   });
 
   it('connecté, bandeau pas encore vu', () => {
-    expect(statusText(snap({ connected: true, ocrReady: true, sources: ['Dofus'] }), DEFAULTS).text)
+    expect(statusText(snap({ connected: true, ocrReady: true, sources: ['Dofus'] }), NO_DROPS).text)
       .toBe('Suivi auto : connecté à OBS · source « Dofus » · bandeau des Songes pas encore vu');
   });
 

@@ -143,3 +143,12 @@ des images synthétiques (`make-chat.mjs`), et leurs lignes dans `src/farm/fixtu
   0 au départ, Blé 5 après `chat-2.png` (et toujours 5 en le relisant), Bois de Frêne 3 après `chat-3.png`.
 - En vrai : source `/farm?k=…` dans OBS, WebSocket branché, zone du chat cadrée, puis récolter : la ligne « Dernière
   ligne comptée » du panneau montre ce qui a été lu.
+
+## Réutilisé par les Songes (drops de légende)
+
+`readCombat(zone, refs, chars, ocr, opts)` accepte des réglages facultatifs, sans effet sur le Farm (défauts) :
+`allRows` (butin de toutes les lignes des gagnants, chaque trouvaille porte `char`, le perso reconnu ou null),
+`qty: false` (pas d'OCR de quantité par icône) et `prefilter` (les références d'une tout autre teinte ne sont pas
+comparées : la pénalité de teinte borne leur score sous `MATCH_MIN − MATCH_MARGIN`, la décision est la même).
+`refSig` garde par icône deux signatures (fond noir, fond blanc) et interpole la luminosité selon le fond : 33 icônes
+comparées en ≈ 0,15 ms au lieu de ≈ 20 ms. `combatReader<T>(opts)` est générique. Voir `src/overlay/legendDrops.ts`.

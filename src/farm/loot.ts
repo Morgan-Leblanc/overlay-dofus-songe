@@ -477,9 +477,30 @@ export function gameSig(img: Img, box: Box, ignore?: Box, area: Box = around(box
   return signature(part, (i) => Math.max(0, Math.min(1, (dist(part, i, bg) - 20) / 40)), lum(...bg), hide);
 }
 
-/** Signature d'une icône DofusDB (RGBA, fond transparent), posée sur la couleur de fond `bg`. */
+/**
+ * Signature d'une icône DofusDB (RGBA, fond transparent), posée sur la couleur de fond `bg`. La silhouette et la
+ * couleur ne dépendent pas du fond, et la luminosité en dépend linéairement : deux signatures calculées une fois par
+ * icône (fond noir, fond blanc) suffisent ensuite pour n'importe quel fond, sans repasser sur les 128 × 128 pixels.
+ */
 export function refSig(icon: Img, bg: Rgb): Sig | null {
-  return signature(icon, (i) => (icon.data[i + 3] / 255 > 0.15 ? icon.data[i + 3] / 255 : 0), lum(...bg));
+  let parts = REF_PARTS.get(icon);
+  if (parts === undefined) {
+    const weight = (i: number) => (icon.data[i + 3] / 255 > 0.15 ? icon.data[i + 3] / 255 : 0);
+    const black = signature(icon, weight, 0), white = signature(icon, weight, 255);
+    parts = black && white ? { black, white } : null;
+    REF_PARTS.set(icon, parts);
+  }
+  if (!parts) return null;
+  const t = lum(...bg) / 255, a = parts.black.lum, b = parts.white.lum;
+  const l = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) l[i] = a[i] + t * (b[i] - a[i]);
+  return { mask: parts.black.mask, lum: l, color: parts.black.color };
+}
+const REF_PARTS = new WeakMap<Img, { black: Sig; white: Sig } | null>();
+
+/** Couleur moyenne d'une icône DofusDB (indépendante du fond) ; null si l'icône est vide. */
+export function refColor(icon: Img): Rgb | null {
+  return refSig(icon, [0, 0, 0])?.color ?? null;
 }
 
 /** Corrélation normalisée (−1 à 1) ; 0 pour une image uniforme. Les cases `skip` ne comptent pas. */
@@ -516,13 +537,26 @@ export const MATCH_MARGIN = 0.08;
 export interface IconRef<T extends Named = Named> { item: T; icon: Img }
 export interface IconMatch<T extends Named = Named> { item: T | null; score: number; second: number }
 
+/**
+ * Tri rapide par la teinte, avant la corrélation (beaucoup d'icônes de référence) : la pénalité de teinte de
+ * `similarity` borne le score à 1 − 2 × (écart − 0,08). Une référence dont cette borne reste sous MATCH_MIN −
+ * MATCH_MARGIN ne peut ni gagner ni gêner le gagnant : on ne la compare pas (même décision qu'en la comparant).
+ */
+export const HUE_SKIP = 0.08 + (1 - (MATCH_MIN - MATCH_MARGIN)) / 2;
+
+export interface MatchOptions {
+  /** Ne compare pas les références d'une tout autre teinte (voir HUE_SKIP). */
+  prefilter?: boolean;
+}
+
 /** L'item suivi dont l'icône ressemble le plus à celle vue en jeu ; `item` null si personne ne gagne nettement. */
-export function matchIcon<T extends Named>(img: Img, box: Box, refs: IconRef<T>[], ignore?: Box): IconMatch<T> {
+export function matchIcon<T extends Named>(img: Img, box: Box, refs: IconRef<T>[], ignore?: Box, opts: MatchOptions = {}): IconMatch<T> {
   // case encadrée : on compare ce qu'il y a dans le cadre, sur le fond de la case
   const area = framedSlot(img, box) ?? around(box);
   const g = gameSig(img, box, ignore, area);
   if (!g) return { item: null, score: 0, second: 0 };
   const bg = background(img, area, true);
+  if (opts.prefilter) refs = refs.filter((r) => { const c = refColor(r.icon); return !!c && hueGap(g.color, c) <= HUE_SKIP; });
   const scored = refs.map((r) => {
     const s = refSig(r.icon, bg);
     return { item: r.item, score: s ? similarity(g, s) : -1 };
@@ -570,7 +604,11 @@ export async function readBadge(img: Img, box: Box, read: ReadRows): Promise<{ q
 
 // ---------- lecture complète ----------
 
-export interface LootFound<T extends Named = Named> { item: T; qty: number; score: number; row: string }
+export interface LootFound<T extends Named = Named> {
+  item: T; qty: number; score: number; row: string;
+  /** Personnage de Mon overlay de la ligne (null : un autre gagnant, ou aucun personnage réglé). */
+  char?: string | null;
+}
 export interface CombatReading<T extends Named = Named> {
   rows: WinnerRow[];
   /** Lignes retenues (personnages du streamer). */
@@ -583,6 +621,14 @@ export interface CombatReading<T extends Named = Named> {
 }
 
 export interface CombatOcr { rows: ReadRows }
+
+/** Réglages de lecture (le Farm garde ceux par défaut). */
+export interface ReadOptions extends MatchOptions {
+  /** Lit le butin de toutes les lignes des gagnants, pas seulement celles des personnages (Songes : drops du groupe). */
+  allRows?: boolean;
+  /** Lit le nombre dessiné sur l'icône (vrai par défaut) ; sinon quantité 1, sans OCR par icône. */
+  qty?: boolean;
+}
 /** Agrandissement pour l'OCR de la fenêtre (texte de 10 px environ à l'écran). */
 export const K = 2;
 
@@ -590,7 +636,7 @@ export const K = 2;
  * Lit la fenêtre de fin de combat dans la zone cadrée `win`. Null si ce n'est pas elle. Les icônes ne sont
  * comparées qu'aux items suivis (`refs`).
  */
-export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[], chars: string[], ocr: CombatOcr): Promise<CombatReading<T> | null> {
+export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[], chars: string[], ocr: CombatOcr, opts: ReadOptions = {}): Promise<CombatReading<T> | null> {
   // cadre large ou capture entière : on se recale d'abord sur la fenêtre elle-même
   const box = windowBox(zone);
   if (!box) return null;
@@ -604,7 +650,7 @@ export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[],
   const stamp = parseStamp(tabs.map((r) => r.text).join(' ')) || layout.stamp;
   const band = crop(win, { x0: 0, y0: layout.top + 1, x1: win.width, y1: layout.bottom - 1 });
   const rows = winnerRows(await ocr.rows(dropBlobs(textImage(band, K), layout.textH * K * 2.2)), K, layout.top + 1, layout, chars);
-  const picked = pickRows(rows, chars);
+  const picked = opts.allRows ? rows : pickRows(rows, chars);
   const iconSize = layout.textH * 3.4;
   const loot: LootFound<T>[] = [];
   const unknown: { score: number; second: number }[] = [];
@@ -614,11 +660,11 @@ export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[],
     for (const box of findIcons(win, cell, iconSize)) {
       if (!refs.length) { unknown.push({ score: 0, second: 0 }); continue; }
       // le nombre dessiné sur l'icône d'abord : laissé hors de la comparaison, il ne la gêne plus
-      const { qty, area } = await readBadge(win, box, ocr.rows);
-      const m = matchIcon(win, box, refs, area ?? undefined);
+      const { qty, area } = opts.qty === false ? { qty: 1, area: null } : await readBadge(win, box, ocr.rows);
+      const m = matchIcon(win, box, refs, area ?? undefined, opts);
       if (!m.item) { unknown.push({ score: m.score, second: m.second }); continue; }
       const same = loot.find((l) => l.item.id === m.item!.id && l.row === row.name);
-      if (same) same.qty += qty; else loot.push({ item: m.item, qty, score: m.score, row: row.name });
+      if (same) same.qty += qty; else loot.push({ item: m.item, qty, score: m.score, row: row.name, char: row.char });
     }
   }
   const lootKey = loot.map((l) => `${l.item.id}x${l.qty}`).sort().join(',');

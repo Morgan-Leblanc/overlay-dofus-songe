@@ -30,12 +30,17 @@ export interface OverlayState {
   clawLeg: boolean;
   /** Le compteur s'efface quand le bandeau des Songes n'est plus à l'écran (il faut le suivi auto). */
   onlySongs: boolean;
+  /** Drops de légende lus dans la fenêtre de fin de combat (il faut le suivi auto). */
+  autoDrop: boolean;
+  /** Empreinte du dernier combat où une légende a été comptée : pas de recomptage après un rechargement. */
+  lastFight: string;
 }
 
 export const DEFAULTS: OverlayState = {
   room: 1, diff: 'Paradoxe', level: 1, runs: 1, leg: 0, legTotal: 0, last: '', lastImg: '', lastRun: 0, chests: 0, chestLabel: 'Coffres',
   bgImg: '', dracImg: 'draconiros.png', scale: 100, obsOn: true, obsPort: 4455, obsPass: '', obsSource: '',
   showLeg: true, showLast: true, showChests: true, fx: true, clawLeg: false, onlySongs: false,
+  autoDrop: true, lastFight: '',
 };
 
 export const ROOMS = 26;

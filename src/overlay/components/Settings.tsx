@@ -33,7 +33,7 @@ export const DISPLAY: [DisplayKey, string][] = [
 ];
 
 // couleurs, police, taille et images se règlent dans l'atelier du site ; le suivi, ici
-const CHECKS: [keyof OverlayState, string][] = [['obsOn', 'Suivi auto'], ['onlySongs', 'Seulement en songe']];
+const CHECKS: [keyof OverlayState, string][] = [['obsOn', 'Suivi auto'], ['onlySongs', 'Seulement en songe'], ['autoDrop', 'Drops auto (fin de combat)']];
 
 /** Panneau de réglages, ouvert en cliquant sur le compteur (clic droit sur la source > Interagir, dans OBS). */
 export function Settings({ state, update, legends, sources, status, onDrop, chars, onSaveChars, onNewRun, onReconnect, onClose, onReset, onDisplay }: Props) {

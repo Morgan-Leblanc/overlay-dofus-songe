@@ -5,6 +5,7 @@ import { readPng } from '../masque-chat/png.test-util';
 import {
   CombatFollower, dropBlobs, findIcons, framedSlot, findLayout, matchIcon, parseQty, pickRows, sameFight, windowShare, winnerRows,
   parseStamp, MATCH_MIN, WINDOW_SHARE, type CombatReading, type IconRef, type OcrRow,
+  refSig, refColor, hueGap, HUE_SKIP,
 } from './loot';
 
 const DIR = 'tests/fixtures/farm/combat/';
@@ -175,5 +176,26 @@ describe('une seule fois par combat', () => {
   it('durée et tours illisibles : pas d’empreinte fiable, rien n’est compté', () => {
     const f = new CombatFollower();
     for (let i = 0; i < 3; i++) expect(f.push(reading(' | 76 2989979 0 | 26870x1'))).toBeNull();
+  });
+});
+
+describe('icônes de référence nombreuses (drops de légende des Songes)', () => {
+  it('signature DofusDB gardée par icône : même silhouette et même couleur quel que soit le fond, luminosité suivant le fond', () => {
+    const icon = FRAGMENT.icon;
+    const black = refSig(icon, [0, 0, 0])!, white = refSig(icon, [255, 255, 255])!, mid = refSig(icon, [100, 90, 120])!;
+    expect(mid.mask).toBe(black.mask);
+    expect(mid.color).toEqual(black.color);
+    const t = (0.299 * 100 + 0.587 * 90 + 0.114 * 120) / 255;
+    for (let i = 0; i < mid.lum.length; i++) expect(mid.lum[i]).toBeCloseTo(black.lum[i] + t * (white.lum[i] - black.lum[i]), 3);
+    expect(refColor(icon)).toEqual(black.color);
+  });
+
+  it('tri par teinte : même décision qu\'en comparant tout, et les items d\'une autre teinte sont écartés', () => {
+    const [box] = findIcons(win, CELL, 29);
+    const all = [BLE, LAINE, PIERRE, FRAGMENT];
+    expect(matchIcon(win, box, all, undefined, { prefilter: true })).toEqual(matchIcon(win, box, all));
+    expect(matchIcon(win, box, [BLE, LAINE, PIERRE], undefined, { prefilter: true }).item).toBeNull();
+    // le blé (jaune) est trop loin du fragment (bleu-gris) pour pouvoir gagner : jamais comparé
+    expect(hueGap(refColor(FRAGMENT.icon)!, refColor(BLE.icon)!)).toBeGreaterThan(HUE_SKIP);
   });
 });
