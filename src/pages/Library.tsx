@@ -71,16 +71,7 @@ function World({ o }: { o: OverlayEntry }) {
 export function Library() {
   return (
     <Layout page="home" bleed>
-      <header className="cover-hero">
-        <p className="kicker">Overlays Dofus · OBS</p>
-        <h1>Des overlays qui lisent ton jeu</h1>
-        <p className="lede">Songes Infinis, Forgemagie, Farm… chaque overlay suit ta partie tout seul, directement dans ta capture de jeu, et le masque du chat protège tes messages à l'antenne. Rien à installer.</p>
-        <nav className="cover-chips" aria-label="Aller à">
-          {OVERLAYS.map((o) => <a key={o.id} href={o.page}>{o.name}</a>)}
-        </nav>
-      </header>
-
-      <h2 className="sr">Les overlays</h2>
+      <h1 className="sr">Des overlays OBS qui lisent ton jeu</h1>
       <div className="worlds">
         {OVERLAYS.map((o) => <World key={o.id} o={o} />)}
       </div>
