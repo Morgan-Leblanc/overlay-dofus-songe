@@ -7,12 +7,14 @@ import type { FarmItem } from './model';
 
 const engine: OcrEngine = { recognize: async () => '' };
 const region = { x: 0, y: 0.6, w: 0.35, h: 0.35 };
+/** Pas de fenêtre de fin de combat à l'écran (tests du chat). */
+const noFight = { readCombat: async () => null, loadIcon: async () => null };
 
 function setup(over: Partial<FarmState> = {}) {
   let state: FarmState = { ...DEFAULTS, items: ITEMS, regions: [region], ...over };
   let screen: string[] = [];
   const onGains = vi.fn();
-  const t = new FarmTracker({ getState: () => state, onGains, read: async (_img, _e, regions) => regions.map(() => screen) });
+  const t = new FarmTracker({ ...noFight, getState: () => state, onGains, read: async (_img, _e, regions) => regions.map(() => screen) });
   const show = async (lines: string[]) => { screen = lines; await t.feed('img', engine, 1); await t.feed('img', engine, 2); };
   return { t, onGains, show, set: (p: Partial<FarmState>) => { state = { ...state, ...p }; } };
 }
@@ -31,7 +33,7 @@ describe('FarmTracker', () => {
 
   it('overlay multi : « vu » (gainAt) seulement quand un gain nouveau est compté, pas parce que le chat est lu', async () => {
     let screenLines: string[] = CHAT_START;
-    const t = new FarmTracker({ getState: () => ({ ...DEFAULTS, items: ITEMS, regions: [region] }), onGains: () => {},
+    const t = new FarmTracker({ ...noFight, getState: () => ({ ...DEFAULTS, items: ITEMS, regions: [region] }), onGains: () => {},
       read: async (_img, _e, regions) => regions.map(() => screenLines) });
     let at = 10;
     const showAt = async (lines: string[]) => { screenLines = lines; await t.feed('img', engine, at++); await t.feed('img', engine, at++); };
@@ -151,10 +153,13 @@ describe('FarmTracker', () => {
       expect(onGains).toHaveBeenCalledTimes(2);
     });
 
-    it('sans fenêtre cadrée, rien n’est lu côté combat', async () => {
-      const { readCombat, tick } = combatSetup({ combat: null });
-      await tick(fight('A')); await tick(fight('A'));
-      expect(readCombat).not.toHaveBeenCalled();
+    it('sans fenêtre cadrée, la fin de combat est cherchée dans toute la capture', async () => {
+      const { onGains, readCombat, tick } = combatSetup({ combat: null });
+      await tick(null); await Promise.resolve();   // icônes chargées
+      const A = '0136 10 | 76 2989979 0 | 1x1';
+      await tick(fight(A)); await tick(fight(A));
+      expect(readCombat.mock.calls[0][2]).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+      expect(onGains).toHaveBeenCalledTimes(1);
     });
 
     it('ligne « Suivi auto » : la fin de combat lue', () => {

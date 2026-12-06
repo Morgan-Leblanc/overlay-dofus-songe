@@ -54,7 +54,7 @@ describe('Farm', () => {
     render(<Farm demo={false} />);
     const form = open();
     expect(within(form).getByText(/butin des combats ne s'écrit pas dans le chat/)).toBeInTheDocument();
-    fireEvent.click(within(form).getByRole('button', { name: 'Cadrer la fenêtre de fin de combat' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Cadrer la fenêtre de fin de combat (facultatif)' }));
     expect(screen.getByRole('heading', { name: 'Cadrer la fenêtre de fin de combat' })).toBeInTheDocument();
     expect(screen.getByText(/Combat terminé/)).toBeInTheDocument();
   });

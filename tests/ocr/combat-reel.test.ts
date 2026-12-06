@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createWorker, type Worker } from 'tesseract.js';
 import { readPng } from '../../src/masque-chat/png.test-util';
-import { CombatFollower, findIcons, readCombat, MATCH_MIN, type CombatOcr, type Img, type IconRef, type OcrRow } from '../../src/farm/loot';
+import { CombatFollower, crop, findIcons, readCombat, windowBox, MATCH_MIN, type CombatOcr, type Img, type IconRef, type OcrRow } from '../../src/farm/loot';
 import type { Named } from '../../src/farm/match';
 import { encodePng } from './png';
 
@@ -176,5 +176,27 @@ describe('fenêtre de fin de combat réelle', () => {
     expect(r2!.key.split(' | ')[0]).toBe('01:33 11');
     expect(r1!.picked[0].digits).toMatch(/979$/);
     expect(r2!.picked[0].digits).toMatch(/979$/);
+  });
+
+  // Vraie capture OBS plein écran (1919 × 1076) : la carte du jeu, le chat, les sorts… et la fenêtre au milieu.
+  // Le streamer peut cadrer serré, cadrer large (débord sur le décor) ou ne rien cadrer du tout.
+  it('capture OBS plein écran : fenêtre retrouvée et Fragment compté, cadre serré, large ou absent', async () => {
+    const full = readPng(DIR + 'obs-plein-ecran.png');
+    const frames = { serré: { x0: 448, y0: 30, x1: 1573, y1: 842 }, large: { x0: 380, y0: 20, x1: 1650, y1: 900 }, rien: { x0: 0, y0: 0, x1: full.width, y1: full.height } };
+    for (const [name, b] of Object.entries(frames)) {
+      const zone = crop(full, b);
+      expect(windowBox(zone), name).not.toBeNull();
+      const r = await readCombat(zone, [FRAG_REF, ...NEGATIVES], ['Tyrana'], ocr);
+      expect(r?.loot.map((l) => [l.item.id, l.qty]), name).toEqual([[FRAGMENT.id, 1]]);
+      expect(r!.loot[0].score, name).toBeGreaterThanOrEqual(MATCH_MIN);
+      expect(r!.key, name).toMatch(/^01:36 10 \|/);
+    }
+  }, 60_000);
+
+  it('capture OBS sans fenêtre de fin de combat : rien (pas de fausse fenêtre dans le décor)', async () => {
+    const full = readPng(DIR + 'obs-plein-ecran.png');
+    // le décor seul : la moitié gauche (plage) et le bas (chat, sorts), sans la fenêtre
+    expect(windowBox(crop(full, { x0: 0, y0: 0, x1: 440, y1: full.height }))).toBeNull();
+    expect(windowBox(crop(full, { x0: 0, y0: 860, x1: full.width, y1: full.height }))).toBeNull();
   });
 });

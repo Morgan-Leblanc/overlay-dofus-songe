@@ -47,6 +47,9 @@ export type CombatRead = (imageData: string, engine: OcrEngine, region: Region, 
 
 const zonesKey = (r: Region[]) => JSON.stringify(r);
 
+/** Toute la capture du jeu, quand la fenêtre de fin de combat n'est pas cadrée. */
+const WHOLE_CAPTURE: Region = { x: 0, y: 0, w: 1, h: 1 };
+
 export class FarmTracker extends ObsCaptureLoop {
   private followers: ChatFollower[] = [];
   private zones = '';
@@ -77,9 +80,10 @@ export class FarmTracker extends ObsCaptureLoop {
 
   protected async handle(imageData: string, engine: OcrEngine, now: number) {
     const s = this.deps.getState();
-    if (!s.autoCount || !s.items.length || (!s.regions.length && !s.combat)) return;
+    if (!s.autoCount || !s.items.length) return;
     if (s.regions.length) await this.readChat(imageData, engine, now, s);
-    if (s.combat) await this.readCombat(imageData, engine, now, s.combat);
+    // fin de combat : la zone cadrée si elle existe, sinon toute la capture (la fenêtre y est retrouvée à sa couleur)
+    await this.readCombat(imageData, engine, now, s.combat ?? WHOLE_CAPTURE);
   }
 
   private async readChat(imageData: string, engine: OcrEngine, now: number, s: FarmState) {

@@ -1,7 +1,7 @@
 // Lecture des zones cadrées (le chat, la fenêtre de fin de combat) dans une capture du jeu : découpe, agrandissement, texte clair → sombre, OCR.
 import type { OcrEngine } from '../overlay/ocr';
 import { cut, type Region } from '../forge/ocr';
-import { readCombat, thumb, thumbDiff, windowShare, WINDOW_SHARE, type CombatOcr, type CombatReading, type IconRef, type Img } from './loot';
+import { crop, readCombat, thumb, thumbDiff, windowBox, windowShare, WINDOW_SHARE, type CombatOcr, type CombatReading, type IconRef, type Img } from './loot';
 import type { FarmItem } from './model';
 
 /** Toute la zone cadrée. */
@@ -85,11 +85,14 @@ export async function loadIcon(url: string): Promise<Img | null> {
 export function combatReader() {
   let last: { thumb: Float32Array; key: string; reading: CombatReading<FarmItem> | null } | null = null;
   return async (imageData: string, engine: OcrEngine, region: Region, refs: IconRef<FarmItem>[], chars: string[]) => {
-    const win = await grabRegion(imageData, region);
-    if (windowShare(win) < WINDOW_SHARE) { last = null; return null; }
+    const zone = await grabRegion(imageData, region);
+    // test rapide sans OCR : une fenêtre violet-gris assez grande dans la zone (ou dans toute la capture)
+    const box = windowBox(zone);
+    const win = box ? crop(zone, box) : null;
+    if (!win || windowShare(win) < WINDOW_SHARE) { last = null; return null; }
     const t = thumb(win), key = refs.map((r) => r.item.id).join(',') + '|' + chars.join(',');
     if (last && last.key === key && thumbDiff(last.thumb, t) < STILL) return last.reading;
-    const reading = await readCombat(win, refs, chars, combatOcr(engine));
+    const reading = await readCombat(zone, refs, chars, combatOcr(engine));
     last = { thumb: t, key, reading };
     return reading;
   };

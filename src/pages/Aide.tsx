@@ -118,7 +118,7 @@ export function Aide() {
       <p>Le butin d'un combat ne s'écrit pas dans le chat : il n'apparaît qu'en icônes dans la fenêtre « Combat terminé ». Le farm sait reconnaître les icônes de tes items suivis.</p>
       <ol>
         <li>Termine un combat et laisse la fenêtre « Combat terminé » ouverte, onglet <b>Personnage</b>.</li>
-        <li>Dans le panneau, clique <b>Cadrer la fenêtre de fin de combat</b> et trace un rectangle autour de toute la fenêtre, avec un peu de marge.</li>
+        <li>Rien à cadrer : la fenêtre est retrouvée toute seule dans la capture, où qu'elle s'ouvre. Si un combat n'est pas compté, tu peux quand même cadrer la zone où elle s'ouvre (<b>Cadrer la fenêtre de fin de combat</b> dans le panneau), même largement.</li>
         <li>Enregistre tes personnages sur <a href="/reglages">Mon overlay</a> (les mêmes que pour les Songes) : seul leur butin compte, jamais celui des autres joueurs ni des monstres. Sans personnage enregistré, tout le butin des gagnants compte.</li>
       </ol>
       <p>Chaque combat ne compte qu'une fois, même si la fenêtre reste ouverte ou que tu la rouvres. Une icône douteuse n'est pas comptée.</p>

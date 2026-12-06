@@ -33,10 +33,10 @@ du jeu, et ce qu'il faut valider sur de vraies captures de Dofus 3 (client Unity
 
 ## Butin de fin de combat (`loot.ts`)
 
-Le streamer cadre une fois la fenêtre « Combat terminé » (bouton « Cadrer la fenêtre de fin de combat » du panneau,
-même outil que le chat ; un peu de marge autour). Cadrage obligatoire : lire toute la capture (1080p et plus) à
-chaque passage coûterait plusieurs secondes d'OCR dans OBS, et le texte de la fenêtre (≈ 10 px) ne se lit plus si
-on réduit l'image. Dans le cadre, rien n'est supposé fixe : tout est retrouvé à partir des mots lus.
+La fenêtre « Combat terminé » est retrouvée à sa couleur (`windowBox` : violet-gris des fenêtres de Dofus, lignes puis
+colonnes puis lignes) dans la zone cadrée, ou dans toute la capture si rien n'est cadré (cadrage facultatif depuis le
+06/12/2026, après un échec sur une vraie capture OBS 1919 × 1076 cadrée large). L'OCR ne tourne que sur la fenêtre
+retrouvée, jamais sur toute la capture. Dans le cadre, rien n'est supposé fixe : tout est retrouvé à partir des mots lus.
 
 À chaque capture (1,5 s), dans `FarmTracker.readCombat` puis `readCombat` :
 
@@ -114,7 +114,7 @@ Mots de gain reconnus (une faute de lecture tolérée) : obtenu(e)(s), récolté
   que le fil n'est pas rompu.
 - Le décor du jeu derrière un chat transparent peut gêner l'OCR : laisser le fond du chat opaque.
 - Un nom d'item absent des 8 suivis n'est jamais compté (pas de détection « tout ce qui tombe »).
-- Le butin de combat ne passe pas par le chat : il faut cadrer la fenêtre de fin de combat (voir plus haut).
+- Le butin de combat ne passe pas par le chat : il est lu dans la fenêtre de fin de combat, retrouvée toute seule (voir plus haut).
 - Les types d'objets « ressources » et « consommables » de DofusDB sont listés dans `dofusdb.ts` (relevé du 06/12/2026).
 
 ## À valider sur de vraies captures (à fournir par Morgan)

@@ -127,21 +127,67 @@ export function inkBox(img: Img, minH: number): Box | null {
  * Test rapide, sans OCR : la zone est-elle surtout du violet-gris des fenêtres de Dofus 3 ? Part des pixels
  * (échantillonnés) de teinte violette, peu saturés, ni noirs ni blancs. Une carte du jeu n'y ressemble presque jamais.
  */
+/** Un pixel du violet-gris des fenêtres de Dofus 3 : teinte violette, peu saturée, ni noire ni blanche. */
+function isWindowPixel(img: Img, i: number): boolean {
+  const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx < 40 || mx > 190 || mx === mn) return false;
+  const s = (mx - mn) / mx;
+  // teinte entre le bleu et le magenta : le bleu domine, le rouge passe le vert
+  return s >= 0.06 && s <= 0.4 && b === mx && r >= g;
+}
+
 export function windowShare(img: Img): number {
   const step = Math.max(1, Math.floor(Math.sqrt((img.width * img.height) / 3000)));
   let n = 0, hit = 0;
   for (let y = 0; y < img.height; y += step) for (let x = 0; x < img.width; x += step) {
-    const i = (y * img.width + x) * 4;
-    const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     n++;
-    if (mx < 40 || mx > 190 || mx === mn) continue;
-    const s = (mx - mn) / mx;
-    if (s < 0.06 || s > 0.4 || b !== mx) continue;
-    // teinte entre le bleu et le magenta : le bleu domine, le rouge passe le vert
-    if (r >= g) hit++;
+    if (isWindowPixel(img, (y * img.width + x) * 4)) hit++;
   }
   return n ? hit / n : 0;
+}
+
+/** Plus longue suite d'indices dont la part dépasse `min` (quelques trous tolérés : texte, icônes). */
+function longestRun(share: number[], min: number, gap: number): [number, number] | null {
+  let best: [number, number] | null = null, start = -1, last = -1;
+  for (let i = 0; i < share.length; i++) {
+    if (share[i] < min) {
+      if (start >= 0 && i - last > gap) {
+        if (!best || last + 1 - start > best[1] - best[0]) best = [start, last + 1];
+        start = -1;
+      }
+      continue;
+    }
+    if (start < 0) start = i;
+    last = i;
+  }
+  if (start >= 0 && (!best || last + 1 - start > best[1] - best[0])) best = [start, last + 1];
+  return best;
+}
+
+/**
+ * Le rectangle de la fenêtre (violet-gris) dans une zone plus grande : un cadre trop large, ou toute la capture
+ * quand rien n'est cadré. On affine lignes, colonnes, puis lignes. Null si aucune fenêtre assez grande.
+ */
+export function windowBox(img: Img): Box | null {
+  const step = Math.max(2, Math.round(Math.max(img.width, img.height) / 480));
+  const cols = Math.floor(img.width / step), rows = Math.floor(img.height / step);
+  const at = (cx: number, cy: number) => isWindowPixel(img, (cy * step * img.width + cx * step) * 4);
+  const rowShare = (c0: number, c1: number) => Array.from({ length: rows }, (_, cy) => {
+    let h = 0; for (let cx = c0; cx < c1; cx++) if (at(cx, cy)) h++; return h / Math.max(1, c1 - c0);
+  });
+  const colShare = (r0: number, r1: number) => Array.from({ length: cols }, (_, cx) => {
+    let h = 0; for (let cy = r0; cy < r1; cy++) if (at(cx, cy)) h++; return h / Math.max(1, r1 - r0);
+  });
+  const r1 = longestRun(rowShare(0, cols), 0.3, 3);
+  if (!r1) return null;
+  const c = longestRun(colShare(r1[0], r1[1]), 0.6, 3);
+  if (!c) return null;
+  const r = longestRun(rowShare(c[0], c[1]), 0.6, 3);
+  if (!r) return null;
+  const box = { x0: c[0] * step, y0: r[0] * step, x1: Math.min(img.width, c[1] * step), y1: Math.min(img.height, r[1] * step) };
+  // une vraie fenêtre de fin de combat fait au moins ~300 × 200 px à l'écran
+  return box.x1 - box.x0 >= 300 && box.y1 - box.y0 >= 200 ? box : null;
 }
 export const WINDOW_SHARE = 0.45;
 
@@ -544,7 +590,11 @@ export const K = 2;
  * Lit la fenêtre de fin de combat dans la zone cadrée `win`. Null si ce n'est pas elle. Les icônes ne sont
  * comparées qu'aux items suivis (`refs`).
  */
-export async function readCombat<T extends Named>(win: Img, refs: IconRef<T>[], chars: string[], ocr: CombatOcr): Promise<CombatReading<T> | null> {
+export async function readCombat<T extends Named>(zone: Img, refs: IconRef<T>[], chars: string[], ocr: CombatOcr): Promise<CombatReading<T> | null> {
+  // cadre large ou capture entière : on se recale d'abord sur la fenêtre elle-même
+  const box = windowBox(zone);
+  if (!box) return null;
+  const win = crop(zone, box);
   if (windowShare(win) < WINDOW_SHARE) return null;
   const layout = findLayout(await ocr.rows(textImage(win, K)), K, win.height);
   if (!layout || layout.bottom - layout.top < layout.textH * 2) return null;

@@ -70,11 +70,11 @@ export function FarmSettings({ state, update, sources, status, capture, onReconn
       ) : (
         <p className="hint">Le cadrage du chat se fait depuis la source elle-même (clic droit &gt; Interagir).</p>
       )}
-      <p className="hint">Le butin des combats ne s'écrit pas dans le chat : il n'apparaît qu'en icônes dans la fenêtre « Combat terminé ». Cadre-la une fois et le farm y reconnaîtra les icônes de tes items suivis, sur les lignes de tes personnages (ceux de Mon overlay), une seule fois par combat.</p>
+      <p className="hint">Le butin des combats ne s'écrit pas dans le chat : il n'apparaît qu'en icônes dans la fenêtre « Combat terminé ». Le farm la retrouve tout seul dans la capture et y reconnaît les icônes de tes items suivis, sur les lignes de tes personnages (ceux de Mon overlay), une seule fois par combat. Cadrer la zone où elle s'ouvre est facultatif.</p>
       {capture && (
         <div className="quick">
-          <button type="button" onClick={() => setCalibrating(COMBAT)}>{state.combat ? 'Recadrer la fenêtre de fin de combat' : 'Cadrer la fenêtre de fin de combat'}</button>
-          {state.combat && <button type="button" className="red" onClick={() => update({ combat: null })}>Ne plus lire la fin de combat</button>}
+          <button type="button" onClick={() => setCalibrating(COMBAT)}>{state.combat ? 'Recadrer la fenêtre de fin de combat' : 'Cadrer la fenêtre de fin de combat (facultatif)'}</button>
+          {state.combat && <button type="button" className="red" onClick={() => update({ combat: null })}>Retirer le cadre (chercher dans toute la capture)</button>}
         </div>
       )}
 
