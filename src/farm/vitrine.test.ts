@@ -51,4 +51,13 @@ describe('vitrineSlots', () => {
     const s = vitrineSlots([it_(1), it_(1), it_(2, ''), it_(3)]);
     expect(new Set(s.map((x) => x.item.id))).toEqual(new Set([1, 3]));
   });
+
+  it('clés stables par item (pour que l’image glisse quand l’item change de place)', () => {
+    const a = vitrineSlots(ids(4));
+    const b = vitrineSlots([ids(4)[2], ids(4)[1], ids(4)[0], ids(4)[3]]);
+    expect(a.find((x) => x.key === '3')!.hero).toBe(false);
+    expect(b.find((x) => x.key === '3')!.hero).toBe(true);
+    expect(b.find((x) => x.key === '1')).toMatchObject({ x: a.find((x) => x.key === '3')!.x });
+    expect(new Set(a.map((x) => x.key))).toEqual(new Set(b.map((x) => x.key)));
+  });
 });

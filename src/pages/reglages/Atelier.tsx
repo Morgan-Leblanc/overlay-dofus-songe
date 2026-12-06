@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveStyle, type Images } from '../../lib/api';
 import {
-  FARM_STYLE, FONTS, FORGE_STYLE, SONGES_STYLE, farmStyle, forgeStyle, songesStyle,
+  FARM_DISPLAY, FARM_STYLE, FONTS, FORGE_STYLE, SONGES_STYLE, farmStyle, forgeStyle, songesStyle,
   type AtelierMessage, type FarmStyle, type ForgeStyle, type SongesStyle, type StyleKind,
 } from '../../lib/style';
 import { ImageSlot } from './sections';
@@ -32,7 +32,7 @@ const SHOW: Record<StyleKind, [string, string][]> = {
   songes: [['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'], ['clawLeg', 'Légende dans les griffes'], ['fx', 'Animations']],
   forge: [['showLines', "Lignes de l'objet"], ['showJet', 'Jet'], ['showReliquat', 'Reliquat'], ['showRunes', 'Runes'], ['showExos', 'Exos'],
     ['showLastExo', 'Dernier exo'], ['fx', 'Animations']],
-  farm: [['showGoal', 'Objectif'], ['showBar', 'Barre de progression'], ['showIcons', 'Icônes'], ['showLevel', 'Niveau'], ['vitrine', 'Vitrine des items'], ['fx', 'Animations']],
+  farm: FARM_DISPLAY,
 };
 
 /** Champs des images : mêmes réglages, noms différents d'un overlay à l'autre. */

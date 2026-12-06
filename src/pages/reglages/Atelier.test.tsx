@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Atelier } from './Atelier';
 import type { Images } from '../../lib/api';
+import { FARM_DISPLAY } from '../../lib/style';
 
 const KEY = 'abcdefghijklmnopqrstuvwxyz012345';
 const IMAGES: Images = { back: null, front: null, forgeBack: 'https://blob.test/b.png?v=1', forgeFront: null, chars: [],
@@ -61,15 +62,19 @@ describe('Atelier', () => {
     expect(screen.getByRole('radio', { name: 'Nuit' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTitle('Aperçu de mon overlay').getAttribute('src')).toBe('/farm?demo=1&atelier=1');
     expect(screen.getByLabelText('Vitrine des items')).not.toBeChecked();
+    // les mêmes cases que le panneau d'OBS (FARM_DISPLAY), dont la mise en valeur du drop, cochée par défaut
+    for (const [, label] of FARM_DISPLAY) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    expect(screen.getByLabelText("Mettre en valeur l'item qui drop")).toBeChecked();
     vi.useFakeTimers();
     try {
       fireEvent.click(screen.getByRole('radio', { name: 'Grille' }));
       fireEvent.click(screen.getByLabelText('Objectif'));
       fireEvent.click(screen.getByLabelText('Vitrine des items'));
+      fireEvent.click(screen.getByLabelText("Mettre en valeur l'item qui drop"));
       await act(async () => { await vi.advanceTimersByTimeAsync(700); });
     } finally { vi.useRealTimers(); }
     const saves = fetch.mock.calls.filter(([u]) => String(u).startsWith('/api/style'));
     expect(String(saves[0][0])).toBe(`/api/style?k=${KEY}&o=farm`);
-    expect(JSON.parse(String(saves[0][1]!.body)).style).toMatchObject({ layout: 'grille', showGoal: false, vitrine: true, title: 'Farm' });
+    expect(JSON.parse(String(saves[0][1]!.body)).style).toMatchObject({ layout: 'grille', showGoal: false, vitrine: true, highlight: false, title: 'Farm' });
   });
 });
