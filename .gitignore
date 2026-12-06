@@ -3,3 +3,8 @@ node_modules
 dist
 .env*
 *.tsbuildinfo
+
+# Cypress
+cypress/screenshots
+cypress/videos
+cypress/downloads

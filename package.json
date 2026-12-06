@@ -8,7 +8,12 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preview:e2e": "vite preview --port 4173 --strictPort",
+    "cy:run": "cypress run --browser electron",
+    "e2e": "npm run build && start-server-and-test preview:e2e http://localhost:4173 cy:run",
+    "e2e:open": "npm run build && start-server-and-test preview:e2e http://localhost:4173 \"cypress open --e2e\"",
+    "ci": "npm run typecheck && npm test && npm run e2e"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -17,13 +22,17 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tesseract.js-data/fra": "^1.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cypress": "^16.5.0",
     "jsdom": "^29.1.1",
+    "start-server-and-test": "^3.0.13",
+    "tesseract.js": "^5.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

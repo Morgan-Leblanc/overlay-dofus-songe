@@ -1,0 +1,7 @@
+{
+  "total": 2,
+  "data": [
+    { "id": 289, "name": { "fr": "Blé" }, "level": 1, "iconId": 34009, "typeId": 41 },
+    { "id": 2018, "name": { "fr": "Bière de Blé" }, "level": 20, "iconId": 12345, "typeId": 12 }
+  ]
+}

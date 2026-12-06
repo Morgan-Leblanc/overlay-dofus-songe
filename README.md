@@ -19,6 +19,20 @@ npm test           # tests : site (Vitest + Testing Library) et fonctions api/ (
 npm run build      # vérification des types puis build dans dist/
 ```
 
+## Tests et CI
+
+```sh
+npm test           # Vitest : site (jsdom), fonctions api/ (Node), OCR de la vraie capture du chat (Node, hors ligne)
+npm run e2e        # build de production, vite preview sur le port 4173, puis Cypress (Electron, sans écran)
+npm run e2e:open   # pareil, avec l'interface de Cypress
+npm run ci         # typecheck + tests unitaires + e2e, comme la CI
+```
+
+- **Cypress** (`cypress/e2e/`) : `smoke` (chaque page se charge et montre son contenu clé), `masque-chat` (la vraie capture Dofus 3 de `src/masque-chat/fixtures/` : 1 zone masquée par défaut, changement de couleur, contenu du `.shader` téléchargé), `farm` (ajout d'un item par la recherche DofusDB, objectif, +/−, persistance, Vitrine), `multi-atelier` (priorité ↑↓, défaut Farm, aperçu).
+- Un test échoue sur toute exception ou tout `console.error` de la page (`cypress/support/e2e.js`). Aucun réseau réel : `/api/*` répond avec `cypress/fixtures/api/`, DofusDB, Google Fonts et les autres hôtes externes sont simulés ou bloqués. Le `middleware.js` ne tourne pas sous `vite preview`.
+- **OCR** (`tests/ocr/`) : Tesseract.js lit la vraie capture (Commerce, Alliance, « Dofus Pourpre équipé ») et le parseur du farm n'y trouve aucun gain. Les données de langue viennent de `@tesseract.js-data/fra` (node_modules, ~7 Mo, rien dans le dépôt).
+- **CI** (`.github/workflows/ci.yml`) : à chaque push et pull request, Node 24, `npm ci`, typecheck, tests, build, puis Cypress ; captures d'écran en artefact (et vidéos en cas d'échec).
+
 ## Stockage (Neon Postgres)
 
 Images, apparences de l'atelier, pseudos, designs de la galerie et comptes rattachés vivent dans une seule table `files` de la base Neon (`DATABASE_URL`, ajoutée par l'intégration Neon de Vercel). Chaque ligne garde le chemin qu'avait le fichier dans l'ancien Vercel Blob (`u/<empreinte de la clé>/back.png`, `gallery/<id>~<infos>/style.json`, `links/…`), son type et ses octets ; `api/_db.js` offre `list`, `put`, `copy`, `del`, `get`.

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # binaire Cypress gardé entre deux exécutions (npm ci le télécharge sinon à chaque fois)
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Tests unitaires (site, api, OCR de la vraie capture)
+        run: npm test
+      - run: npm run build
+
+      - name: Cypress (build de production servi par vite preview)
+        uses: cypress-io/github-action@v7
+        with:
+          install: false
+          start: npm run preview:e2e
+          wait-on: http://localhost:4173
+          browser: electron
+
+      - name: Captures Cypress
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
+
+      - name: Vidéos Cypress (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-videos
+          path: cypress/videos
+          if-no-files-found: ignore
