@@ -162,6 +162,26 @@ export function ForgeObsLink({ myKey, hasImage }: { myKey: string; hasImage: boo
   );
 }
 
+/** Overlay Farm : le lien de la source, et celui d'un dock de contrôle (mêmes compteurs, dans OBS). */
+export function FarmObsLink({ myKey }: { myKey: string }) {
+  const url = location.origin + '/farm?k=' + myKey;
+  const dock = url + '&dock=1';
+  const [label, copy] = useCopy("Copier l'adresse");
+  const [dockLabel, copyDock] = useCopy("Copier l'adresse du dock");
+  return (
+    <div className="card">
+      Dans OBS : source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec cette adresse :
+      <span className="url" data-testid="farm-obs-url">{url}</span>
+      <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#farm">Choisir les items et cadrer le chat</a></div>
+      <p className="muted">Facultatif : pour régler tes compteurs sans passer par « Interagir », ajoute un dock dans OBS
+        (<b>Docks &gt; Docks de navigateur personnalisés</b>) avec cette adresse. Il partage les compteurs avec la source.</p>
+      <span className="url" data-testid="farm-dock-url">{dock}</span>
+      <div className="row"><button className="ghost" onClick={() => copyDock(dock)}>{dockLabel}</button></div>
+      <p className="muted">Ces adresses sont personnelles : ne les montre pas à l'antenne.</p>
+    </div>
+  );
+}
+
 /** Proposer ses images (et l'apparence de son atelier) à la galerie de l'overlay. */
 export function PublishForm({ myKey, kind = 'songes' }: { myKey: string; kind?: OverlayKind }) {
   const [name, setName] = useState('');
@@ -193,7 +213,7 @@ export function PublishForm({ myKey, kind = 'songes' }: { myKey: string; kind?: 
 
 /** Étape 5 : le compte (pour retrouver l'overlay ailleurs) et le lien de cette page. */
 export function AccountCards({ myKey, user, providers, loginMsg, onForget, overlay }:
-  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void; overlay?: 'forge' | 'multi' }) {
+  { myKey: string; user: User | null; providers: Me['providers']; loginMsg: string; onForget: () => void; overlay?: 'forge' | 'multi' | 'farm' }) {
   const pageUrl = location.origin + '/reglages?' + (overlay ? 'o=' + overlay + '&' : '') + 'k=' + myKey;
   const [label, copy] = useCopy('Copier');
   const anyProvider = !!(providers.discord || providers.google);

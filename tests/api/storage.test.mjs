@@ -51,7 +51,7 @@ describe('GET /api/images', () => {
   });
 
   it('dossier vide : rien', async () => {
-    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null, multi: null }, multi: true });
+    expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ back: null, front: null, forgeBack: null, forgeFront: null, chars: [], styles: { songes: null, forge: null, multi: null, farm: null }, multi: true });
   });
 
   it("renvoie les images (avec version anti-cache) et les pseudos", async () => {
@@ -97,6 +97,12 @@ describe('POST /api/style', () => {
     const r = await call(images, { url: '/api/images?k=' + KEY });
     expect(r.json.styles.multi).toMatch(/style-multi\.json\?v=/);
     expect(r.json.multi).toBe(true);
+  });
+
+  it("enregistre l'apparence de l'overlay Farm", async () => {
+    expect((await save('farm', { style: { layout: 'grille', showGoal: false } })).status).toBe(200);
+    const r = await call(images, { url: '/api/images?k=' + KEY });
+    expect(r.json.styles.farm).toMatch(/style-farm\.json\?v=/);
   });
 
   it('refuse clé, overlay, méthode ou corps invalides', async () => {

@@ -7,16 +7,20 @@ interface Props {
   region: Region | null;
   onSave: (r: Region) => void;
   onCancel: () => void;
+  /** Consigne au-dessus de la capture (par défaut : celle de la fenêtre de forgemagie). */
+  hint?: string;
 }
+
+const FORGE_HINT = "Ouvre la forgemagie en jeu, puis trace un rectangle autour de toute la fenêtre (du titre « Joaillomager », « Forgemagie »… jusqu'au bas du tableau des effets).";
 
 /** Entre 0 et 1, arrondi au dix-millième (un cadre lisible une fois gardé). */
 const clamp = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4;
 
 /**
- * Cadrage de la fenêtre de forgemagie : on affiche une capture du jeu, le streamer trace un rectangle autour de
+ * Cadrage d'une zone de la capture (fenêtre de forgemagie, chat pour l'overlay Farm) : on affiche une capture du jeu, le streamer trace un rectangle autour de
  * la fenêtre (de la barre de titre jusqu'en bas du tableau). La zone est gardée en fractions de la capture.
  */
-export function Calibrate({ capture, region, onSave, onCancel }: Props) {
+export function Calibrate({ capture, region, onSave, onCancel, hint = FORGE_HINT }: Props) {
   const [shot, setShot] = useState<string | null | undefined>(undefined);   // undefined : capture en cours
   const [rect, setRect] = useState<Region | null>(region);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -45,8 +49,7 @@ export function Calibrate({ capture, region, onSave, onCancel }: Props) {
 
   return (
     <div className="calibrate" data-testid="calibrate">
-      <p className="hint">Ouvre la forgemagie en jeu, puis trace un rectangle autour de toute la fenêtre (du titre « Joaillomager »,
-        « Forgemagie »… jusqu'au bas du tableau des effets).</p>
+      <p className="hint">{hint}</p>
       {shot === undefined && <p className="hint">Capture du jeu…</p>}
       {shot === null && <p className="hint" style={{ color: '#ffb37a' }}>Pas de capture : le suivi auto doit être connecté à OBS.</p>}
       {shot && (

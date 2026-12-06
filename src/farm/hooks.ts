@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyGains, DEMO_STATE, demoStep, loadSaved, normalize, parseSaved, save, STORAGE_KEY, type FarmState } from './model';
+import { FarmTracker, TICK_MS, type FarmSnapshot } from './tracker';
+import { searchItems, MIN_QUERY, slugQuery, type CategoryFilter, type ItemInfo } from './dofusdb';
+import { onImages } from '../lib/api';
+
+export type FarmPatch = Partial<FarmState> | ((s: FarmState) => Partial<FarmState>);
+
+/**
+ * État de l'overlay ; hors démo, gardé dans le navigateur d'OBS à chaque changement. Les sources et docks d'OBS
+ * partagent ce stockage : un changement fait dans un dock « Farm » (page de contrôle) arrive dans la source, et
+ * inversement (événement « storage »).
+ */
+export function useFarmState(demo: boolean) {
+  const [state, setState] = useState<FarmState>(() => (demo ? DEMO_STATE : loadSaved()));
+  const loaded = useRef(false);
+  const fromOther = useRef(false);
+  useEffect(() => {
+    if (demo) return;
+    if (!loaded.current) { loaded.current = true; return; }
+    if (fromOther.current) { fromOther.current = false; return; }   // déjà écrit par l'autre page
+    save(state);
+  }, [state, demo]);
+  useEffect(() => {
+    if (demo) return;
+    const on = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || e.newValue == null) return;
+      fromOther.current = true;
+      setState(parseSaved(e.newValue));
+    };
+    addEventListener('storage', on);
+    return () => removeEventListener('storage', on);
+  }, [demo]);
+  const update = useCallback((p: FarmPatch) => {
+    setState((s) => normalize({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
+  }, []);
+  return { state, update, setState };
+}
+
+/** Démo (accueil, aperçu de l'atelier) : un item gagne quelques unités toutes les 2 s. */
+export function useFarmDemo(enabled: boolean, setState: (f: (s: FarmState) => FarmState) => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = setInterval(() => setState((s) => demoStep(s, Math.random(), Date.now())), slow ? 5000 : 2000);
+    return () => clearInterval(id);
+  }, [enabled, setState]);
+}
+
+/** Fait tourner le comptage automatique ; renvoie son état et de quoi capturer l'écran pour le cadrage. */
+export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, enabled: boolean) {
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const tracker = useRef<FarmTracker | null>(null);
+  const [snap, setSnap] = useState<FarmSnapshot | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const t = new FarmTracker({
+      getState: () => stateRef.current,
+      onGains: (gains) => update((s) => applyGains(s, gains, Date.now())),
+    });
+    tracker.current = t;
+    (window as unknown as { __farm: FarmTracker }).__farm = t;   // débogage depuis la console d'OBS
+    const id = setInterval(() => { void t.tick(); setSnap(t.snapshot()); }, TICK_MS);
+    return () => { clearInterval(id); t.dispose(); tracker.current = null; };
+  }, [enabled, update]);
+  const reconnect = useCallback(() => tracker.current?.reset(), []);
+  const capture = useCallback(() => tracker.current?.capture() ?? Promise.resolve(null), []);
+  return { snap, reconnect, capture };
+}
+
+/** Adresse du fichier d'apparence de l'atelier (onglet Farm de Mon overlay), lue une fois à l'ouverture. */
+export function useFarmStyleUrl(key: string | null) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    return onImages(key, (d) => setUrl(d.styles?.farm ?? null));
+  }, [key]);
+  return url;
+}
+
+export interface SearchState { items: ItemInfo[]; loading: boolean; error: string }
+
+/** Recherche DofusDB, lancée 300 ms après la dernière frappe ; la recherche précédente est annulée. */
+export function useItemSearch(query: string, cat: CategoryFilter, delay = 300): SearchState {
+  const [res, setRes] = useState<SearchState>({ items: [], loading: false, error: '' });
+  useEffect(() => {
+    if (slugQuery(query).length < MIN_QUERY) { setRes({ items: [], loading: false, error: '' }); return; }
+    const ctrl = new AbortController();
+    setRes((r) => ({ ...r, loading: true, error: '' }));
+    const id = setTimeout(() => {
+      searchItems(query, cat, { signal: ctrl.signal }).then(
+        (items) => { if (!ctrl.signal.aborted) setRes({ items, loading: false, error: '' }); },
+        (e) => { if (!ctrl.signal.aborted) setRes({ items: [], loading: false, error: (e as Error)?.message?.startsWith('DofusDB') ? (e as Error).message : 'DofusDB ne répond pas. Réessaie dans un instant.' }); },
+      );
+    }, delay);
+    return () => { clearTimeout(id); ctrl.abort(); };
+  }, [query, cat, delay]);
+  return res;
+}

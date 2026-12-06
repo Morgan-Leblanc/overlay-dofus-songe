@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveStyle, type Images } from '../../lib/api';
 import {
-  FONTS, FORGE_STYLE, SONGES_STYLE, forgeStyle, songesStyle,
-  type AtelierMessage, type ForgeStyle, type SongesStyle, type StyleKind,
+  FARM_STYLE, FONTS, FORGE_STYLE, SONGES_STYLE, farmStyle, forgeStyle, songesStyle,
+  type AtelierMessage, type FarmStyle, type ForgeStyle, type SongesStyle, type StyleKind,
 } from '../../lib/style';
 import { ImageSlot } from './sections';
 
-type AnyStyle = SongesStyle | ForgeStyle;
-type Patch = Partial<SongesStyle> & Partial<ForgeStyle>;
+type AnyStyle = SongesStyle | ForgeStyle | FarmStyle;
+type Patch = Partial<SongesStyle> & Partial<ForgeStyle> & Partial<FarmStyle>;
+const DEFAULT_STYLE: Record<StyleKind, AnyStyle> = { songes: SONGES_STYLE, forge: FORGE_STYLE, farm: FARM_STYLE };
+const NORMALIZE: Record<StyleKind, (raw: unknown) => AnyStyle> = { songes: songesStyle, forge: forgeStyle, farm: farmStyle };
+/** Overlays dont la carte prend des images autour d'elle (pas l'overlay Farm). */
+const HAS_IMAGES: Record<StyleKind, boolean> = { songes: true, forge: true, farm: false };
+const PREVIEW: Record<StyleKind, string> = { songes: '/overlay', forge: '/forge', farm: '/farm' };
 
 /** Couleurs du thème, montrées tant que la couleur n'est pas changée. */
 const THEME_COLORS: Record<string, Record<string, string>> = {
@@ -20,18 +25,21 @@ const COLOR_FIELDS: Record<StyleKind, [string, string][]> = {
   songes: [['cardColor', 'Fond'], ['textColor', 'Texte'], ['frameColor', 'Cadre'], ['accentColor', 'Lueur'],
     ['reveColor', 'Rêve'], ['paradoxeColor', 'Paradoxe'], ['cauchemarColor', 'Cauchemar']],
   forge: [['cardColor', 'Fond'], ['textColor', 'Texte'], ['frameColor', 'Cadre'], ['accentColor', 'Barres'], ['exoColor', 'Exos']],
+  farm: [['cardColor', 'Fond'], ['textColor', 'Texte'], ['frameColor', 'Cadre'], ['accentColor', 'Barres']],
 };
 
 const SHOW: Record<StyleKind, [string, string][]> = {
   songes: [['showLeg', 'Légendes'], ['showLast', 'Dernière légende'], ['showChests', 'Coffres'], ['clawLeg', 'Légende dans les griffes'], ['fx', 'Animations']],
   forge: [['showLines', "Lignes de l'objet"], ['showJet', 'Jet'], ['showReliquat', 'Reliquat'], ['showRunes', 'Runes'], ['showExos', 'Exos'],
     ['showLastExo', 'Dernier exo'], ['fx', 'Animations']],
+  farm: [['showGoal', 'Objectif'], ['showBar', 'Barre de progression'], ['showIcons', 'Icônes'], ['showLevel', 'Niveau'], ['fx', 'Animation +N']],
 };
 
 /** Champs des images : mêmes réglages, noms différents d'un overlay à l'autre. */
 const IMG_KEYS: Record<StyleKind, { size: string; space: string; y: string }> = {
   songes: { size: 'imgSize', space: 'imgSpace', y: 'imgY' },
   forge: { size: 'decorSize', space: 'decorSpace', y: 'decorY' },
+  farm: { size: '', space: '', y: '' },
 };
 
 const ALL_FONTS_URL = 'https://fonts.googleapis.com/css2?' + FONTS.filter((f) => f.value !== 'rubik').map((f) => 'family=' + f.google).join('&') + '&display=swap';
@@ -50,7 +58,7 @@ function useAllFonts() {
 function useSavedStyle(kind: StyleKind, url: string | null | undefined) {
   const [style, setStyle] = useState<AnyStyle | null>(null);
   useEffect(() => {
-    const norm = kind === 'forge' ? forgeStyle : songesStyle;
+    const norm = NORMALIZE[kind];
     if (!url) { setStyle(norm({})); return; }
     let alive = true;
     fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((d) => { if (alive) setStyle(norm(d)); });
@@ -148,14 +156,14 @@ export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
   if (!style || !msg) return <p className="muted">Chargement de l'atelier…</p>;
   const s = style as AnyStyle & Record<string, unknown>;
   const set = (p: Patch) => { dirty.current = true; setStyle((cur) => ({ ...cur!, ...p } as AnyStyle)); };
-  const theme = kind === 'forge' ? THEME_COLORS[(s as ForgeStyle).theme] : THEME_COLORS.songes;
+  const theme = kind === 'songes' ? THEME_COLORS.songes : THEME_COLORS[(s as ForgeStyle | FarmStyle).theme];
   const imgs = IMG_KEYS[kind];
   const label = kind === 'forge' ? 'la carte' : 'le compteur';
 
   return (
     <div className={'atelier' + (onMessage ? ' solo' : '')} data-testid={'atelier-' + kind}>
       <div className="atelier-controls">
-        <Group title="Images">
+        {HAS_IMAGES[kind] && <Group title="Images">
           <ImageSlot myKey={myKey} slot={kind === 'forge' ? 'forgeBack' : 'back'} url={back} error={error}
             onChange={(u) => onImages(kind === 'forge' ? { forgeBack: u } : { back: u })}
             title={`Image derrière ${label}`}
@@ -169,14 +177,14 @@ export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
           {kind !== 'forge' && <Slider label="Place au-dessus" value={s[imgs.space] as number} min={0} max={600} step={10} unit=" px" onChange={(n) => set({ [imgs.space]: n })} />}
           <Slider label="Hauteur des images" value={s[imgs.y] as number} min={-300} max={300} step={5} unit=" px" onChange={(n) => set({ [imgs.y]: n })} />
           <p className="muted">N'envoie que des images que tu as le droit d'utiliser.</p>
-        </Group>
+        </Group>}
 
-        {kind === 'forge' && (
+        {kind !== 'songes' && (
           <Group title="Thème">
             <div className="chips" role="radiogroup" aria-label="Thème">
               {(['parchemin', 'nuit'] as const).map((t) => (
-                <button key={t} type="button" role="radio" aria-checked={(s as ForgeStyle).theme === t}
-                  className={'chip theme-' + t + ((s as ForgeStyle).theme === t ? ' on' : '')} onClick={() => set({ theme: t })}>
+                <button key={t} type="button" role="radio" aria-checked={(s as ForgeStyle | FarmStyle).theme === t}
+                  className={'chip theme-' + t + ((s as ForgeStyle | FarmStyle).theme === t ? ' on' : '')} onClick={() => set({ theme: t })}>
                   {t === 'parchemin' ? 'Parchemin' : 'Nuit'}
                 </button>
               ))}
@@ -210,7 +218,18 @@ export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
         </Group>
 
         <Group title="Contenu">
-          {kind === 'forge' ? (
+          {kind === 'farm' ? (
+            <>
+              <label className="field">Titre (vide : pas de titre)
+                <input type="text" maxLength={30} value={(s as FarmStyle).title} onChange={(e) => set({ title: e.target.value })} /></label>
+              <div className="chips" role="radiogroup" aria-label="Disposition">
+                {(['liste', 'grille'] as const).map((l) => (
+                  <button key={l} type="button" role="radio" aria-checked={(s as FarmStyle).layout === l}
+                    className={'chip' + ((s as FarmStyle).layout === l ? ' on' : '')} onClick={() => set({ layout: l })}>{l === 'liste' ? 'Liste' : 'Grille'}</button>
+                ))}
+              </div>
+            </>
+          ) : kind === 'forge' ? (
             <>
               <label className="field">Titre
                 <input type="text" maxLength={30} value={(s as ForgeStyle).title} onChange={(e) => set({ title: e.target.value })} /></label>
@@ -231,10 +250,10 @@ export function Atelier({ kind, myKey, images, error, onImages, onMessage }:
 
         <div className="atelier-foot">
           <span className={'save' + (status.err ? ' err' : '')} role="status" data-testid="atelier-save">{status.text}</span>
-          <button type="button" className="ghost small" onClick={() => set(kind === 'forge' ? FORGE_STYLE : SONGES_STYLE)}>Tout remettre par défaut</button>
+          <button type="button" className="ghost small" onClick={() => set(DEFAULT_STYLE[kind])}>Tout remettre par défaut</button>
         </div>
       </div>
-      {!onMessage && <Preview src={(kind === 'forge' ? '/forge' : '/overlay') + '?demo=1&atelier=1'} msgs={msgs} />}
+      {!onMessage && <Preview src={PREVIEW[kind] + '?demo=1&atelier=1'} msgs={msgs} />}
     </div>
   );
 }

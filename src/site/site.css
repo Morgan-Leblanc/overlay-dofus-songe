@@ -162,6 +162,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .rail a.rail-item.multi:hover:not([aria-current]) .rail-ic { color: #ffb0e0; }
 .rail a.rail-item.songes:hover:not([aria-current]) .rail-ic { color: #7fe4ff; }
 .rail a.rail-item.forge:hover:not([aria-current]) .rail-ic { color: #ffc26b; }
+.rail a.rail-item.farm[aria-current] .rail-ic { background: linear-gradient(135deg, #2f9e44, #c7e85a); box-shadow: 0 8px 24px -6px #2f9e44; }
+.rail a.rail-item.farm:hover:not([aria-current]) .rail-ic { color: #b6f08a; }
 /* la barre blanche qui glisse d'un onglet à l'autre, avec un petit rebond */
 .rail-pill { position: absolute; left: 0; top: 0; width: 3px; height: 26px; border-radius: 0 3px 3px 0; background: #fff; opacity: 0; pointer-events: none;
              transition: top .45s cubic-bezier(.3, 1.4, .5, 1); }

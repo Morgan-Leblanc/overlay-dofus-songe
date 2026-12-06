@@ -1,4 +1,4 @@
-// POST /api/style?k=CLE&o=songes|forge|multi  { style: {…} }  ->  { url }
+// POST /api/style?k=CLE&o=songes|forge|multi|farm  { style: {…} }  ->  { url }
 // L'apparence d'un overlay (couleurs, police, tailles, cases visibles), réglée dans l'atelier de la page Mon overlay.
 // Rangée dans « style-<overlay>.json » du dossier de la clé ; /api/images en donne l'adresse, l'overlay la relit.
 // Le serveur ne garde qu'un objet simple et court ; chaque overlay revalide champ par champ à la lecture.
