@@ -55,9 +55,10 @@ function useMultiSettings(myKey: string, url: string | null | undefined) {
   const [status, setStatus] = useState<{ text: string; err?: boolean }>({ text: '' });
   const dirty = useRef(false);
   useEffect(() => {
-    if (!url) { setRules(multiStyle({})); return; }
+    // un réglage fait pendant le chargement n'est jamais écrasé par l'arrivée des réglages enregistrés
+    if (!url) { setRules((r) => (dirty.current && r ? r : multiStyle({}))); return; }
     let alive = true;
-    fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((d) => { if (alive) setRules(multiStyle(d)); });
+    fetch(url).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((d) => { if (alive && !dirty.current) setRules(multiStyle(d)); });
     return () => { alive = false; };
   }, [url]);
   useEffect(() => {

@@ -7,6 +7,8 @@ const order = () => cy.get('[data-testid="multi-order"] li span').then(($s) => [
 describe('multi : atelier de bascule', () => {
   beforeEach(() => {
     cy.visit(`/reglages?k=${TEST_KEY}&o=multi`);
+    // attendre les réglages enregistrés : sinon leur arrivée écrase un clic fait trop tôt (vu en CI, machine lente)
+    cy.wait('@images');
     cy.get('[data-testid="atelier-multi"]').should('be.visible');
   });
 
