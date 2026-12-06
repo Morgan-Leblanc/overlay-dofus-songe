@@ -39,7 +39,7 @@ uniform float4 Color_${n}<
   const modeOptions = MODES.map((m) => `    int option_${m.value}_value = ${m.value};\n    string option_${m.value}_label = "${m.label}";`).join('\n');
 
   return `// Masque de chat Dofus : cache les lignes du chat écrites dans certaines couleurs (messages privés, guilde, alliance...).
-// Généré par https://overlay-songes.vercel.app/masque-chat — réglages de la page repris comme valeurs par défaut.
+// Généré par https://overlay-dofus.vercel.app/masque-chat — réglages de la page repris comme valeurs par défaut.
 //
 // Plugin : obs-shaderfilter (fork exeldro, version 2.x). Filtre « User-defined shader » / « Shader défini par l'utilisateur »,
 // case « Load shader text from file » cochée, ce fichier choisi. Ne PAS cocher « Use Effect File (.effect) ».
@@ -66,7 +66,7 @@ uniform float4 Color_${n}<
 
 uniform string notes<
     string widget_type = "info";
-> = "Masque de chat Dofus. Reglages faits sur overlay-songes.vercel.app/masque-chat. Pose la copie rognee du chat pile sur le chat d'origine.";
+> = "Masque de chat Dofus. Reglages faits sur overlay-dofus.vercel.app/masque-chat. Pose la copie rognee du chat pile sur le chat d'origine.";
 
 uniform int Mode<
     string label = "Mode";
