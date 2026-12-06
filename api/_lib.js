@@ -29,7 +29,14 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-module.exports = { SLOTS, FORGE_SLOTS, ALL_SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send };
+// erreur de stockage : la vraie cause va dans les journaux de Vercel (sans adresse de base de données), le joueur voit un message simple
+const safeError = (e) => String((e && (e.stack || e.message)) || e).replace(/postgres(?:ql)?:\/\/\S+/gi, 'postgres://***');
+function fail(res, where, e) {
+  console.error('[api/' + where + ']', safeError(e));
+  send(res, 500, { error: 'stockage indisponible' });
+}
+
+module.exports = { SLOTS, FORGE_SLOTS, ALL_SLOTS, TYPES, MAX_BYTES, folderOf, sniff, send, fail, safeError };
 
 // ---------- galerie ----------
 // Un design = un dossier « <zone>/<id>~<infos>/ » contenant back.ext (+ front.ext, + style.json : l'apparence de l'atelier).
@@ -49,7 +56,7 @@ const overlayOf = (v) => (v === 'forge' ? 'forge' : 'songes');
 // ce que la galerie montre d'un design (sans le propriétaire)
 const publicDesign = ({ id, kind, name, author, back, front, style }) => ({ id, kind, name, author, back, front, style });
 
-// regroupe une liste de fichiers en designs
+// regroupe une liste de fichiers (entrées de _db.list) en designs
 function designsFrom(blobs, zone) {
   const map = new Map();
   for (const b of blobs) {
@@ -80,7 +87,6 @@ function isAdmin(given) {
   if (want.length < 12 || typeof given !== 'string' || given.length !== want.length) return false;
   return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(want));
 }
-const copyOpts = { access: 'public', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 3600 };
 
 // pseudos de personnages : 8 au plus, lettres (accents compris) et tirets, sans doublon
 function cleanChars(list) {
@@ -94,7 +100,7 @@ function cleanChars(list) {
 }
 // dit si la clé d'administration est utilisable (sans rien révéler d'elle)
 const adminReady = () => (process.env.ADMIN_KEY || '').trim().length >= 12;
-Object.assign(module.exports, { OVERLAY_SLOTS, overlayOf, publicDesign, adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin, copyOpts });
+Object.assign(module.exports, { OVERLAY_SLOTS, overlayOf, publicDesign, adminReady, cleanChars, b64, clean, ownerOf, designsFrom, readJson, isAdmin });
 
 // ---------- apparence réglée dans l'atelier ----------
 const STYLE_KINDS = ['songes', 'forge', 'multi'];

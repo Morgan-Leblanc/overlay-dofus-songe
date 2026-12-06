@@ -33,7 +33,7 @@ describe('POST /api/publish', () => {
     const pending = (await mod('admin=' + ADMIN)).json.pending;
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ id: r.json.id, name: 'iMon dragon/i', author: 'Anonyme' });
-    expect(pending[0].front).toMatch(/front\.jpg$/);
+    expect(pending[0].front).toMatch(/front\.jpg&v=\d+$/);
     expect((await call(images, { url: '/api/images?k=' + KEY })).json.back).toBeTruthy();
   });
 
@@ -137,7 +137,7 @@ describe('galerie de la forgemagie', () => {
     await propose(KEY, 'Avec style', 'Moi', 'forge');
     await approveAll();
     const [withStyle] = (await call(gallery, { url: '/api/gallery?o=forge' })).json.designs;
-    expect(withStyle.style).toMatch(/style\.json$/);
+    expect(withStyle.style).toMatch(/style\.json&v=\d+$/);
   });
 
   it("sans image de forge : refusé, même avec une image des Songes", async () => {

@@ -34,8 +34,8 @@ export type Slot = 'back' | 'front' | 'forgeBack' | 'forgeFront';
 
 export const fetchImages = (key: string) => call<Images>('/api/images?k=' + k(key), { cache: 'no-store' });
 
-// Les overlays d'OBS lisent leurs images UNE fois à l'ouverture (chaque lecture coûte une opération Vercel Blob,
-// au quota limité) : un changement sur Mon overlay s'applique en actualisant la source dans OBS.
+// Les overlays d'OBS lisent leurs images UNE fois à l'ouverture (chaque lecture interroge la base de données) :
+// un changement sur Mon overlay s'applique en actualisant la source dans OBS.
 // En mode multi, la forge, les Songes et le multi partagent cette même lecture.
 const once = new Map<string, Promise<Images>>();
 export function fetchImagesOnce(key: string): Promise<Images> {

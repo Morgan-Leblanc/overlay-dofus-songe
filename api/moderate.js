@@ -4,8 +4,8 @@
 // POST /api/moderate?admin=CLE&id=ID&action=approve     -> publie un design en attente
 // POST /api/moderate?admin=CLE&id=ID&action=reject      -> supprime un design en attente
 // POST /api/moderate?admin=CLE&id=ID&action=remove      -> retire un design de la galerie
-const { list, copy, del } = require('@vercel/blob');
-const { designsFrom, isAdmin, adminReady, copyOpts, publicDesign, send } = require('./_lib');
+const db = require('./_db');
+const { designsFrom, isAdmin, adminReady, publicDesign, send, fail } = require('./_lib');
 const { sessionAdmin, readSession } = require('./_auth');
 
 module.exports = async (req, res) => {
@@ -17,23 +17,23 @@ module.exports = async (req, res) => {
   else if (!isAdmin(q.get('admin'))) return send(res, 403, { error: 'Clé refusée : ce n\'est pas la valeur de ADMIN_KEY enregistrée dans Vercel. Ce n\'est pas le mot de passe d\'un compte.' });
   try {
     if (req.method === 'GET') {
-      const pending = designsFrom((await list({ prefix: 'pending/', limit: 1000 })).blobs, 'pending').map(publicDesign);
-      const published = designsFrom((await list({ prefix: 'gallery/', limit: 1000 })).blobs, 'gallery').map(publicDesign);
+      const pending = designsFrom(await db.list('pending/', 1000), 'pending').map(publicDesign);
+      const published = designsFrom(await db.list('gallery/', 1000), 'gallery').map(publicDesign);
       return send(res, 200, { pending, published });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'méthode non autorisée' });
     const id = q.get('id') || '', action = q.get('action');
     if (!/^[a-z0-9]{6,24}$/.test(id)) return send(res, 400, { error: 'design invalide' });
     const zone = action === 'remove' ? 'gallery' : 'pending';
-    const d = designsFrom((await list({ prefix: `${zone}/${id}~`, limit: 10 })).blobs, zone)[0];
+    const d = designsFrom(await db.list(`${zone}/${id}~`, 10), zone)[0];
     if (!d) return send(res, 404, { error: 'design introuvable' });
     if (action === 'approve') {
       const dir = 'gallery/' + d.folder.slice('pending/'.length);
-      await copy(d.back, dir + d.backPath.split('/').pop(), copyOpts);
-      if (d.front) await copy(d.front, dir + d.frontPath.split('/').pop(), copyOpts);
-      if (d.style) await copy(d.style, dir + 'style.json', { ...copyOpts, contentType: 'application/json' });
+      await db.copy(d.backPath, dir + d.backPath.split('/').pop());
+      if (d.front) await db.copy(d.frontPath, dir + d.frontPath.split('/').pop());
+      if (d.style) await db.copy(d.stylePath, dir + 'style.json');
     } else if (action !== 'reject' && action !== 'remove') return send(res, 400, { error: 'action invalide' });
-    await del([d.back, d.front, d.style].filter(Boolean));
+    await db.del([d.backPath, d.frontPath, d.stylePath].filter(Boolean));
     send(res, 200, { ok: true });
-  } catch (e) { send(res, 500, { error: 'stockage indisponible' }); }
+  } catch (e) { fail(res, 'moderate', e); }
 };

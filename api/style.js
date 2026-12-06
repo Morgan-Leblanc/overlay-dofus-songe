@@ -2,8 +2,8 @@
 // L'apparence d'un overlay (couleurs, police, tailles, cases visibles), réglée dans l'atelier de la page Mon overlay.
 // Rangée dans « style-<overlay>.json » du dossier de la clé ; /api/images en donne l'adresse, l'overlay la relit.
 // Le serveur ne garde qu'un objet simple et court ; chaque overlay revalide champ par champ à la lecture.
-const { put } = require('@vercel/blob');
-const { folderOf, send, readJson, cleanStyle, multiAllowed, STYLE_KINDS } = require('./_lib');
+const db = require('./_db');
+const { folderOf, send, fail, readJson, cleanStyle, multiAllowed, STYLE_KINDS } = require('./_lib');
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -16,11 +16,9 @@ module.exports = async (req, res) => {
   const style = cleanStyle((await readJson(req, 6000)).style);
   if (!style) return send(res, 400, { error: 'réglages invalides' });
   try {
-    const blob = await put(folder + 'style-' + kind + '.json', JSON.stringify(style), {
-      access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60,
-    });
-    send(res, 200, { url: blob.url + '?v=' + Date.now() });
+    const file = await db.put(folder + 'style-' + kind + '.json', JSON.stringify(style), 'application/json');
+    send(res, 200, { url: file.url });
   } catch (e) {
-    send(res, 500, { error: 'stockage indisponible' });
+    fail(res, 'style', e);
   }
 };

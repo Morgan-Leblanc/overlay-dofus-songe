@@ -2,8 +2,8 @@
 // Le site ne voit jamais de mot de passe : il reçoit seulement l'identifiant et le nom affiché du compte.
 // (fichier préfixé « _ » : ce n'est pas une route)
 const crypto = require('crypto');
-const { put, list, del } = require('@vercel/blob');
-const { folderOf } = require('./_lib');
+const db = require('./_db');
+const { folderOf, safeError } = require('./_lib');
 
 const secret = () => process.env.SESSION_SECRET || process.env.ADMIN_KEY || '';
 const ready = () => secret().length >= 12;
@@ -58,7 +58,7 @@ const derivedKey = (uid) => mac('key:' + uid).toString('base64url');
 const linkDir = (uid) => 'links/' + mac('link:' + uid).toString('hex').slice(0, 40) + '/';
 const linkAes = () => crypto.createHash('sha256').update('link-aes:' + secret()).digest();
 async function linkedKey(uid) {
-  const { blobs } = await list({ prefix: linkDir(uid), limit: 5 });
+  const blobs = await db.list(linkDir(uid), 5);
   for (const b of blobs) {
     try {
       const raw = Buffer.from(b.pathname.slice(linkDir(uid).length), 'base64url');
@@ -70,11 +70,11 @@ async function linkedKey(uid) {
   return null;
 }
 async function linkKey(uid, key) {
-  const { blobs } = await list({ prefix: linkDir(uid), limit: 5 });
-  if (blobs.length) await del(blobs.map((b) => b.url));
+  const blobs = await db.list(linkDir(uid), 5);
+  if (blobs.length) await db.del(blobs.map((b) => b.pathname));
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', linkAes(), iv);
   const ct = Buffer.concat([c.update(key, 'utf8'), c.final()]);
-  await put(linkDir(uid) + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url'), '-', { access: 'public', addRandomSuffix: false, contentType: 'text/plain' });
+  await db.put(linkDir(uid) + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url'), '-', 'text/plain');
 }
 
 // ---------- aller-retour OAuth ----------
@@ -104,6 +104,7 @@ function oauth(name) {
       if (!m.ok || !/^[0-9]{5,30}$/.test(String(u.id))) throw new Error('profil');
       return redirect(res, '/reglages?login=ok', [makeSession(name + ':' + u.id, u.name), cookie('songes_state', '', 0)]);
     } catch (e) {
+      console.error('[api/auth/' + name + ']', safeError(e));
       return redirect(res, '/reglages?login=echec', cookie('songes_state', '', 0));
     }
   };

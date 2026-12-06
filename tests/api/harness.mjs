@@ -1,54 +1,52 @@
-// Banc d'essai des fonctions de api/ : un faux Vercel Blob en mémoire, et de fausses requêtes HTTP.
-// Les fonctions sont en CommonJS : on remplace « @vercel/blob » directement dans le cache de require.
+// Banc d'essai des fonctions de api/ : un faux stockage (api/_db.js) en mémoire, et de fausses requêtes HTTP.
+// Les fonctions sont en CommonJS : on remplace « api/_db.js » directement dans le cache de require.
+// Le vrai _db.js (requêtes SQL sur Neon) est vérifié à part : scripts/verifier-neon.mjs.
 import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
 
 const require = createRequire(import.meta.url);
+const real = require('../../api/_db.js');
 
-/** Stockage Blob simulé : mêmes fonctions et mêmes réponses que @vercel/blob pour ce qu'utilise le site. */
+/** Stockage simulé : mêmes fonctions et mêmes réponses que api/_db.js. */
 export const store = {
-  files: new Map(),   // pathname -> { pathname, url, uploadedAt, body, contentType }
+  files: new Map(),   // pathname -> { pathname, uploadedAt, body, contentType }
   clock: 1_700_000_000_000,
   failNext: false,
   reset() { this.files.clear(); this.failNext = false; },
-  url: (pathname) => 'https://blob.test/' + pathname,
-  add(pathname, body = 'x') {
-    const f = { pathname, url: store.url(pathname), uploadedAt: new Date(++store.clock).toISOString(), body };
+  url: (pathname, at) => real.fileUrl(pathname, at),
+  add(pathname, body = 'x', contentType = 'text/plain') {
+    const f = { pathname, uploadedAt: new Date(++store.clock), body: Buffer.isBuffer(body) ? body : Buffer.from(String(body)), contentType };
     store.files.set(pathname, f);
-    return f;
+    return entry(f);
   },
   paths() { return [...this.files.keys()].sort(); },
-  check() { if (this.failNext) { this.failNext = false; throw new Error('blob en panne'); } },
+  check() { if (this.failNext) { this.failNext = false; throw new Error('base en panne'); } },
 };
+const entry = (f) => ({ pathname: f.pathname, url: store.url(f.pathname, f.uploadedAt), uploadedAt: f.uploadedAt, size: f.body.length });
 
-const fakeBlob = {
-  async put(pathname, body, opts = {}) {
+const fakeDb = {
+  fileUrl: real.fileUrl,
+  async list(prefix, limit = 1000) {
     store.check();
-    if (store.files.has(pathname) && !opts.allowOverwrite) throw new Error('existe déjà : ' + pathname);
-    const f = store.add(pathname, body);
-    f.contentType = opts.contentType;
-    return { url: f.url, pathname };
+    return [...store.files.values()].filter((f) => f.pathname.startsWith(prefix)).sort((a, b) => (a.pathname < b.pathname ? -1 : 1)).slice(0, limit).map(entry);
   },
-  async list({ prefix = '', limit = 1000 } = {}) {
+  async put(pathname, body, contentType) { store.check(); return store.add(pathname, body, contentType); },
+  async copy(from, to) {
     store.check();
-    const blobs = [...store.files.values()].filter((f) => f.pathname.startsWith(prefix)).slice(0, limit)
-      .map(({ pathname, url, uploadedAt }) => ({ pathname, url, uploadedAt: new Date(uploadedAt) }));
-    return { blobs, hasMore: false };
-  },
-  async del(urls) {
-    store.check();
-    for (const u of [].concat(urls)) for (const [p, f] of store.files) if (f.url === u) store.files.delete(p);
-  },
-  async copy(fromUrl, toPath, opts = {}) {
-    store.check();
-    const src = [...store.files.values()].find((f) => f.url === fromUrl.split('?')[0]);
+    const src = store.files.get(from);
     if (!src) throw new Error('source introuvable');
-    return fakeBlob.put(toPath, src.body, opts);
+    return store.add(to, src.body, src.contentType);
+  },
+  async del(paths) { store.check(); for (const p of [].concat(paths)) store.files.delete(p); },
+  async get(pathname) {
+    store.check();
+    const f = store.files.get(pathname);
+    return f ? { contentType: f.contentType, body: f.body, uploadedAt: f.uploadedAt } : null;
   },
 };
-require.cache[require.resolve('@vercel/blob')] = { id: '@vercel/blob', loaded: true, exports: fakeBlob };
+require.cache[require.resolve('../../api/_db.js')].exports = fakeDb;
 
-/** Charge une fonction de api/ (avec le faux Blob). */
+/** Charge une fonction de api/ (avec le faux stockage). */
 export const api = (name) => require('../../api/' + name);
 
 /** Appelle une fonction comme Vercel : (req, res) Node, et renvoie statut, en-têtes et JSON. */

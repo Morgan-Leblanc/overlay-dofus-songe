@@ -1,7 +1,7 @@
 // GET  /api/me                              -> { providers: { discord, google }, user: null | { uid, name, provider, admin, key, linked } }
 // POST /api/me  { action: 'link', key }     -> rattache un overlay existant au compte connecté
 // POST /api/me  { action: 'logout' }        -> déconnexion
-const { send, readJson, folderOf } = require('./_lib');
+const { send, fail, readJson, folderOf } = require('./_lib');
 const { PROVIDERS, enabled, readSession, clearSession, isAdminUser, derivedKey, linkedKey, linkKey } = require('./_auth');
 
 module.exports = async (req, res) => {
@@ -26,6 +26,6 @@ module.exports = async (req, res) => {
     }
     return send(res, 400, { error: 'action inconnue' });
   } catch (e) {
-    send(res, 500, { error: 'stockage indisponible' });
+    fail(res, 'me', e);
   }
 };

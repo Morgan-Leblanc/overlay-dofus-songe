@@ -2,7 +2,7 @@
 import { api, call, store, KEY, KEY2, PNG, JPG, WEBP, GIF } from './harness.mjs';
 
 const lib = api('_lib');
-const images = api('images'), chars = api('chars'), upload = api('upload'), style = api('style');
+const images = api('images'), chars = api('chars'), upload = api('upload'), style = api('style'), file = api('file');
 const folder = lib.folderOf(KEY);
 
 beforeEach(() => store.reset());
@@ -58,7 +58,7 @@ describe('GET /api/images', () => {
     await call(upload, { method: 'POST', url: `/api/upload?k=${KEY}&slot=back`, body: PNG });
     await call(chars, { method: 'POST', url: '/api/chars?k=' + KEY, body: { chars: ['Monperso'] } });
     const r = await call(images, { url: '/api/images?k=' + KEY });
-    expect(r.json.back).toMatch(new RegExp('^https://blob.test/' + folder + 'back.png\\?v=\\d+$'));
+    expect(r.json.back).toMatch(new RegExp('^/api/file\\?p=' + folder + 'back\\.png&v=\\d+$'));
     expect(r.json.front).toBeNull();
     expect(r.json.chars).toEqual(['Monperso']);
   });
@@ -68,9 +68,16 @@ describe('GET /api/images', () => {
     expect((await call(images, { url: '/api/images?k=' + KEY })).json.back).toBeNull();
   });
 
-  it('stockage en panne : 500', async () => {
+  it('stockage en panne : 500 avec un message simple, la vraie cause dans les journaux', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     store.failNext = true;
     expect((await call(images, { url: '/api/images?k=' + KEY })).json).toEqual({ error: 'stockage indisponible' });
+    expect(log).toHaveBeenCalledWith('[api/images]', expect.stringContaining('base en panne'));
+    log.mockRestore();
+  });
+
+  it("safeError masque l'adresse de la base", () => {
+    expect(lib.safeError(new Error('connexion à postgresql://u:secret@h/db impossible'))).not.toContain('secret');
   });
 });
 
@@ -81,7 +88,7 @@ describe('POST /api/style', () => {
     expect((await save('forge', { style: { inkColor: '#112233', scale: 120, fx: false } })).status).toBe(200);
     expect(JSON.parse(store.files.get(folder + 'style-forge.json').body)).toEqual({ inkColor: '#112233', scale: 120, fx: false });
     const r = await call(images, { url: '/api/images?k=' + KEY });
-    expect(r.json.styles.forge).toMatch(new RegExp('^https://blob.test/' + folder + 'style-forge.json\\?v=\\d+$'));
+    expect(r.json.styles.forge).toMatch(new RegExp('^/api/file\\?p=' + folder + 'style-forge\\.json&v=\\d+$'));
     expect(r.json.styles.songes).toBeNull();
     expect(r.json.forgeBack).toBeNull();
   });
@@ -95,7 +102,7 @@ describe('POST /api/style', () => {
   it("enregistre les réglages de l'overlay multi", async () => {
     expect((await save('multi', { style: { defaultMode: 'forge', backSec: 8 } })).status).toBe(200);
     const r = await call(images, { url: '/api/images?k=' + KEY });
-    expect(r.json.styles.multi).toMatch(/style-multi\.json\?v=/);
+    expect(r.json.styles.multi).toMatch(/style-multi\.json&v=/);
     expect(r.json.multi).toBe(true);
   });
 
@@ -135,7 +142,7 @@ describe('/api/upload', () => {
   it('enregistre une image avec la bonne extension, quel que soit son nom', async () => {
     const r = await send(JPG, 'front');
     expect(r.status).toBe(200);
-    expect(r.json.url).toMatch(/front\.jpg\?v=\d+$/);
+    expect(r.json.url).toMatch(/front\.jpg&v=\d+$/);
     expect(store.files.get(folder + 'front.jpg').contentType).toBe('image/jpeg');
   });
 
@@ -163,7 +170,7 @@ describe('/api/upload', () => {
     await send(PNG, 'forgeFront');
     expect(store.paths()).toEqual([folder + 'back.png', folder + 'forgeBack.webp', folder + 'forgeFront.png']);
     const r = (await call(images, { url: '/api/images?k=' + KEY })).json;
-    expect(r.forgeBack).toMatch(/forgeBack\.webp\?v=\d+$/);
+    expect(r.forgeBack).toMatch(/forgeBack\.webp&v=\d+$/);
     expect(r.back).toMatch(/back\.png/);
     await call(upload, { method: 'DELETE', url: `/api/upload?k=${KEY}&slot=forgeBack` });
     expect(store.paths()).toEqual([folder + 'back.png', folder + 'forgeFront.png']);
@@ -175,5 +182,47 @@ describe('/api/upload', () => {
     const r = await call(upload, { method: 'DELETE', url: `/api/upload?k=${KEY}&slot=back` });
     expect(r.json).toEqual({ ok: true });
     expect(store.paths()).toEqual([folder + 'front.png']);
+  });
+});
+
+describe('GET /api/file', () => {
+  const get = (p, extra = '', headers = {}) => call(file, { url: '/api/file?p=' + p + extra, headers });
+
+  it("sert l'image envoyée, avec son type et sans exécution possible", async () => {
+    const url = (await call(upload, { method: 'POST', url: `/api/upload?k=${KEY}&slot=back`, body: PNG })).json.url;
+    const r = await call(file, { url });
+    expect(r.status).toBe(200);
+    expect(Buffer.compare(r.raw, PNG)).toBe(0);
+    expect(r.headers['content-type']).toBe('image/png');
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['content-security-policy']).toMatch(/default-src 'none'.*sandbox/);
+    expect(r.headers['cache-control']).toMatch(/max-age=31536000.*immutable/);
+  });
+
+  it('cache court sans version, ou avec une version périmée ; 304 si le navigateur a déjà le fichier', async () => {
+    await call(upload, { method: 'POST', url: `/api/upload?k=${KEY}&slot=front`, body: JPG });
+    expect((await get(folder + 'front.jpg')).headers['cache-control']).toBe('public, max-age=60, s-maxage=60');
+    const r = await get(folder + 'front.jpg', '&v=1');
+    expect(r.headers['cache-control']).not.toMatch(/immutable/);
+    expect((await get(folder + 'front.jpg', '', { 'if-none-match': r.headers.etag })).status).toBe(304);
+  });
+
+  it("sert l'apparence de l'atelier en JSON", async () => {
+    const url = (await call(style, { method: 'POST', url: `/api/style?k=${KEY}&o=forge`, body: { style: { font: 'bungee' } } })).json.url;
+    const r = await call(file, { url });
+    expect(r.headers['content-type']).toBe('application/json; charset=utf-8');
+    expect(JSON.parse(r.raw)).toEqual({ font: 'bungee' });
+  });
+
+  it('refuse les chemins inconnus : pseudos, comptes rattachés, remontées de dossier', async () => {
+    await call(chars, { method: 'POST', url: '/api/chars?k=' + KEY, body: { chars: ['Monperso'] } });
+    const charsPath = store.paths().find((p) => p.includes('chars~'));
+    for (const p of [charsPath, 'links/' + 'a'.repeat(40) + '/x', folder + '../x/back.png', folder + 'back.svg', folder + 'back.png/../../x', '', 'gallery/abc/back.png'])
+      expect((await get(p)).status).toBe(400);
+  });
+
+  it('fichier absent : 404 ; méthode autre que GET : 405', async () => {
+    expect((await get(folder + 'back.png')).status).toBe(404);
+    expect((await call(file, { method: 'POST', url: '/api/file?p=' + folder + 'back.png' })).status).toBe(405);
   });
 });
