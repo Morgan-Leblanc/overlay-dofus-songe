@@ -50,6 +50,15 @@ describe('Farm', () => {
     expect(screen.getByTestId('farm-empty')).toBeInTheDocument();
   });
 
+  it('fin de combat : bouton de cadrage dans le panneau de la source, le cadre est gardé', async () => {
+    render(<Farm demo={false} />);
+    const form = open();
+    expect(within(form).getByText(/butin des combats ne s'écrit pas dans le chat/)).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', { name: 'Cadrer la fenêtre de fin de combat' }));
+    expect(screen.getByRole('heading', { name: 'Cadrer la fenêtre de fin de combat' })).toBeInTheDocument();
+    expect(screen.getByText(/Combat terminé/)).toBeInTheDocument();
+  });
+
   it('la source suit les changements faits dans le dock (même stockage)', () => {
     render(<Farm demo={false} />);
     const next = { items: [{ id: 289, name: 'Blé', level: 1, img: '', cat: 'res', count: 42, goal: 0, lastGain: null }] };

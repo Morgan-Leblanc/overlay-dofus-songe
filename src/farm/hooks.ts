@@ -53,16 +53,19 @@ export function useFarmDemo(enabled: boolean, setState: (f: (s: FarmState) => Fa
  * Avec `shared` (overlay multi), la capture vient de la boucle commune : le farm y est inscrit comme suivi, et il y
  * compte comme « vu » à chaque gain nouveau (le chat, lui, est toujours à l'écran).
  */
-export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, enabled: boolean, shared?: SharedLoop | null) {
+export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, enabled: boolean, shared?: SharedLoop | null, chars: string[] = []) {
   const stateRef = useRef(state);
   stateRef.current = state;
+  const charsRef = useRef(chars);
+  charsRef.current = chars;
   const tracker = useRef<FarmTracker | null>(null);
   const [snap, setSnap] = useState<FarmSnapshot | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const t = new FarmTracker({
       getState: () => stateRef.current,
-      onGains: (gains) => update((s) => applyGains(s, gains, Date.now())),
+      onGains: (gains, fight) => update((s) => ({ ...applyGains(s, gains, Date.now()), ...(fight ? { lastFight: fight } : {}) })),
+      getChars: () => charsRef.current,
     });
     tracker.current = t;
     (window as unknown as { __farm: FarmTracker }).__farm = t;   // débogage depuis la console d'OBS
@@ -81,14 +84,19 @@ export function useFarmTrack(state: FarmState, update: (p: FarmPatch) => void, e
   return { snap, reconnect, capture };
 }
 
-/** Adresse du fichier d'apparence de l'atelier (onglet Farm de Mon overlay), lue une fois à l'ouverture. */
-export function useFarmStyleUrl(key: string | null) {
-  const [url, setUrl] = useState<string | null>(null);
+const NO_CHARS: string[] = [];
+
+/**
+ * Lu une fois à l'ouverture sur Mon overlay : l'adresse du fichier d'apparence de l'atelier (onglet Farm) et les
+ * personnages du streamer (ceux des Songes), dont seul le butin de fin de combat compte.
+ */
+export function useFarmMine(key: string | null) {
+  const [mine, setMine] = useState<{ styleUrl: string | null; chars: string[] }>({ styleUrl: null, chars: NO_CHARS });
   useEffect(() => {
     if (!key) return;
-    return onImages(key, (d) => setUrl(d.styles?.farm ?? null));
+    return onImages(key, (d) => setMine({ styleUrl: d.styles?.farm ?? null, chars: d.chars?.length ? d.chars : NO_CHARS }));
   }, [key]);
-  return url;
+  return mine;
 }
 
 export interface SearchState { items: ItemInfo[]; loading: boolean; error: string }

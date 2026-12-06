@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFarmDemo, useFarmState, useFarmStyleUrl, useFarmTrack } from './hooks';
+import { useFarmDemo, useFarmMine, useFarmState, useFarmTrack } from './hooks';
 import { farmStatus } from './tracker';
 import { FarmCard } from './components/FarmCard';
 import { FarmSettings } from './components/FarmSettings';
@@ -22,7 +22,7 @@ export function Farm({ demo, myKey = null, dock = false, shared, onPanel }: {
 }) {
   const { state, update, setState } = useFarmState(demo);
   const atelier = useAtelierMessage('farm');
-  const styleUrl = useFarmStyleUrl(demo ? null : myKey);
+  const { styleUrl, chars } = useFarmMine(demo ? null : myKey);
   const styleRaw = useStyleFile(atelier ? null : styleUrl);
   const look = farmStyle(atelier ? atelier.style : styleRaw);
   useFont(look.font);
@@ -36,7 +36,7 @@ export function Farm({ demo, myKey = null, dock = false, shared, onPanel }: {
   }, []);
 
   useFarmDemo(demo, setState);
-  const { snap, reconnect, capture } = useFarmTrack(state, update, !demo && !dock, shared);
+  const { snap, reconnect, capture } = useFarmTrack(state, update, !demo && !dock, shared, chars);
   useEffect(() => { onPanel?.(open); }, [open, onPanel]);
   const status = snap ? farmStatus(snap, state, now) : null;
   // vitrine : seulement s'il y a au moins une image à montrer, sinon la carte garde sa place habituelle

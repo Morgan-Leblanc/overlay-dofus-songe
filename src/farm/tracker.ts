@@ -1,9 +1,12 @@
 // Comptage automatique de l'overlay Farm : à chaque capture du jeu (voir captureLoop), on lit la ou les zones cadrées
 // (le chat), on ne garde que les lignes nouvelles (ChatFollower) et on y cherche les gains des items suivis.
+// Le butin des combats n'est pas écrit dans le chat : si la fenêtre de fin de combat est cadrée, on y reconnaît les
+// icônes des items suivis (loot.ts), une fois par combat (CombatFollower).
 import { ObsCaptureLoop, loopProblem, pickSource, type LoopDeps, type LoopSnapshot } from '../overlay/captureLoop';
 import type { OcrEngine } from '../overlay/ocr';
 import type { Region } from '../forge/ocr';
-import { readZones } from './ocr';
+import { combatReader, loadIcon, readZones } from './ocr';
+import { CombatFollower, type CombatReading, type IconRef, type Img } from './loot';
 import { ChatFollower } from './chat';
 import { gainsIn, type Gain } from './parse';
 import type { FarmItem, FarmState } from './model';
@@ -13,6 +16,10 @@ export const TICK_MS = 1500;
 export interface FarmSnapshot extends LoopSnapshot {
   /** Lignes lues à la dernière capture, toutes zones confondues. */
   lines: number;
+  /** Dernière capture où la fenêtre de fin de combat a été reconnue (0 : jamais). */
+  combatAt: number;
+  /** Ce qu'a donné le dernier combat lu (pour le panneau). */
+  combat: string;
   /** Dernière capture où la zone a donné du texte (0 : jamais). */
   seenAt: number;
   /**
@@ -24,10 +31,19 @@ export interface FarmSnapshot extends LoopSnapshot {
 
 export interface FarmDeps extends LoopDeps {
   getState: () => FarmState;
-  /** Gains lus dans des lignes nouvelles, confirmées par une double lecture. */
-  onGains: (gains: Gain<FarmItem>[]) => void;
+  /**
+   * Gains lus dans des lignes nouvelles, confirmées par une double lecture, ou butin d'un combat (`fight` : son
+   * empreinte, à garder dans l'état).
+   */
+  onGains: (gains: Gain<FarmItem>[], fight?: string) => void;
+  /** Personnages du streamer (Mon overlay) : seul leur butin compte. */
+  getChars?: () => string[];
   read?: (imageData: string, engine: OcrEngine, regions: Region[]) => Promise<string[][]>;
+  readCombat?: CombatRead;
+  loadIcon?: (url: string) => Promise<Img | null>;
 }
+
+export type CombatRead = (imageData: string, engine: OcrEngine, region: Region, refs: IconRef<FarmItem>[], chars: string[]) => Promise<CombatReading<FarmItem> | null>;
 
 const zonesKey = (r: Region[]) => JSON.stringify(r);
 
@@ -37,13 +53,23 @@ export class FarmTracker extends ObsCaptureLoop {
   private lines = 0;
   private seenAt = 0;
   private gainAt = 0;
+  private fights: CombatFollower<FarmItem> | null = null;
+  private combatZone = '';
+  private combatAt = 0;
+  private combat = '';
+  private readFight: CombatRead;
+  /** Icônes des items suivis, par adresse : en cours de chargement (undefined), chargée, ou introuvable (null). */
+  private icons = new Map<string, Img | null | undefined>();
 
-  constructor(private deps: FarmDeps) { super(deps); }
+  constructor(private deps: FarmDeps) {
+    super(deps);
+    this.readFight = deps.readCombat ?? combatReader();
+  }
 
   protected settings() { return this.deps.getState(); }
 
   snapshot(): FarmSnapshot {
-    return { ...this.loopSnapshot(), lines: this.lines, seenAt: this.seenAt, gainAt: this.gainAt };
+    return { ...this.loopSnapshot(), lines: this.lines, combatAt: this.combatAt, combat: this.combat, seenAt: this.seenAt, gainAt: this.gainAt };
   }
 
   /** Mode « nourri de l'extérieur » (boucle partagée, tests). */
@@ -51,7 +77,12 @@ export class FarmTracker extends ObsCaptureLoop {
 
   protected async handle(imageData: string, engine: OcrEngine, now: number) {
     const s = this.deps.getState();
-    if (!s.autoCount || !s.regions.length || !s.items.length) return;
+    if (!s.autoCount || !s.items.length || (!s.regions.length && !s.combat)) return;
+    if (s.regions.length) await this.readChat(imageData, engine, now, s);
+    if (s.combat) await this.readCombat(imageData, engine, now, s.combat);
+  }
+
+  private async readChat(imageData: string, engine: OcrEngine, now: number, s: FarmState) {
     // zones recadrées : on repart de zéro (le fil de lecture d'avant ne vaut plus)
     if (zonesKey(s.regions) !== this.zones) {
       this.zones = zonesKey(s.regions);
@@ -70,6 +101,43 @@ export class FarmTracker extends ObsCaptureLoop {
       this.deps.onGains(gains);
     }
   }
+
+  /** Les icônes des items suivis, une fois toutes chargées (null tant qu'il en manque : pas de comparaison partielle). */
+  private refs(items: FarmItem[]): IconRef<FarmItem>[] | null {
+    let pending = false;
+    const refs: IconRef<FarmItem>[] = [];
+    for (const item of items) {
+      if (!item.img) continue;
+      if (!this.icons.has(item.img)) {
+        this.icons.set(item.img, undefined);
+        void (this.deps.loadIcon ?? loadIcon)(item.img).then((img) => this.icons.set(item.img, img), () => this.icons.set(item.img, null));
+      }
+      const icon = this.icons.get(item.img);
+      if (icon === undefined) pending = true;
+      else if (icon) refs.push({ item, icon });
+    }
+    return pending ? null : refs;
+  }
+
+  private async readCombat(imageData: string, engine: OcrEngine, now: number, region: Region) {
+    const s = this.deps.getState();
+    if (zonesKey([region]) !== this.combatZone || !this.fights) {
+      this.combatZone = zonesKey([region]);
+      this.fights = new CombatFollower<FarmItem>(s.lastFight);
+    }
+    const refs = this.refs(s.items);
+    if (!refs) return;
+    const reading = await this.readFight(imageData, engine, region, refs, this.deps.getChars?.() ?? []);
+    if (reading) this.combatAt = now;
+    const fight = this.fights.push(reading);
+    if (!fight || this.disposed) return;
+    const gains: Gain<FarmItem>[] = fight.loot.map((l) => ({ item: l.item, qty: l.qty, line: `Butin de ${l.row} : ${l.qty} × ${l.item.name}` }));
+    this.combat = gains.length ? gains.map((g) => `${g.qty} × ${g.item.name}`).join(', ')
+      : fight.picked.length ? 'aucun item suivi dans le butin' : 'aucune ligne de tes personnages chez les gagnants';
+    if (!gains.length) return;
+    this.gainAt = now;
+    this.deps.onGains(gains, fight.key);
+  }
 }
 
 /** La ligne « Suivi auto » du panneau. */
@@ -78,9 +146,14 @@ export function farmStatus(snap: FarmSnapshot, state: FarmState, now: number): {
   if (!state.autoCount) return { text: 'Comptage auto : coupé (compteurs à la main).', ok: false };
   const problem = loopProblem(snap, state);
   if (problem) return { text: problem, ok };
-  if (!state.regions.length) return { text: 'Suivi auto : connecté à OBS. Cadre la zone du chat (bouton ci-dessous).', ok: false };
+  if (!state.regions.length && !state.combat) return { text: 'Suivi auto : connecté à OBS. Cadre la zone du chat (bouton ci-dessous).', ok: false };
   if (!state.items.length) return { text: 'Suivi auto : connecté à OBS. Ajoute au moins un item à suivre.', ok: false };
   const src = snap.source || pickSource(snap.sources, state.obsSource) || '…';
-  const seen = snap.seenAt && now - snap.seenAt < 10_000 ? `chat lu : ${snap.lines} lignes` : 'pas de texte dans la zone (chat visible et bien cadré ?)';
-  return { text: `Suivi auto : connecté à OBS · source « ${src} » · ${seen}`, ok };
+  const parts = [`Suivi auto : connecté à OBS · source « ${src} »`];
+  if (state.regions.length) parts.push(snap.seenAt && now - snap.seenAt < 10_000 ? `chat lu : ${snap.lines} lignes` : 'pas de texte dans la zone (chat visible et bien cadré ?)');
+  if (state.combat) {
+    const shown = snap.combatAt && now - snap.combatAt < 10_000;
+    parts.push(shown ? 'fin de combat lue' + (snap.combat ? ` : ${snap.combat}` : '') : 'fin de combat : en attente' + (snap.combat ? ` (dernier : ${snap.combat})` : ''));
+  }
+  return { text: parts.join(' · '), ok };
 }

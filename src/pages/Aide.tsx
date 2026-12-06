@@ -15,7 +15,8 @@ const FORGE_FIXES: [string, string][] = [
 ];
 
 const FARM_FIXES: [string, string][] = [
-  ['Rien ne compte', "La ligne « Suivi auto » doit être verte et dire « chat lu : N lignes ». Sinon : recadre la zone du chat, vérifie que le chat est ouvert sur l'onglet où s'écrivent les messages d'information, et que « Comptage auto par le chat » est coché."],
+  ['Rien ne compte', "La ligne « Suivi auto » doit être verte et dire « chat lu : N lignes ». Sinon : recadre la zone du chat, vérifie que le chat est ouvert sur l'onglet où s'écrivent les messages d'information, et que « Comptage auto (chat et fin de combat) » est coché."],
+  ['Le butin de mes combats ne compte pas', "Il n'est pas écrit dans le chat : cadre la fenêtre « Combat terminé » (bouton dans le panneau). Ton personnage doit être parmi les gagnants et enregistré sur Mon overlay (personnages des Songes), et la fenêtre sur l'onglet Personnage. En cas de doute sur une icône, rien n'est compté : corrige avec +."],
   ['Un gain compte deux fois ou pas du tout', "Active l'heure des messages dans les options du chat de Dofus : chaque ligne devient unique, le suivi ne peut plus la confondre avec la précédente. Corrige ensuite avec − et +."],
   ["J'ai déplacé ou agrandi le chat en jeu", 'Rouvre le panneau et clique « Recadrer la zone du chat ».'],
   ['Un item vendu ou donné dans le chat a compté', "Les lignes écrites par des joueurs (« Pseudo : … », canal entre parenthèses) et les ventes, pertes et échanges sont ignorées. Si ça arrive quand même, retire-le avec − et signale-nous la ligne (elle est affichée dans « Dernière ligne comptée »)."],
@@ -92,7 +93,7 @@ export function Aide() {
       <p className="muted">Dans l'onglet Multi, tu choisis l'overlay affiché par défaut (ou rien), l'ordre de priorité si plusieurs sont à l'écran (par défaut Songes, puis Forge, puis Farm : le donjon et la forge passent avant le farm), la transition, et au bout de combien de secondes il revient au défaut. Le chat est toujours à l'écran : le farm ne prend la place qu'après un gain, et la rend une fois ce délai passé sans nouveau gain.</p>
 
       <h2 id="farm">Farm</h2>
-      <p>L'overlay Farm affiche les ressources et consommables que tu farmes (jusqu'à 8), avec un compteur et un objectif facultatif pour chacun. Il compte tout seul en lisant les messages de gain dans le chat du jeu (« Vous avez obtenu 12 Blé », « Vous avez récolté… », « +5 … »).</p>
+      <p>L'overlay Farm affiche les ressources et consommables que tu farmes (jusqu'à 8), avec un compteur et un objectif facultatif pour chacun. Il compte tout seul en lisant les messages de gain dans le chat du jeu (« Vous avez obtenu 12 Blé », « Vous avez récolté… », « +5 … ») et, si tu la cadres, le butin de la fenêtre de fin de combat.</p>
       <h3>Ajouter la source</h3>
       <ol>
         <li>Crée ton overlay sur <a href="/reglages?o=farm">Mon overlay, onglet Farm</a> : règle l'apparence (thème, liste ou grille, objectif affiché ou non) et copie ton adresse.</li>
@@ -113,6 +114,14 @@ export function Aide() {
         <li>Conseillé : active l'heure des messages dans les options du chat de Dofus. Deux gains identiques à la suite (« 3 Blé », puis encore « 3 Blé ») sont alors reconnus comme deux lignes différentes.</li>
       </ol>
       <p>Ce qui est déjà dans le chat quand la source s'ouvre ne compte pas : seuls les nouveaux messages s'ajoutent. Une ligne qui reste à l'écran ou qui remonte quand le chat défile ne compte qu'une fois.</p>
+      <h3>Compter le butin des combats</h3>
+      <p>Le butin d'un combat ne s'écrit pas dans le chat : il n'apparaît qu'en icônes dans la fenêtre « Combat terminé ». Le farm sait reconnaître les icônes de tes items suivis.</p>
+      <ol>
+        <li>Termine un combat et laisse la fenêtre « Combat terminé » ouverte, onglet <b>Personnage</b>.</li>
+        <li>Dans le panneau, clique <b>Cadrer la fenêtre de fin de combat</b> et trace un rectangle autour de toute la fenêtre, avec un peu de marge.</li>
+        <li>Enregistre tes personnages sur <a href="/reglages">Mon overlay</a> (les mêmes que pour les Songes) : seul leur butin compte, jamais celui des autres joueurs ni des monstres. Sans personnage enregistré, tout le butin des gagnants compte.</li>
+      </ol>
+      <p>Chaque combat ne compte qu'une fois, même si la fenêtre reste ouverte ou que tu la rouvres. Une icône douteuse n'est pas comptée.</p>
       <h3>Si ça ne compte pas</h3>
       <dl className="fix">{FARM_FIXES.map(([t, d]) => [<dt key={t}>{t}</dt>, <dd key={t + 'd'}>{d}</dd>])}</dl>
 

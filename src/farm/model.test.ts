@@ -49,6 +49,12 @@ describe('modèle Farm', () => {
     expect(parseSaved('{abîmé')).toEqual(DEFAULTS);
   });
 
+  it('fenêtre de fin de combat : cadre et dernier combat gardés, valeurs abîmées écartées', () => {
+    expect(normalize({}).combat).toBeNull();
+    expect(normalize({ combat: { x: 0.2, y: 0.1, w: 0.5, h: 0.6 }, lastFight: 'k' })).toMatchObject({ combat: { x: 0.2, y: 0.1, w: 0.5, h: 0.6 }, lastFight: 'k' });
+    expect(normalize({ combat: { x: 0, y: 0, w: 0, h: 0 }, lastFight: 3 as unknown as string })).toMatchObject({ combat: null, lastFight: '' });
+  });
+
   it('démo : un item gagne, la barre repart à zéro une fois l’objectif atteint', () => {
     const s = demoStep(DEMO_STATE, 0.01, 1);
     expect(s.items[0].count).toBeGreaterThan(DEMO_STATE.items[0].count);

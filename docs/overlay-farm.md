@@ -1,14 +1,13 @@
-# Overlay Farm : lecture des gains dans le chat
+# Overlay Farm : lecture des gains dans le chat et du butin de fin de combat
 
 Source OBS `/farm?k=CLE` (580 × 1000). Code : `src/farm/`. Ce document dit ce que le comptage automatique **suppose**
 du jeu, et ce qu'il faut valider sur de vraies captures de Dofus 3 (client Unity).
 
 ## D'où vient la logique
 
-- **Pas de lecture de l'écran de fin de combat dans le dépôt.** Les drops de légendes de l'overlay Songes se valident
-  à la main dans le panneau (« Valider le drop », « Qui l'a eue ») ; les pseudos enregistrés sur la clé étaient prévus
-  pour lire cet écran, mais aucun code ne le fait. La fenêtre de butin montre surtout des **icônes** avec un nombre
-  (pas de nom lisible) : la lire demanderait de reconnaître les icônes, hors de portée de l'OCR texte actuel.
+- **Le butin des combats n'est pas écrit dans le chat** (vérifié sur de vraies captures) : il n'apparaît qu'en
+  **icônes**, sans texte, dans la colonne « Butin » de la fenêtre « Combat terminé ». Le farm le lit à part
+  (`loot.ts`, voir « Butin de fin de combat » plus bas), en reconnaissant les icônes DofusDB des items suivis.
 - **Le mécanisme « légendes » réutilisé** est celui de la première version de l'overlay (commit `c74ea88`, retiré
   avec le passage au WebSocket d'OBS) : la zone du chat était lue, les lignes écrites par des joueurs écartées
   (`infoLines`), et chaque nom de légende normalisé (`norm` de `src/overlay/legends.ts`) compté ; une hausse du compte
@@ -32,6 +31,67 @@ du jeu, et ce qu'il faut valider sur de vraies captures de Dofus 3 (client Unity
 5. `farm/model.ts` (`applyGains`) : gains additionnés par item, animation `+N`, dernière ligne comptée affichée dans
    le panneau.
 
+## Butin de fin de combat (`loot.ts`)
+
+Le streamer cadre une fois la fenêtre « Combat terminé » (bouton « Cadrer la fenêtre de fin de combat » du panneau,
+même outil que le chat ; un peu de marge autour). Cadrage obligatoire : lire toute la capture (1080p et plus) à
+chaque passage coûterait plusieurs secondes d'OCR dans OBS, et le texte de la fenêtre (≈ 10 px) ne se lit plus si
+on réduit l'image. Dans le cadre, rien n'est supposé fixe : tout est retrouvé à partir des mots lus.
+
+À chaque capture (1,5 s), dans `FarmTracker.readCombat` puis `readCombat` :
+
+1. **Test des couleurs, sans OCR** (`windowShare`, < 0,1 ms) : la zone doit être surtout du violet-gris des fenêtres
+   de Dofus 3 (seuil 45 % ; la vraie fenêtre : 95 %). Sinon rien de plus.
+2. **Zone immobile** (`thumb`, vignette 16 × 12) : si elle n'a pas bougé depuis la capture précédente, la lecture
+   précédente resservit sans OCR (fenêtre restée ouverte, autre fenêtre posée là).
+3. **Repères** : OCR de la zone agrandie 2 fois (texte clair → noir, seuil suivant le fond, au moins 170) :
+   « GAGNANTS », l'en-tête « Nom de personnage / Niveau / Expérience gagnée / Kamas / Butin » (« Butin » à une faute
+   près, avec « Niveau », « Kamas » ou « Expérience » sur la ligne, ou sous « GAGNANTS ») et « PERDANTS ». Ils donnent
+   la colonne Butin, la colonne des noms, la bande des gagnants et l'échelle (hauteur du texte). Pas d'en-tête : ce
+   n'est pas la fenêtre (ou elle est sur l'onglet Résumé / Statistiques).
+4. **Durée et tours** (« 01:33 • 11 ») : OCR à part de la ligne des onglets, à droite au-dessus de « GAGNANTS »,
+   agrandie 3 fois, icônes effacées (`dropBlobs`). Lue dans toute la fenêtre, elle se perd (2e capture).
+5. **Lignes des gagnants** : OCR de la bande seule, portraits effacés (sinon « Tyrana » est lu « és »). Le nom (colonne
+   des noms) est rapproché des **personnages de Mon overlay** (ceux des Songes, `/api/images`), même tolérance que les
+   items (`findItem`). Seules leurs lignes comptent ; sans personnage réglé, toutes les lignes des gagnants. Les
+   perdants (monstres) sont hors de la bande.
+6. **Icônes** (`findIcons`) : dans la case Butin de chaque ligne retenue, colonnes de pixels qui tranchent sur le fond
+   de la ligne (écart > 28), regroupées (trou ≤ 15 % de la taille d'une icône), bornées en hauteur ; le bord de la
+   fenêtre et le fond hors de la ligne surlignée sont écartés. Une case **encadrée** (objet rare : case plus claire,
+   cadre) est reconnue (`framedSlot`) et on compare ce qu'il y a dedans, sur le fond de la case.
+7. **Quantité** (`readBadge`) : OCR de l'icône agrandie, l'icône elle-même effacée ; un seul mot, nombre de 2 à 9999 :
+   c'est la quantité, et l'endroit du nombre est laissé hors de la comparaison. Sinon 1.
+8. **Reconnaissance** (`matchIcon`) : seulement contre les icônes des **items suivis** (DofusDB, chargées en
+   `crossOrigin` : `api.dofusdb.fr` répond `Access-Control-Allow-Origin: *`, le canvas reste lisible). Chaque icône
+   (en jeu : écart au fond ; DofusDB : alpha, posée sur la couleur du fond) est recadrée sur sa silhouette et réduite
+   à 16 × 16 : corrélation normalisée de la silhouette et de la luminosité (moitié-moitié), moins une pénalité si les
+   teintes moyennes n'ont rien à voir. Comptée si le score ≥ **0,85** et devance le deuxième de **0,08** ; sinon
+   ignorée (pas de faux positif). Le farm attend que toutes les icônes suivies soient chargées.
+9. **Une fois par combat** (`CombatFollower`) : une lecture compte quand elle est lue deux fois pareille ; ensuite plus
+   rien tant que la fenêtre reste à l'écran (2 captures sans elle pour la dire fermée). L'empreinte = durée et tours
+   + chiffres des lignes retenues + butin reconnu ; une fenêtre rouverte avec la même empreinte n'est pas recomptée,
+   même après un rechargement de la source (`lastFight` gardé dans l'état). Sans durée lisible, rien n'est compté
+   (deux combats peuvent rapporter la même expérience : c'est le cas des deux vraies captures).
+10. Les gains passent par le même `onGains` que le chat : compteurs, « +N », vitrine, « vu » du multi (`gainAt`).
+
+Mesures sur les vraies captures (`tests/ocr/combat-reel.test.ts`, Node, Tesseract.js 5) :
+
+| | Score |
+|---|---|
+| Fragment d'anomalie (capture 1 / 2) | 0,949 / 0,939 |
+| Avec un « 3 » synthétique dessiné dessus | 0,948 |
+| Meilleur témoin, seul (Laine de Bouftou, blanche) | 0,755 |
+| Autres témoins (Poudre de Perlinpainpain, Grain de Sel, Coquille de Dragoeuf Calcaire, pierres…) | 0,66 et moins |
+| Icône turquoise en case encadrée (capture 2), contre tous | 0,62 au mieux |
+
+Temps : OCR de la fenêtre ≈ 250 ms, ligne des onglets ≈ 30 ms, bande des gagnants ≈ 25 ms, nombre par icône ≈ 10 ms ;
+pixels (préparation, icônes, comparaison à 8 items) < 15 ms. Dans OBS (Tesseract en WebAssembly), compter 1,5 à 2 fois
+plus. Uniquement quand la zone ressemble à une fenêtre et a bougé ; le reste du temps, < 1 ms.
+
+Limites : une seule taille d'icône observée (≈ 24 px, rendu très pâle) ; quantité jamais vue en vrai (le « 3 » est
+synthétique, en bas à droite) ; plusieurs personnages et une ligne de butin qui déborde (« +N ») jamais vus ; une
+fenêtre déplacée hors du cadre n'est plus lue (recadrer, ou cadrer large).
+
 ## Formats de messages supposés (à valider)
 
 | Format | Exemple | Statut |
@@ -54,7 +114,7 @@ Mots de gain reconnus (une faute de lecture tolérée) : obtenu(e)(s), récolté
   que le fil n'est pas rompu.
 - Le décor du jeu derrière un chat transparent peut gêner l'OCR : laisser le fond du chat opaque.
 - Un nom d'item absent des 8 suivis n'est jamais compté (pas de détection « tout ce qui tombe »).
-- La fin de combat n'est lue que si le jeu écrit le butin dans le chat (à vérifier).
+- Le butin de combat ne passe pas par le chat : il faut cadrer la fenêtre de fin de combat (voir plus haut).
 - Les types d'objets « ressources » et « consommables » de DofusDB sont listés dans `dofusdb.ts` (relevé du 06/12/2026).
 
 ## À valider sur de vraies captures (à fournir par Morgan)
@@ -63,7 +123,8 @@ Captures PNG pleine taille de la source OBS du jeu (comme `GetSourceScreenshot`)
 sans l'heure des messages :
 
 1. récolte (paysan, bûcheron, alchimiste…) : 3 à 4 récoltes d'affilée, dont deux identiques ;
-2. fin de combat avec butin : le chat montre-t-il les objets gagnés ? quelle phrase exacte ?
+2. fin de combat (fait : deux captures dans `tests/fixtures/farm/combat/`) ; manquent : un butin avec une quantité
+   > 1, plusieurs personnages gagnants, beaucoup d'objets, une capture OBS pleine taille (pas seulement la fenêtre) ;
 3. objet reçu d'une quête ou d'un PNJ, objet consommé ou vendu (pour vérifier qu'ils ne comptent pas ou bien) ;
 4. chat avec messages de joueurs (commerce, guilde) mentionnant un item suivi ;
 5. la notification de récolte à l'écran (le `+N` au-dessus du personnage ou en bord d'écran) si elle existe ;
@@ -74,7 +135,9 @@ des images synthétiques (`make-chat.mjs`), et leurs lignes dans `src/farm/fixtu
 
 ## Tester
 
-- `npm test` : `src/farm/*.test.ts` (lignes bruitées, défilement, doublons, recherche DofusDB, rendu, réglages).
+- `npm test` : `src/farm/*.test.ts` (lignes bruitées, défilement, doublons, recherche DofusDB, rendu, réglages ; butin :
+  icônes des vraies captures, empreintes, une fois par combat) et `tests/ocr/combat-reel.test.ts` (lecture complète
+  des deux vraies fenêtres de fin de combat avec le vrai OCR, ≈ 2 s).
 - Bout en bout avec le vrai OCR : générer les captures (`make-chat.mjs`), `npm run build && npm run preview`, puis
   `tests/fixtures/farm/e2e-ocr.cjs` (Playwright) : faux OBS qui sert ces captures, vrai Tesseract.js ; attendu :
   0 au départ, Blé 5 après `chat-2.png` (et toujours 5 en le relisant), Bois de Frêne 3 après `chat-3.png`.

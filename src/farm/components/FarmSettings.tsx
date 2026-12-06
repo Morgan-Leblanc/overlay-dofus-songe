@@ -18,6 +18,9 @@ interface Props {
 
 const CHAT_HINT = "Ouvre le chat en jeu (onglet où s'écrivent les messages d'information), puis trace un rectangle autour des lignes de texte du chat, sans la barre de saisie ni les onglets.";
 const ZONE2_HINT = "Deuxième zone facultative : là où le jeu écrit d'autres messages de gain (notifications de récolte, par exemple). Trace un rectangle autour du texte.";
+const COMBAT_HINT = "Termine un combat et laisse la fenêtre « Combat terminé » ouverte (onglet Personnage), puis trace un rectangle autour de toute la fenêtre, du titre jusqu'en dessous des perdants. Prends un peu de marge : la fenêtre peut s'ouvrir un peu plus grande avec plus de gagnants.";
+/** Index de cadrage de la fenêtre de fin de combat (0 et 1 : zones du chat). */
+const COMBAT = 9;
 
 /** Réglages de l'overlay Farm : items suivis, compteurs, zones lues, connexion OBS. Tout est gardé dans OBS. */
 export function FarmSettings({ state, update, sources, status, capture, onReconnect, onClose }: Props) {
@@ -26,6 +29,16 @@ export function FarmSettings({ state, update, sources, status, capture, onReconn
   const menuProps = (id: string) => ({ id, open: menu === id, onOpenChange: (o: boolean) => setMenu(o ? id : null) });
   const sourceOptions: Option[] = [{ value: '', label: 'Automatique' }, ...sources.map((n) => ({ value: n, label: n }))];
   const full = state.items.length >= MAX_ITEMS;
+
+  if (calibrating === COMBAT && capture) {
+    return (
+      <form className="settings farm-settings" onSubmit={(e) => e.preventDefault()} aria-label="Réglages">
+        <h2>Cadrer la fenêtre de fin de combat</h2>
+        <Calibrate capture={capture} region={state.combat} hint={COMBAT_HINT}
+          onSave={(r) => { update({ combat: r }); setCalibrating(null); }} onCancel={() => setCalibrating(null)} />
+      </form>
+    );
+  }
 
   if (calibrating != null && capture) {
     const i = calibrating;
@@ -56,6 +69,13 @@ export function FarmSettings({ state, update, sources, status, capture, onReconn
         </div>
       ) : (
         <p className="hint">Le cadrage du chat se fait depuis la source elle-même (clic droit &gt; Interagir).</p>
+      )}
+      <p className="hint">Le butin des combats ne s'écrit pas dans le chat : il n'apparaît qu'en icônes dans la fenêtre « Combat terminé ». Cadre-la une fois et le farm y reconnaîtra les icônes de tes items suivis, sur les lignes de tes personnages (ceux de Mon overlay), une seule fois par combat.</p>
+      {capture && (
+        <div className="quick">
+          <button type="button" onClick={() => setCalibrating(COMBAT)}>{state.combat ? 'Recadrer la fenêtre de fin de combat' : 'Cadrer la fenêtre de fin de combat'}</button>
+          {state.combat && <button type="button" className="red" onClick={() => update({ combat: null })}>Ne plus lire la fin de combat</button>}
+        </div>
       )}
 
       <h3>Items suivis ({state.items.length}/{MAX_ITEMS})</h3>
@@ -97,7 +117,7 @@ export function FarmSettings({ state, update, sources, status, capture, onReconn
         </div></div>
       <div className="checks">
         <label><input type="checkbox" checked={state.obsOn} onChange={(e) => update({ obsOn: e.target.checked })} /> Suivi auto (OBS)</label>
-        <label><input type="checkbox" checked={state.autoCount} onChange={(e) => update({ autoCount: e.target.checked })} /> Comptage auto par le chat</label>
+        <label><input type="checkbox" checked={state.autoCount} onChange={(e) => update({ autoCount: e.target.checked })} /> Comptage auto (chat et fin de combat)</label>
       </div>
 
       <div className="actions">

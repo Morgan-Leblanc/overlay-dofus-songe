@@ -17,7 +17,11 @@ export interface FarmState extends ObsSettings {
   items: FarmItem[];
   /** Zones lues dans la capture (la première : le chat), en fractions de la capture. */
   regions: Region[];
-  /** Comptage automatique par lecture du chat. */
+  /** Fenêtre de fin de combat (« Combat terminé »), cadrée pour compter le butin ; null : pas lue. */
+  combat: Region | null;
+  /** Empreinte du dernier combat compté : un rechargement de la source ne le recompte pas. */
+  lastFight: string;
+  /** Comptage automatique par lecture du chat (et de la fenêtre de fin de combat). */
   autoCount: boolean;
   /** Dernière ligne comptée, montrée dans le panneau pour vérifier la lecture. */
   lastLine: string;
@@ -29,7 +33,7 @@ export const MAX_COUNT = 9_999_999;
 export const STORAGE_KEY = 'farm-overlay-v1';
 
 export const DEFAULTS: FarmState = {
-  items: [], regions: [], autoCount: true, lastLine: '',
+  items: [], regions: [], combat: null, lastFight: '', autoCount: true, lastLine: '',
   obsOn: true, obsPort: 4455, obsPass: '', obsSource: '',
 };
 
@@ -73,6 +77,8 @@ export function normalize(s: Partial<FarmState>): FarmState {
   return {
     items,
     regions: (Array.isArray(s.regions) ? s.regions : []).map(region).filter((r): r is Region => !!r).slice(0, MAX_REGIONS),
+    combat: region(s.combat),
+    lastFight: typeof s.lastFight === 'string' ? s.lastFight.slice(0, 200) : d.lastFight,
     autoCount: s.autoCount ?? d.autoCount,
     lastLine: typeof s.lastLine === 'string' ? s.lastLine.slice(0, 160) : d.lastLine,
     obsOn: s.obsOn ?? d.obsOn,
@@ -112,7 +118,7 @@ export function bump(s: FarmState, id: number, n: number, now: number): Partial<
   };
 }
 
-/** Gains lus dans le chat : additionnés par item (deux lignes « Blé » dans la même capture font un seul +N). */
+/** Gains lus dans le chat ou dans la fenêtre de fin de combat : additionnés par item (deux lignes « Blé » dans la même capture font un seul +N). */
 export function applyGains(s: FarmState, gains: Gain[], now: number): Partial<FarmState> {
   if (!gains.length) return {};
   const sum = new Map<number, number>();
