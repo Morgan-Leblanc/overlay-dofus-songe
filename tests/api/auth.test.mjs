@@ -2,7 +2,7 @@
 import { api, call, cookiesFrom, store, KEY } from './harness.mjs';
 
 const auth = api('_auth'), me = api('me'), moderate = api('moderate');
-const discord = api('auth/discord'), google = api('auth/google');
+const discord = api('auth/[provider]'), google = discord;
 const SECRET = 'secret-de-session-tres-long';
 
 beforeEach(() => {
