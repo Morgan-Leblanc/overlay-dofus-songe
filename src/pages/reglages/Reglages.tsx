@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchImages, type Images } from '../../lib/api';
 import { Layout } from '../../site/Layout';
 import { useSession } from './useSession';
-import { AccountCards, CharsForm, ForgeObsLink, LoginMessage, MultiHint, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
+import { AccountCards, CharsForm, FarmObsLink, ForgeObsLink, LoginMessage, MultiHint, MultiObsLink, ObsLink, ProviderButtons, PublishForm } from './sections';
 import { Atelier } from './Atelier';
 import { MultiAtelier } from './MultiAtelier';
 import { MultiBackdrop } from './MultiBackdrop';
@@ -35,16 +35,17 @@ function useImages(key: string | null) {
 }
 
 /** Les overlays réglables sur cette page (onglets), avec la même clé personnelle. */
-type Kind = 'songes' | 'forge' | 'multi';
-const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgemagie'], ['multi', 'Multi']];
+type Kind = 'songes' | 'forge' | 'multi' | 'farm';
+const KINDS: [Kind, string][] = [['songes', 'Songes Infinis'], ['forge', 'Forgemagie'], ['multi', 'Multi'], ['farm', 'Farm']];
 const TITLES: Record<Kind, [string, string]> = {
   songes: ['Mon overlay Songes Infinis', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour du compteur.'],
   forge: ['Mon overlay Forgemagie', 'Crée ton adresse personnelle pour OBS et ajoute tes propres images autour de la carte.'],
   multi: ['Mon overlay multi', 'Les Songes et la forgemagie dans une seule source OBS : il montre ce que tu fais en jeu.'],
+  farm: ['Mon overlay Farm', 'Les ressources et consommables que tu farmes, comptés en lisant le chat du jeu, avec un objectif pour chacun.'],
 };
 const kindFromUrl = (): Kind => {
   const o = new URLSearchParams(location.search).get('o');
-  return o === 'forge' || o === 'multi' ? o : 'songes';
+  return o === 'forge' || o === 'multi' || o === 'farm' ? o : 'songes';
 };
 
 export function Reglages() {
@@ -55,6 +56,7 @@ export function Reglages() {
     document.documentElement.classList.toggle('theme-forge', kind === 'forge');
     document.documentElement.classList.toggle('theme-songes', kind === 'songes');
     document.documentElement.classList.toggle('theme-multi', kind === 'multi');
+    document.documentElement.classList.toggle('theme-farm', kind === 'farm');
   }, [kind]);
   const choose = (k: Kind) => {
     setKind(k);
@@ -68,7 +70,7 @@ export function Reglages() {
   const anyProvider = !!(providers.discord || providers.google);
 
   return (
-    <Layout page={kind === 'forge' ? 'forge-reglages' : kind === 'multi' ? 'multi-reglages' : 'reglages'} narrow={!key}>
+    <Layout page={kind === 'forge' ? 'forge-reglages' : kind === 'multi' ? 'multi-reglages' : kind === 'farm' ? 'farm-reglages' : 'reglages'} narrow={!key}>
       {kind === 'multi' && <MultiBackdrop />}
       <h1>{TITLES[kind][0]}</h1>
       <p className="muted">{TITLES[kind][1]}</p>
@@ -115,6 +117,20 @@ export function Reglages() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {key && kind === 'farm' && (
+        <div key={key + '-farm'}>
+          <h2>1. Mon atelier</h2>
+          <p className="muted">Thème, police, couleurs, disposition et ce qui s'affiche. Les items suivis et leurs compteurs se règlent dans OBS (clic sur la carte depuis « Interagir », ou le dock).</p>
+          <Atelier kind="farm" myKey={key} images={images} error={error} onImages={patch} />
+          <div className="reg-rest">
+            <h2>2. Mon lien pour OBS</h2>
+            <FarmObsLink myKey={key} />
+            <h2>3. Garder ou retrouver ma clé</h2>
+            <AccountCards myKey={key} user={user} providers={providers} loginMsg={loginMsg} onForget={() => void session.forget()} overlay="farm" />
+          </div>
         </div>
       )}
 

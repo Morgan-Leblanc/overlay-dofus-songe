@@ -1,0 +1,91 @@
+/* Overlay Farm. Deux thèmes, réglables dans l'atelier : « nuit » (la plaque sombre du compteur des Songes) et
+   « parchemin » (crème et bronze, comme la forgemagie). Disposition en liste ou en grille. */
+.farm.nuit {
+  --ink: var(--u-text, #fff); --ink-soft: #8fbcc2; --row: rgba(7, 18, 23, .6); --row-edge: #2c5560;
+  --bar-bg: #0a171c; --bar-edge: #2c5560; --bar: var(--u-accent2, #2a9aa8); --bar2: var(--u-accent, #4fd6e0);
+  --ic-bg: rgba(255, 255, 255, .06); --done: #b8f6a8; --pop: #ffcf5a; --pop-ink: #1b1d22;
+}
+.farm.parchemin {
+  --ink: var(--u-text, #3b2914); --ink-soft: #7a5a34; --row: rgba(255, 250, 235, .55); --row-edge: rgba(122, 90, 52, .4);
+  --bar-bg: rgba(122, 90, 52, .22); --bar-edge: rgba(90, 60, 28, .35); --bar: var(--u-accent2, #a8763a); --bar2: var(--u-accent, #e0b866);
+  --ic-bg: rgba(255, 250, 235, .7); --done: #2f6a1f; --pop: #2f6a1f; --pop-ink: #fffaf0;
+  color: var(--ink); border-radius: 12px;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, .55), transparent 60%),
+    linear-gradient(var(--u-card, #f4e7c5), var(--u-card2, #e6d0a0));
+  box-shadow: inset 0 0 0 2px rgba(255, 249, 230, .7), inset 0 0 26px rgba(122, 90, 52, .35),
+              0 0 0 2px #5a3c1c, 0 0 0 5px var(--u-frame, #e0b866), 0 0 0 7.5px var(--bar), 0 0 0 9.5px #4a3016, 0 10px 16px 4px rgba(0, 0, 0, .35);
+}
+.farm { padding: 14px 16px 14px; }
+.farm .top { gap: 8px; margin-bottom: 8px; }
+.farm .sack { width: 20px; height: 20px; flex: none; }
+.farm .sack path { fill: var(--ink); } .farm .sack .tie { fill: none; stroke: var(--bar2); stroke-width: 2; stroke-linecap: round; }
+.farm .title { color: var(--ink-soft); letter-spacing: .16em; }
+.farm-empty { margin: 4px 0 2px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+
+.farm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.farm-item { position: relative; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'ic nm ct' 'ic bar bar'; align-items: center; column-gap: 10px;
+             padding: 5px 10px 6px 6px; border-radius: 7px; background: var(--row); box-shadow: inset 0 0 0 1px var(--row-edge); }
+.farm-item .ic { grid-area: ic; width: 38px; height: 38px; border-radius: 7px; background: var(--ic-bg); display: grid; place-items: center; }
+.farm-item .ic img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
+.farm-item .nm { grid-area: nm; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.farm-item .name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.farm-item .lvl { font-size: 11px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.farm-item .ct { grid-area: ct; text-align: right; white-space: nowrap; }
+.farm-item .ct b { font-size: 21px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.farm-item .ct i { font-style: normal; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.farm-item .bar { grid-area: bar; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--bar-bg); box-shadow: inset 0 0 0 1px var(--bar-edge); overflow: hidden; }
+.farm-item .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--bar), var(--bar2)); transition: width .6s; }
+.farm-item.done .ct b { color: var(--done); }
+.farm-item.done .bar i { background: linear-gradient(90deg, var(--done), var(--done)); }
+.farm-item:not(:has(.bar)) { grid-template-areas: 'ic nm ct'; }
+
+/* grille : des tuiles côte à côte (3 par ligne) */
+.farm.l-grille .farm-list { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.farm.l-grille .farm-item { grid-template-columns: 1fr; grid-template-areas: 'ic' 'nm' 'ct' 'bar'; justify-items: center; text-align: center; padding: 8px 6px; row-gap: 2px; }
+.farm.l-grille .farm-item .nm { justify-content: center; max-width: 100%; }
+.farm.l-grille .farm-item .name { font-size: 13.5px; }
+.farm.l-grille .farm-item .bar { width: 100%; }
+.farm.l-grille .farm-item .ct { text-align: center; }
+
+/* +N : une pastille qui monte et s'efface ; la ligne s'illumine un instant */
+.farm-item .pop { position: absolute; right: 8px; top: -4px; z-index: 2; padding: 1px 8px; border-radius: 999px; background: var(--pop); color: var(--pop-ink);
+                  font-size: 13px; font-weight: 800; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); animation: farmPop 1.8s ease-out forwards; }
+.farm-item:has(.pop) { animation: farmGlow 1.2s ease-out; }
+@keyframes farmPop { 0% { transform: translateY(8px) scale(.6); opacity: 0; } 15% { transform: translateY(0) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-16px) scale(1); opacity: 0; } }
+@keyframes farmGlow { 0% { box-shadow: inset 0 0 0 1.5px var(--pop), 0 0 14px rgba(255, 207, 90, .55); } 100% { } }
+.farm.no-fx .farm-item, .farm.no-fx .bar i { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .farm-item .pop { animation-duration: .01s; } .farm-item:has(.pop) { animation: none; } }
+
+/* panneau de réglages */
+.settings h3 { margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid #343846; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #ffcf5a; }
+.tracked { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 5px; }
+.tracked li { display: grid; grid-template-columns: 28px 1fr auto auto 30px 30px; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; background: #262a35; }
+.tracked img, .tracked .noimg { width: 28px; height: 28px; object-fit: contain; }
+.tracked .n { min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tracked .ctl { display: flex; gap: 3px; } .tracked .ctl button { width: 28px; padding: 0; }
+.tracked .goal { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #8a90a2; }
+.tracked button.ghost { background: #1d1f26; box-shadow: inset 0 0 0 1.5px #4a4e5c; padding: 0; }
+.tracked li > button { padding: 0; }
+.picker { margin: 4px 0 6px; }
+.chips-row { display: flex; gap: 5px; margin-bottom: 6px; }
+.chips-row button { height: 26px; font-size: 12.5px; background: #262a35; }
+.chips-row button.on { background: var(--d); color: #06181b; }
+.picker input[type=search] { box-sizing: border-box; width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; border: 1.5px solid #4a4e5c; background: #12131a; color: #fff; font: inherit; }
+.results { list-style: none; margin: 4px 0 0; padding: 4px; max-height: 260px; overflow-y: auto; border-radius: 7px; border: 1.5px solid #4a4e5c; background: #10131a; }
+.results li { display: grid; grid-template-columns: 28px 1fr auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; cursor: pointer; }
+.results li:hover { background: #262b3a; }
+.results li.off { opacity: .4; cursor: default; }
+.results li.hint { display: block; cursor: default; } .results li.err { color: #ffb37a; }
+.results img { width: 28px; height: 28px; object-fit: contain; }
+.results .n { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results .lv, .results .k { font-size: 11.5px; color: #8a90a2; white-space: nowrap; }
+.settings .hint a { color: #a9dfe2; }
+.farm-dock { position: static; overflow: auto; }
+.farm-dock .settings { width: auto; margin: 8px; }
+
+/* cadrage d'une zone : même outil que la forgemagie */
+.calibrate .shot { position: relative; margin: 6px 0 10px; cursor: crosshair; user-select: none; touch-action: none; }
+.calibrate .shot img { display: block; width: 100%; border-radius: 6px; pointer-events: none; }
+.calibrate .sel { position: absolute; border: 2px solid #e0b866; background: rgba(224, 184, 102, .15); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); }
+button:disabled { opacity: .45; cursor: default; }

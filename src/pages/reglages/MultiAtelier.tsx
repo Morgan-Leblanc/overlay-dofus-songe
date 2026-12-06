@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveStyle, type Images } from '../../lib/api';
-import { MULTI_STYLE, multiStyle, type AtelierMessage, type MultiMessage, type MultiStyle, type StyleKind } from '../../lib/style';
+import { MULTI_STYLE, multiStyle, type AtelierMessage, type MultiMessage, type MultiStyle } from '../../lib/style';
+
+type StyleKind = 'songes' | 'forge';
 import { Atelier, Group, Preview, Slider } from './Atelier';
 
 const MODES: [MultiStyle['defaultMode'], string][] = [['songes', 'Songes'], ['forge', 'Forge'], ['rien', 'Rien']];

@@ -14,6 +14,13 @@ const FORGE_FIXES: [string, string][] = [
   ["L'objet était déjà exo quand j'ai ouvert la forge", 'Il n’est pas annoncé : seul un exo qui apparaît pendant que tu forgemages déclenche l’annonce.'],
 ];
 
+const FARM_FIXES: [string, string][] = [
+  ['Rien ne compte', "La ligne « Suivi auto » doit être verte et dire « chat lu : N lignes ». Sinon : recadre la zone du chat, vérifie que le chat est ouvert sur l'onglet où s'écrivent les messages d'information, et que « Comptage auto par le chat » est coché."],
+  ['Un gain compte deux fois ou pas du tout', "Active l'heure des messages dans les options du chat de Dofus : chaque ligne devient unique, le suivi ne peut plus la confondre avec la précédente. Corrige ensuite avec − et +."],
+  ["J'ai déplacé ou agrandi le chat en jeu", 'Rouvre le panneau et clique « Recadrer la zone du chat ».'],
+  ['Un item vendu ou donné dans le chat a compté', "Les lignes écrites par des joueurs (« Pseudo : … », canal entre parenthèses) et les ventes, pertes et échanges sont ignorées. Si ça arrive quand même, retire-le avec − et signale-nous la ligne (elle est affichée dans « Dernière ligne comptée »)."],
+];
+
 export function Aide() {
   return (
     <Layout page="aide" narrow>
@@ -24,6 +31,7 @@ export function Aide() {
         <a className="btn ghost" href="#songes">Songes Infinis</a>
         <a className="btn ghost" href="#forge">Forgemagie</a>
         <a className="btn ghost" href="#multi">Les deux dans une source</a>
+        <a className="btn ghost" href="#farm">Farm</a>
       </nav>
 
       <h2 id="obs">Brancher OBS (une fois par PC, pour les deux overlays)</h2>
@@ -81,6 +89,31 @@ export function Aide() {
         <li>Pour régler l'un ou l'autre : clic droit sur la source &gt; <b>Interagir</b>, survole l'overlay et choisis <b>Songes</b> ou <b>Forge</b> en bas à droite, puis clique dessus. Pense à cadrer la fenêtre de forgemagie côté Forge. <b>Auto</b> remet la bascule automatique.</li>
       </ol>
       <p className="muted">Dans l'onglet Multi, tu choisis l'overlay affiché par défaut (ou rien), lequel passe en premier si les deux sont à l'écran, la transition, et au bout de combien de secondes il revient au défaut.</p>
+
+      <h2 id="farm">Farm</h2>
+      <p>L'overlay Farm affiche les ressources et consommables que tu farmes (jusqu'à 8), avec un compteur et un objectif facultatif pour chacun. Il compte tout seul en lisant les messages de gain dans le chat du jeu (« Vous avez obtenu 12 Blé », « Vous avez récolté… », « +5 … »).</p>
+      <h3>Ajouter la source</h3>
+      <ol>
+        <li>Crée ton overlay sur <a href="/reglages?o=farm">Mon overlay, onglet Farm</a> : règle l'apparence (thème, liste ou grille, objectif affiché ou non) et copie ton adresse.</li>
+        <li>Dans OBS, Sources &gt; <b>+</b> &gt; <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec cette adresse.</li>
+        <li>Branche OBS (ci-dessus) : le même mot de passe que pour les autres overlays.</li>
+      </ol>
+      <h3>Choisir les items</h3>
+      <ol>
+        <li>Clic droit sur la source &gt; <b>Interagir</b>, clique sur la carte pour ouvrir le panneau.</li>
+        <li>Choisis <b>Ressources</b>, <b>Consommables</b> ou <b>Tous</b>, tape le début du nom (« Blé », « Frêne », « Potion »…) et clique sur l'item dans la liste DofusDB.</li>
+        <li>Mets un <b>objectif</b> si tu veux une barre « 124 / 500 » ; laisse 0 pour n'afficher que le compteur. Les boutons <b>−</b> et <b>+</b>, la saisie et <b>0</b> corrigent un compteur à la main.</li>
+      </ol>
+      <p className="muted">Pour régler tes compteurs sans « Interagir » : ajoute l'adresse du dock (page Mon overlay) dans <b>Docks &gt; Docks de navigateur personnalisés</b>. Le dock et la source partagent les mêmes compteurs.</p>
+      <h3>Cadrer la zone du chat</h3>
+      <ol>
+        <li>En jeu, laisse le chat ouvert sur l'onglet où s'écrivent les messages d'information (gains, récoltes).</li>
+        <li>Dans le panneau, clique <b>Cadrer la zone du chat</b> et trace un rectangle autour des lignes de texte, sans les onglets ni la barre de saisie.</li>
+        <li>Conseillé : active l'heure des messages dans les options du chat de Dofus. Deux gains identiques à la suite (« 3 Blé », puis encore « 3 Blé ») sont alors reconnus comme deux lignes différentes.</li>
+      </ol>
+      <p>Ce qui est déjà dans le chat quand la source s'ouvre ne compte pas : seuls les nouveaux messages s'ajoutent. Une ligne qui reste à l'écran ou qui remonte quand le chat défile ne compte qu'une fois.</p>
+      <h3>Si ça ne compte pas</h3>
+      <dl className="fix">{FARM_FIXES.map(([t, d]) => [<dt key={t}>{t}</dt>, <dd key={t + 'd'}>{d}</dd>])}</dl>
     </Layout>
   );
 }

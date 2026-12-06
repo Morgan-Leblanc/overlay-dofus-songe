@@ -2,11 +2,11 @@
 // Seuls les chemins connus sont servis : les fichiers techniques (pseudos, comptes rattachés) restent privés.
 // Avec la bonne version (?v=), l'adresse ne change jamais de contenu : le navigateur et le CDN la gardent un an.
 const db = require('./_db');
-const { send, fail } = require('./_lib');
+const { send, fail, STYLE_KINDS } = require('./_lib');
 
 const IMG = '(?:png|jpg|webp)';
 const ALLOWED = new RegExp('^(?:'
-  + `u/[0-9a-f]{40}/(?:(?:back|front|forgeBack|forgeFront)\\.${IMG}|style-(?:songes|forge|multi)\\.json)`
+  + `u/[0-9a-f]{40}/(?:(?:back|front|forgeBack|forgeFront)\\.${IMG}|style-(?:${STYLE_KINDS.join('|')})\\.json)`
   + `|(?:gallery|pending)/[a-z0-9]{6,24}~[A-Za-z0-9_-]{1,600}/(?:(?:back|front)\\.${IMG}|style\\.json)`
   + ')$');
 // le type vient de l'extension (fixée par le serveur après lecture des octets), jamais de ce qui a été envoyé

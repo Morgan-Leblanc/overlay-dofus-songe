@@ -6,7 +6,7 @@ import { parseItem, parseReliquat, parseRow, type ForgeLine, type ForgeReading, 
 /** Zone de la capture, en fractions de sa largeur et de sa hauteur (0 à 1). */
 export interface Region { x: number; y: number; w: number; h: number }
 
-interface Part { x0: number; y0: number; x1: number; y1: number }
+export interface Part { x0: number; y0: number; x1: number; y1: number }
 
 /** Disposition de la fenêtre de forgemagie de Dofus 3, en fractions de la fenêtre. */
 export const LAYOUT = {
@@ -40,7 +40,7 @@ export function classifyColor(px: Uint8ClampedArray | number[]): LineColor {
   return n >= 6 ? (best as LineColor) : 'other';
 }
 
-function cut(img: CanvasImageSource & { naturalWidth: number; naturalHeight: number }, region: Region, part: Part) {
+export function cut(img: CanvasImageSource & { naturalWidth: number; naturalHeight: number }, region: Region, part: Part) {
   const W = img.naturalWidth, H = img.naturalHeight;
   const sx = (region.x + part.x0 * region.w) * W, sy = (region.y + part.y0 * region.h) * H;
   const sw = (part.x1 - part.x0) * region.w * W, sh = (part.y1 - part.y0) * region.h * H;

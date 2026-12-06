@@ -3,7 +3,7 @@
 // Une couleur vide = celle du thème.
 import { useEffect, useState, type CSSProperties } from 'react';
 
-export type StyleKind = 'songes' | 'forge';
+export type StyleKind = 'songes' | 'forge' | 'farm';
 
 export const FONTS = [
   { value: 'rubik', label: 'Rubik', family: "'Rubik'", google: 'Rubik:wght@500;600;700;800' },
@@ -47,10 +47,19 @@ export const FORGE_SCHEMA = {
   decorSize: { t: 'num', min: 20, max: 250 }, decorSpace: { t: 'num', min: 0, max: 600 }, decorY: { t: 'num', min: -300, max: 300 },
 } satisfies Record<string, Field>;
 
+/** Overlay Farm : thème, disposition, ce que montre chaque item. */
+export const FARM_SCHEMA = {
+  ...COMMON,
+  title: { t: 'text', max: 30 }, theme: { t: 'enum', values: ['parchemin', 'nuit'] }, layout: { t: 'enum', values: ['liste', 'grille'] },
+  showGoal: { t: 'bool' }, showBar: { t: 'bool' }, showIcons: { t: 'bool' }, showLevel: { t: 'bool' },
+} satisfies Record<string, Field>;
+
 type ValueOf<F> = F extends { t: 'bool' } ? boolean : F extends { t: 'num' } ? number : string;
 type StyleOf<S> = { [K in keyof S]: ValueOf<S[K]> };
 export type SongesStyle = StyleOf<typeof SONGES_SCHEMA> & { font: FontId };
 export type ForgeStyle = StyleOf<typeof FORGE_SCHEMA> & { font: FontId; theme: 'parchemin' | 'nuit' };
+
+export type FarmStyle = StyleOf<typeof FARM_SCHEMA> & { font: FontId; theme: 'parchemin' | 'nuit'; layout: 'liste' | 'grille' };
 
 const COLORS_OFF = { cardColor: '', textColor: '', frameColor: '', accentColor: '' };
 export const SONGES_STYLE: SongesStyle = {
@@ -64,6 +73,11 @@ export const FORGE_STYLE: ForgeStyle = {
   title: 'Forgemagie', theme: 'parchemin', maxLines: 8, burstSec: 6,
   showLines: true, showJet: true, showReliquat: true, showRunes: true, showExos: true, showLastExo: true,
   exoColor: '', decorSize: 100, decorSpace: 190, decorY: 0,
+};
+
+export const FARM_STYLE: FarmStyle = {
+  font: 'rubik', scale: 100, fx: true, ...COLORS_OFF,
+  title: 'Farm', theme: 'nuit', layout: 'liste', showGoal: true, showBar: true, showIcons: true, showLevel: false,
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -101,6 +115,7 @@ export interface MultiStyle {
 export const MULTI_STYLE: MultiStyle = { defaultMode: 'songes', priority: 'songes', transition: 'fondu', backSec: 6 };
 export const multiStyle = (raw: unknown) => normalize(MULTI_SCHEMA, MULTI_STYLE as unknown as Record<string, unknown>, raw) as unknown as MultiStyle;
 export const forgeStyle = (raw: unknown) => normalize(FORGE_SCHEMA, FORGE_STYLE, raw);
+export const farmStyle = (raw: unknown) => normalize(FARM_SCHEMA, FARM_STYLE, raw);
 
 /** Les champs d'apparence encore gardés dans OBS par les anciennes versions (avant l'atelier). */
 export function legacyLook<T extends Record<string, unknown>>(schema: Record<string, Field>, state: Record<string, unknown>): Partial<T> {
@@ -119,7 +134,7 @@ export const darken = (hex: string, a: number) => mix(hex, 0, a);
 export const lighten = (hex: string, a: number) => mix(hex, 255, a);
 
 /** Variables CSS posées sur la zone de l'overlay ; une couleur vide laisse celle du thème. */
-export function styleVars(s: SongesStyle | ForgeStyle): CSSProperties {
+export function styleVars(s: SongesStyle | ForgeStyle | FarmStyle): CSSProperties {
   const v: Record<string, string> = {};
   const font = FONTS.find((f) => f.value === s.font) ?? FONTS[0];
   v.fontFamily = `${font.family}, 'Rubik', 'Segoe UI', Arial, sans-serif`;
