@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, deleteImage, publishDesign, saveChars, uploadImage, type Me, type OverlayKind, type Slot, type User } from '../../lib/api';
 import { useCopy } from '../../site/useCopy';
-import { ObsInstaller } from './ObsInstaller';
 
 type Msg = { text: string; cls?: 'ok' | 'err' };
 const MAX_IMAGE = 4 * 1024 * 1024;
@@ -120,7 +119,6 @@ export function ObsLink({ myKey, hasChars, hasImage }: { myKey: string; hasChars
           <span className="url" data-testid="obs-url">{url}</span>
           <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide">Activer le suivi automatique</a></div>
           <p className="muted">Cette adresse est personnelle : qui l'a peut afficher ton compteur. Ne la montre pas à l'antenne.</p>
-          <ObsInstaller name="Overlay - Songes Infinis" url={url} />
         </div>
       ) : (
         <div className="muted">Enregistre au moins un personnage à l'étape 1 : ton lien apparaît ici.</div>
@@ -138,7 +136,6 @@ export function MultiObsLink({ myKey }: { myKey: string }) {
       <p style={{ marginTop: 0 }}>Dans OBS : <b>une seule</b> source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, à la place des sources Songes et Forgemagie.</p>
       <span className="url" data-testid="multi-obs-url">{url}</span>
       <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#multi">Comment ça bascule</a></div>
-      <ObsInstaller name="Overlay - Multi" url={url} />
     </div>
   );
 }
@@ -161,7 +158,6 @@ export function ForgeObsLink({ myKey, hasImage }: { myKey: string; hasImage: boo
       <span className="url" data-testid="forge-obs-url">{url}</span>
       <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#forge">Brancher le suivi automatique</a></div>
       <p className="muted">Cette adresse est personnelle : qui l'a peut afficher ton overlay. Ne la montre pas à l'antenne.</p>
-      <ObsInstaller name="Overlay - Forgemagie" url={url} />
     </div>
   );
 }
@@ -177,7 +173,6 @@ export function FarmObsLink({ myKey }: { myKey: string }) {
       Dans OBS : source <b>Navigateur</b>, largeur <b>580</b>, hauteur <b>1000</b>, avec cette adresse :
       <span className="url" data-testid="farm-obs-url">{url}</span>
       <div className="row"><button onClick={() => copy(url)}>{label}</button><a className="btn ghost" href="/aide#farm">Choisir les items et cadrer le chat</a></div>
-      <ObsInstaller name="Overlay - Farm" url={url} />
       <p className="muted">Facultatif : pour régler tes compteurs sans passer par « Interagir », ajoute un dock dans OBS
         (<b>Docks &gt; Docks de navigateur personnalisés</b>) avec cette adresse. Il partage les compteurs avec la source.</p>
       <span className="url" data-testid="farm-dock-url">{dock}</span>
