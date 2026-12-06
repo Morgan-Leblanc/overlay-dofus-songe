@@ -1,7 +1,7 @@
 // La bibliothèque des overlays : une fiche par overlay, utilisée par l'accueil et la navigation.
 
 export interface OverlayEntry {
-  id: 'songes' | 'forge';
+  id: 'songes' | 'forge' | 'farm' | 'multi';
   name: string;
   /** Une phrase : ce que l'overlay montre à l'antenne. */
   pitch: string;
@@ -11,11 +11,13 @@ export interface OverlayEntry {
   page: string;
   /** Création de l'adresse personnelle et des images (page Mon overlay). */
   setup: string;
-  /** Démo animée (iframe), et sa hauteur utile en pixels pour 580 de large. */
-  demo: string;
+  /** Démo animée (iframe), et sa hauteur utile en pixels pour 580 de large ; sans démo, un visuel à la place. */
+  demo: string | null;
   demoHeight: number;
   /** Ambiance de l'aperçu sur l'accueil. */
-  theme: 'astral' | 'parchment';
+  theme: 'astral' | 'parchment' | 'meadow' | 'split';
+  /** Petit badge (« Nouveau »…). */
+  badge?: string;
 }
 
 export const OVERLAYS: OverlayEntry[] = [
@@ -40,5 +42,28 @@ export const OVERLAYS: OverlayEntry[] = [
     demo: '/forge?demo=1',
     demoHeight: 430,
     theme: 'parchment',
+  },
+  {
+    id: 'farm',
+    name: 'Farm',
+    pitch: 'Tes ressources et consommables farmés, avec compteurs et objectifs, comptés tout seuls en lisant le chat.',
+    tracks: ['Items DofusDB', 'Compteurs', 'Objectifs'],
+    page: '/aide#farm',
+    setup: '/reglages?o=farm',
+    demo: '/farm?demo=1',
+    demoHeight: 340,
+    theme: 'meadow',
+    badge: 'Nouveau',
+  },
+  {
+    id: 'multi',
+    name: 'Multi',
+    pitch: "Songes et Forgemagie dans une seule source OBS : l'overlay qui sert s'affiche tout seul, l'autre attend son tour.",
+    tracks: ['Une seule source', 'Bascule auto'],
+    page: '/aide#multi',
+    setup: '/reglages?o=multi',
+    demo: null,
+    demoHeight: 0,
+    theme: 'split',
   },
 ];

@@ -23,15 +23,21 @@ export function LiveDemo({ src, height, title }: { src: string; height: number; 
   );
 }
 
-/** Un overlay = un monde : son panneau prend l'ambiance de l'overlay, et s'élargit quand on le survole. */
+/** Un overlay = un monde : sa carte prend l'ambiance de l'overlay. */
 function World({ o }: { o: OverlayEntry }) {
   return (
     <section className={'world ' + o.theme} data-testid={'overlay-' + o.id}>
-      <a className="w-name" href={o.page}>{o.name}</a>
+      <div className="w-head">
+        <a className="w-name" href={o.page}>{o.name}</a>
+        {o.badge && <span className="w-badge">{o.badge}</span>}
+      </div>
       <a className="w-demo" href={o.page} aria-hidden="true" tabIndex={-1}>
-        <LiveDemo src={o.demo} height={o.demoHeight} title={`Démonstration de l'overlay ${o.name}`} />
+        {o.demo
+          ? <LiveDemo src={o.demo} height={o.demoHeight} title={`Démonstration de l'overlay ${o.name}`} />
+          : <span className="w-split"><b>Songes</b><i>⇄</i><b>Forge</b></span>}
       </a>
       <p className="w-pitch">{o.pitch}</p>
+      <ul className="w-tracks">{o.tracks.map((t) => <li key={t}>{t}</li>)}</ul>
       <div className="w-links">
         <a className="w-go" href={o.page}>Ouvrir</a>
         <a className="w-go" href={o.setup}>Mon overlay</a>
@@ -40,21 +46,26 @@ function World({ o }: { o: OverlayEntry }) {
   );
 }
 
-/** Page de garde : deux mondes côte à côte, un par overlay ; le rail du lanceur à gauche. */
+/** Page de garde : la promesse, tous les overlays en cartes, les outils, puis la marche à suivre. */
 export function Library() {
   return (
     <Layout page="home" bleed>
-      <h1 className="sr">Des overlays OBS qui lisent ton jeu</h1>
+      <header className="cover-hero">
+        <p className="kicker">Overlays Dofus · OBS</p>
+        <h1>Des overlays qui lisent ton jeu</h1>
+        <p className="lede">Songes Infinis, Forgemagie, Farm… chaque overlay suit ta partie tout seul, directement dans ta capture de jeu, et des outils protègent ton chat à l'antenne. Rien à installer.</p>
+        <nav className="cover-chips" aria-label="Aller à">
+          {OVERLAYS.map((o) => <a key={o.id} href={o.page}>{o.name}</a>)}
+          <a href="/masque-chat">Masque du chat</a>
+        </nav>
+      </header>
+
+      <h2 className="sr">Les overlays</h2>
       <div className="worlds">
         {OVERLAYS.map((o) => <World key={o.id} o={o} />)}
       </div>
+
       <div className="cover-how">
-        <h2>Comment ça marche</h2>
-        <ol className="steps">
-          <li><b>Choisis un overlay</b><span>Et crée ton adresse personnelle depuis « Mon overlay ».</span></li>
-          <li><b>Colle l'adresse dans OBS</b><span>En source Navigateur, 580 × 1000.</span></li>
-          <li><b>Active le serveur WebSocket d'OBS</b><span>Une fois par PC, pour tous les overlays. <a href="/aide">Le pas-à-pas</a>.</span></li>
-        </ol>
         <h2 className="tools-title">Les outils</h2>
         <a className="tool" href="/masque-chat">
           <span className="tool-ic" aria-hidden="true">
@@ -62,6 +73,13 @@ export function Library() {
           </span>
           <span><b>Masque du chat</b><span>Cache à l'antenne tes messages privés, de guilde ou d'alliance, d'après leur couleur. Un filtre OBS, sans délai.</span></span>
         </a>
+
+        <h2>Comment ça marche</h2>
+        <ol className="steps">
+          <li><b>Choisis un overlay</b><span>Et crée ton adresse personnelle depuis « Mon overlay ».</span></li>
+          <li><b>Colle l'adresse dans OBS</b><span>En source Navigateur, 580 × 1000.</span></li>
+          <li><b>Active le serveur WebSocket d'OBS</b><span>Une fois par PC, pour tous les overlays. <a href="/aide">Le pas-à-pas</a>.</span></li>
+        </ol>
         <p className="muted soon">Il te manque un overlay pour ton stream ? D'autres arrivent : dis-nous lequel.</p>
       </div>
     </Layout>
