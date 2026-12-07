@@ -117,7 +117,7 @@ describe('fenêtre de fin de combat : repères et lignes', () => {
   it('repères : colonne Butin, colonne des noms, bande des gagnants entre l’en-tête et PERDANTS', () => {
     const l = findLayout(WINDOW, 2, 564)!;
     expect(l).toMatchObject({ butinX: 541, nameX: 203.5, top: 142, bottom: 220, stamp: '03:51 20', gagY: 99 });
-    expect(l.textH).toBe(7);
+    expect(l.textH).toBe(9);   // médiane des mots de l’en-tête (Butin seul : 7)
   });
 
   it('durée et tours de la ligne des onglets, malgré l’OCR', () => {

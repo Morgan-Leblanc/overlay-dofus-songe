@@ -336,6 +336,13 @@ const like = (w: string, key: string, tol: number) => w.length >= key.length - t
  * « Kamas », « Niveau » ou « Expérience » sur la même ligne, ou sous « GAGNANTS »), puis « PERDANTS ». Null : ce
  * n'est pas la fenêtre de fin de combat (ou elle est sur un autre onglet).
  */
+/** Hauteur médiane des mots d'au moins 4 lettres de la ligne d'en-tête (repli : le mot « Butin »). */
+function headerHeight(line: { key: string; bbox: Box }[], butin: { bbox: Box }): number {
+  const hs = line.filter((w) => w.key.length >= 4).map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+  const own = butin.bbox.y1 - butin.bbox.y0;
+  return hs.length >= 2 ? Math.max(own, hs[Math.floor(hs.length / 2)]) : own;
+}
+
 export function findLayout(rows: OcrRow[], k: number, height: number): Layout | null {
   const all = words(rows);
   const gag = all.find((w) => like(w.key, 'gagnants', 2));
@@ -354,7 +361,9 @@ export function findLayout(rows: OcrRow[], k: number, height: number): Layout | 
       nameX: niveau ? niveau.bbox.x0 / k : butin.bbox.x0 / k / 2.5,
       top: butin.row.bbox.y1 / k,
       bottom: perd ? perd.bbox.y0 / k : height,
-      textH: Math.max(4, (butin.bbox.y1 - butin.bbox.y0) / k),
+      // hauteur de texte : médiane des mots de l'en-tête (Niveau, Kamas, Butin…), pas « Butin » seul (parfois lu
+      // trop fin, thème brun : 4 px au lieu de 9, et les noms disparaissaient avec les icônes)
+      textH: Math.max(4, headerHeight(line, butin) / k),
       stamp: tabs ? parseStamp(tabs.text) : '',
       gagY: gag ? gag.bbox.y0 / k : butin.row.bbox.y0 / k - 4 * Math.max(4, (butin.bbox.y1 - butin.bbox.y0) / k),
     };

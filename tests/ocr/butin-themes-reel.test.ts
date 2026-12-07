@@ -46,6 +46,8 @@ const SCREENS: Record<string, Img> = {
   equipe: readPng(DIR + 'songes-equipe-4.png'),
   vert: readPng(DIR + 'theme-vert-equipe-4.png'),
   reduit,
+  brun: readPng(DIR + 'theme-brun-equipe-4.png'),
+  nuit2: readPng(DIR + 'bleu-nuit-equipe-4b.png'),
   decor: crop(full, { x0: 0, y0: 0, x1: 440, y1: full.height }),
   decorSonges: crop(reduit, { x0: 0, y0: 0, x1: 215, y1: reduit.height }),
 };
@@ -239,5 +241,32 @@ describe('Farm, parcours complet sur les nouvelles captures (Reflet onirique sui
       'decor', 'decor', 'equipe', 'equipe', 'decor', 'decor', 'vert', 'vert', 'decorSonges', 'decorSonges', 'reduit', 'reduit');
     expect(f.count(FRAGMENT.id)).toBe(3);
     expect(f.count(REFLET.id)).toBe(3);
+  }, 120_000);
+});
+
+describe('VRAIES captures 7 et 8 : thème brun (Fallanster) et bleu nuit (Kwakarticho)', () => {
+  it('brun « 23:24 • 8 » : Légende de Fallanster chez Triple-Filtre, 4 Reflets, rien d\'autre comme légende', async () => {
+    const r = (await readCombat(SCREENS.brun, REFS, ['Triple-Filtre'], ocr, SONGES_MODE))!;
+    expect(r.rows).toHaveLength(4);
+    expect(r.key).toMatch(/^23:24 8 \|/);
+    expect(drops(r, ['Triple-Filtre'])).toEqual([['Légende de Fallanster', 'moi', expect.stringMatching(/Triple-Filtre$/)]]);
+    const g = (await readCombat(SCREENS.brun, REFS, ['Shibukkai'], ocr, SONGES_MODE))!;
+    expect(drops(g, ['Shibukkai']).map((d) => d.slice(0, 2))).toEqual([['Légende de Fallanster', 'groupe']]);
+    expect(r.loot.filter((l) => l.item.name === 'Reflet onirique')).toHaveLength(4);
+  }, 60_000);
+
+  it('bleu nuit « 03:42 • 4 » : Légende animale de Kwakarticho chez Man-ditrix', async () => {
+    const r = (await readCombat(SCREENS.nuit2, REFS, ['Man-ditrix'], ocr, SONGES_MODE))!;
+    expect(r.rows).toHaveLength(4);
+    expect(r.key).toMatch(/^03:42 4 \|/);
+    expect(drops(r, ['Man-ditrix'])).toEqual([['Légende animale de Kwakarticho', 'moi', expect.stringMatching(/Man-ditrix$/)]]);
+  }, 60_000);
+
+  it('suivi Songes : les 8 vraies captures à la suite, chaque légende une seule fois', async () => {
+    const s = songes(['Elenttari', 'Lance-Stroll', 'Moul-Romh', 'Jeanbombeur', 'Triple-Filtre', 'Man-ditrix']);
+    await s.see('decor', 'win1', 'win1', 'decor', 'decor', 'equipe', 'equipe', 'equipe', 'decor', 'decor', 'vert', 'vert',
+      'decor', 'decor', 'brun', 'brun', 'brun', 'decor', 'decor', 'nuit2', 'nuit2');
+    expect([...s.found].sort()).toEqual(['Légende animale de Kwakarticho/moi', 'Légende animale de Kwakarticho/moi', 'Légende de Fallanster/moi',
+      'Légende de Rykke Errel/moi', 'Légende de Thanatena/moi']);
   }, 120_000);
 });
